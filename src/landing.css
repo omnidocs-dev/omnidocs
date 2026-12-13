@@ -66,11 +66,6 @@
 .od-home dialog {padding:0;border:var(--edge);border-radius:12px;max-width:96vw;max-height:96dvh}
 .od-home dialog::backdrop {background:#292824cb}
 .od-home dialog img {display:block;max-height:94dvh;max-width:94vw}
-#od-features {background:#f7f3e8;border-block:1px solid #dcd5c7;padding:88px 0}
-#od-features .od-wrap>div {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:54px}
-#od-features article svg {padding:8px;border:var(--edge);border-radius:11px 8px 14px 8px;background:#ffe0a2;transform:rotate(-5deg)}
-#od-features article:nth-child(2) svg {background:#c5e1d7;transform:rotate(5deg)}
-#od-features article:last-child svg {background:#cbd9f2}
 #od-features h3 {font-size:25px;letter-spacing:-.035em;margin:14px 0 7px}
 #od-features p,#od-faq p {color:#58554e}
 #od-faq {align-items:start}
@@ -118,7 +113,7 @@
  .od-detail {font-size:14px;padding:15px;flex-wrap:wrap;gap:4px}
  .od-detail>svg {display:none}
  #od-features {padding:60px 0}
- #od-features .od-wrap>div {grid-template-columns:1fr;gap:32px;margin-top:35px}
+
  #od-faq summary {font-size:18px}
  .od-home footer {font-size:14px}
 }
@@ -126,3 +121,74 @@
 .od-protocol {position:absolute;top:calc(50% - 25px);left:22.8%;transform:translateX(-50%);color:#61594d;font-size:12px;font-weight:680;letter-spacing:.04em}
 .od-protocol+.od-protocol {left:50.4%}
 @media(max-width:760px){.od-protocol{display:none}}
+
+/* Interactive checkout walkthrough */
+#od-flow {background:#f7f3e8;border-block:1px solid #dcd5c7;padding:86px 0}
+#od-flow .od-wrap {display:grid;grid-template-columns:37% 56%;gap:7%;align-items:center}
+.od-flow-intro p,.od-fields p {color:#58554e;margin:18px 0 24px}
+.od-steps {display:grid;gap:7px}
+.od-steps button {justify-content:start;padding:9px 14px;gap:14px;border:2px solid transparent;text-align:left}
+.od-steps button span {display:grid;place-items:center;width:30px;height:30px;border-radius:48% 54% 46% 50%;background:var(--paper);border:1.6px solid}
+.od-steps button svg {margin-left:auto;opacity:0}
+.od-steps button:hover {background:#fffaf0;border-radius:10px}
+.od-steps button[aria-pressed=true] {border:var(--edge);background:#ffdf9e;box-shadow:3px 3px;border-radius:8px 13px 10px 12px}
+.od-steps button[aria-pressed=true] svg {opacity:1}
+.od-inspect {border:var(--edge);border-radius:16px 21px 14px 19px;background:var(--paper);box-shadow:6px 7px;overflow:hidden}
+.od-wire,.od-sketch {background-image:radial-gradient(#9b918350 .8px,transparent 1px);background-size:16px 16px}
+.od-wire {display:grid;grid-template-columns:1fr 30% 1fr;align-items:center;padding:46px 6%;border-bottom:1.5px dashed #847868}
+.od-wire strong {height:118px;background:#d7eee6;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;border:var(--edge);border-radius:9px 14px 10px 16px;box-shadow:3px 4px;line-height:1.2}
+.od-wire strong:last-child {background:#ffe0a2}
+.od-wire span {text-align:center;display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:700;line-height:1.25;transform:translateY(-10px)}
+.od-wire svg[viewBox="0 0 140 16"] {width:100%}
+.od-fields {padding:26px 6% 34px}
+.od-fields h3 {display:flex;align-items:center;gap:10px;letter-spacing:-.02em}
+.od-fields p {margin:10px 0 18px;min-height:3.1em}
+.od-fields ul {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.od-fields li {padding:7px 12px;background:#edf3f9;border-radius:6px;font-size:15px;color:#354f7c}
+
+/* Illustrated feature gallery */
+#od-features {padding:100px 0 86px;border-bottom:1px solid #dcd5c7}
+.od-gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:50px 34px;margin-top:50px}
+.od-sketch {height:208px;display:grid;place-items:center;background-color:#fff1d7;border-radius:16px 21px 14px 19px;color:#302e29;font-size:15px}
+.od-gallery article:nth-child(2) .od-sketch,.od-gallery article:nth-child(6) .od-sketch {background-color:#e3f1ec}
+.od-gallery article:nth-child(3) .od-sketch,.od-gallery article:nth-child(4) .od-sketch {background-color:#e7edf9}
+.od-sketch>div {position:relative;display:grid;gap:7px;background:var(--paper);border:var(--edge);border-radius:9px 13px 8px 12px;box-shadow:4px 4px;padding:14px 19px;transform:rotate(-3deg)}
+.od-sketch :is(b,span) {display:flex;align-items:center;gap:8px}
+.od-sketch svg {width:21px;height:21px}
+.od-sketch code {font:600 14px/1.65 monospace}
+.od-note b,.od-source b,.od-review b {border-bottom:1px dashed #888176;padding-bottom:6px}
+.od-note code {color:#285f50}
+.od-sketch .od-levels {background:#e7edf9;transform:rotate(2deg);width:225px;padding:10px 12px}
+.od-levels b+b {background:#ffe0a2;border:1.5px solid;border-radius:6px;padding:5px 9px;margin-left:12px}
+.od-levels b:last-of-type {background:#fffef9;margin-left:28px}
+.od-levels>svg,.od-review>svg {position:absolute;right:3px;bottom:-12px;width:33px;height:33px;transform:rotate(7deg)}
+.od-source code {background:#ffdf9e;justify-self:start;margin-left:28px;padding:0 6px}
+.od-sketch .od-tree {transform:rotate(2deg)}
+.od-tree span {margin-left:10px;border-left:1.5px dashed;padding:4px 12px}
+.od-tree span:last-child {margin-left:32px;background:#ffe0a2}
+.od-review span {font:600 14px/1.6 monospace;padding:1px 9px;background:#f8dfd8}
+.od-review span+span,.od-review>svg {background:#c5e1d7}
+.od-review>svg {border:var(--edge);border-radius:50%;padding:4px;right:-14px}
+.od-sketch .od-grants {transform:rotate(3deg);min-width:215px}
+.od-grants b svg:nth-child(2) {margin-left:auto}
+.od-grants span {border-top:1px dashed #888176;padding-top:8px;color:#285f50}
+@media(max-width:1000px){
+ .od-gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #od-flow .od-wrap {grid-template-columns:1fr;gap:32px}
+ .od-steps {grid-template-columns:1fr 1fr;gap:10px}
+ #od-flow,#od-features {padding:64px 0}
+}
+@media(max-width:760px){
+ .od-home nav.open {font-size:14px;gap:8px;padding-inline:4%}
+ .od-gallery {grid-template-columns:1fr;gap:36px;margin-top:34px}
+ .od-steps button {padding:8px 4px;font-size:14px;gap:6px;line-height:1.25}
+ .od-steps button span {width:24px;height:24px;flex:none}
+ .od-steps button svg {display:none}
+ .od-wire {padding:30px 4%}
+ .od-wire strong {font-size:13px;gap:6px;height:100px}
+ .od-wire span {font-size:11px;overflow-wrap:anywhere}
+ .od-fields {padding:20px 5%}
+ .od-fields ul {gap:6px}
+ .od-fields li {font-size:12px;padding:6px 4px;overflow-wrap:anywhere}
+ .od-fields p {font-size:16px}
+}

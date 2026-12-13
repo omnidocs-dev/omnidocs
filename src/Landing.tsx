@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ArrowDown,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Files,GitBranch,UsersThree,Plus,X,CursorClick,List} from '@phosphor-icons/react';
+import {ArrowRight,ArrowDown,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
 import brand from './assets/brand/omnidocs-mark.svg';
 import studio from '../docs/images/studio.webp';
 import deployment from '../docs/images/deployment.webp';
 import processView from '../docs/images/checkout-process.webp';
+import {CheckoutExample,FeatureGallery} from './LandingExamples';
 import './landing.css';
 
 const nodes=[
@@ -18,14 +19,11 @@ const views=[
  {title:'Deployment',Icon:Cloud,image:deployment,alt:'Production deployment diagram for the checkout data path',copy:'Follow a request through ingress, services and pods. See where the application runs and which storage it depends on.'},
  {title:'Business processes',Icon:FlowArrow,image:processView,alt:'Checkout BPMN diagram with tasks and decision points',copy:'Trace checkout in BPMN, from placing an order to accepting it. Jump from a task to the service that handles it.'},
 ];
-const features=[
- {title:'Write in Markdown',Icon:Files,copy:'Keep descriptions, relationships and code references in plain text. Open a folder or import a Structurizr snapshot embedded in Markdown.'},
- {title:'Review each change',Icon:GitBranch,copy:'Edit elements on the canvas, compare a draft with the published version and review the history of your space.'},
- {title:'Share a workspace',Icon:UsersThree,copy:'Invite viewers and editors to a space or share a read-only link. Revoke access when the review is over.'},
-];
 const questions=[
  ['Do I need to write Markdown to get started?','You can create a space and add elements and connections directly on the canvas. If you already have documents, import a folder that follows the OmniDocs Markdown format.'],
  ['Can I use OmniDocs on my own machine?','Yes. Local Studio opens a folder of architecture documents on your machine. The hosted service adds team accounts, access controls and review history.'],
+ ['Can I bring an existing Structurizr model?','OmniDocs reads supported Structurizr JSON snapshots embedded in Markdown. Import the folder into a project to validate the documents before creating a space.'],
+ ['Can I move a workspace between projects?','An owner can export a workspace as an .omnidocs.json file and import it into another project as an independent copy. The copy starts with its own history and access settings.'],
  ['What can I see on a connection?','Select a connection in Studio to inspect its direction, protocol and documented payload. For example, the checkout request includes a cart ID and shipping address.'],
  ['Can I share diagrams outside my team?','Yes. Create a read-only link for a space. You can restrict it to specific email addresses, set an expiry or revoke the link.'],
 ];
@@ -95,7 +93,7 @@ export default function Landing({local=false}:{local?:boolean}){
  return <div className="od-home" ref={page}>
   <header id="od-top"><div className="od-wrap">{logo}
    <nav aria-label="Main" className={menu?'open':''}>
-    <button onClick={()=>jump('product')}>Product</button><button onClick={()=>jump('features')}>Features</button><button onClick={()=>jump('faq')}>FAQ</button>
+    <button onClick={()=>jump('product')}>Product</button><button onClick={()=>jump('flow')}>Data flows</button><button onClick={()=>jump('features')}>Features</button><button onClick={()=>jump('faq')}>FAQ</button>
    </nav>
    <div className="od-actions">{!local&&<a href="#/login">Sign in</a>}{start}
     <button className="od-menu" aria-label="Toggle navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={22}/>:<List size={22}/>}</button>
@@ -120,10 +118,8 @@ export default function Landing({local=false}:{local?:boolean}){
     </button>
     <dialog ref={dialog} aria-label={current.title} onClick={()=>dialog.current?.close()}><button autoFocus aria-label="Close preview"><X size={24}/></button><img src={current.image} alt={current.alt}/></dialog>
    </section>
-   <section id="od-features"><div className="od-wrap">
-    <h2>From first draft to team review.</h2>
-    <div>{features.map(({title,copy,Icon})=><article key={title}><Icon weight="duotone" size={48}/><h3>{title}</h3><p>{copy}</p></article>)}</div>
-   </div></section>
+   <CheckoutExample/>
+   <FeatureGallery/>
    <section id="od-faq" className="od-wrap"><h2>Common questions</h2>
     <div>{questions.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div>
    </section>
