@@ -829,3 +829,4 @@
  .bpmn-properties { max-height: 180px; border-inline-start: none; border-top: 1px solid var(--line); }
  .canvas-wrapper:has(.bpmn-process-editor) { min-height: 460px; }
 }
+.studio .related-views select {display:block;width:100%;margin:7px 0;padding:7px;border:1px solid #aaa08c;border-radius:8px;background:#fffef9;color:#34322f;font:inherit;}

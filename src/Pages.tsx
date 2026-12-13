@@ -1,0 +1,206 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowLeft,BookOpen,CaretRight,ChatCircleText,ClockCounterClockwise,FileText,LinkSimple,LockSimple,Plus,SidebarSimple,X} from '@phosphor-icons/react';
+import type {Editor,JSONContent} from '@tiptap/core';
+import {compileModel,type SourceFile} from '../shared/model';
+import {canWrite,pageBase,pageUrl,modelUrl,type PageTree,type PageItem,type PageData,type Anchor} from '../shared/pages';
+import {pageRequest} from './page-client';
+import {PageEditor,locateQuote,type LinkOption} from './PageEditor';
+import {Discussion,Permissions,Versions} from './PagePanels';
+import './pages.css';
+
+type Panel='comments'|'access'|'history'|'links'|null;
+type Props={space:string;name:string;csrf:string;route:string[]};
+function blank(target?:LinkOption):JSONContent{
+ return {type:'doc',content:[{type:'heading',attrs:{level:1}}, {type:'paragraph'},
+  ...target?[{type:'paragraph',content:[{type:'text',text:target.label,marks:[{type:'link',attrs:{href:target.href}}]}]}]:[]]};
+}
+
+function Outline({pages,space,current,root}:{pages:PageItem[];space:string;current:string;root:boolean}){
+ const [query,filter]=useState(''),[closed,collapse]=useState(new Set<string>());
+ const byParent=new Map<string|null,PageItem[]>();
+ for(const p of pages){
+  if(!byParent.has(p.parent))byParent.set(p.parent,[]);
+  byParent.get(p.parent)!.push(p);
+ }
+ useEffect(()=>{
+  collapse(previous=>{
+   const next=new Set(previous);
+   let parent=pages.find(p=>p.id===current)?.parent;
+   while(parent){next.delete(parent);parent=pages.find(p=>p.id===parent)?.parent;}
+   return next;
+  });
+ },[pages,current]);
+ function branch(items:PageItem[]):React.ReactNode{
+  return <ul>{items.map(p=>{
+   const children=byParent.get(p.id),expanded=!closed.has(p.id);
+   return <li key={p.id}>
+    <div className={p.id===current?'pg-current':''}>
+     {children&&!query?<button aria-label={'Toggle '+p.title} aria-expanded={expanded} onClick={()=>{
+      const next=new Set(closed);expanded?next.add(p.id):next.delete(p.id);collapse(next);
+     }}><CaretRight size={14} style={{transform:expanded?'rotate(90deg)':''}}/></button>:<FileText size={17}/>}
+     <a href={pageUrl(space,p.id)} title={p.title} aria-current={p.id===current?'page':undefined} dir="auto">{p.archived?'Archived · ':''}{p.title}</a>
+     {canWrite(p.role)&&!p.archived&&<a aria-label={'Add under '+p.title} href={pageUrl(space,'new/'+p.id)}><Plus size={16}/></a>}
+    </div>
+    {!query&&expanded&&children&&branch(children)}
+   </li>;
+  })}</ul>;
+ }
+ return <nav aria-label="Page tree">
+  <div className="pg-row"><a href={pageBase(space)}><BookOpen/> Pages</a>{root&&<a href={pageUrl(space,'new')} title="New root page"><Plus size={20}/></a>}</div>
+  <input type="search" placeholder="Find a page…" value={query} onChange={e=>filter(e.target.value)}/>
+  {branch(query?pages.filter(p=>p.title.toLowerCase().includes(query.toLowerCase())):byParent.get(null)??[])}
+ </nav>;
+}
+
+export default function Pages({space,name,csrf,route}:Props){
+ const [tree,setTree]=useState<PageTree>(),[model,setModel]=useState<LinkOption[]>([]),[error,report]=useState(''),[rev,refresh]=useState(0);
+ const [loaded,setLoaded]=useState(false);
+ const [sidebar,show]=useState(innerWidth>760);
+ const url='/api/spaces/'+space+'/pages',id=route[0]??'',creating=id==='new';
+ useEffect(()=>{
+  let active=true;
+  pageRequest<{files:SourceFile[]}>('/api/spaces/'+space+'/workspace').then(data=>{
+   if(!active)return;
+   const graph=compileModel(data.files);
+   setModel([...graph.views.map(v=>({label:v.name,group:'View',href:modelUrl(space,'view',v.id)})),
+    ...graph.entities.map(e=>({label:e.name,group:e.kind,href:modelUrl(space,'entity',e.id)}))]);
+  }).catch(e=>{if(active)report(e.message);}).finally(()=>{if(active)setLoaded(true);});
+  return ()=>{active=false;};
+ },[space]);
+ useEffect(()=>{
+  let active=true;
+  pageRequest<PageTree>(url).then(data=>{if(active)setTree(data);}).catch(e=>{if(active){setTree(undefined);report(e.message);}});
+  return ()=>{active=false;};
+ },[url,rev]);
+ useEffect(()=>{if(innerWidth<=760)show(false);},[route]);
+ const pages=tree?.pages??[],current=pages.find(p=>p.id===id);
+ const parent=creating&&route[1]!=='root'?route[1]:current?.parent;
+ const ancestor=pages.find(p=>p.id===parent);
+ const path=[];
+ for(let item=ancestor;item;item=pages.find(p=>p.id===item?.parent))path.unshift(item);
+ const links=[...pages.filter(p=>!p.archived&&p.id!==id).map(p=>({label:p.title,group:'Page',href:pageUrl(space,p.id)})),...model];
+ const target=(creating||route[1]==='connect')&&route[2]&&model.find(m=>m.href.endsWith('/'+route[2]+'/'+route[3]));
+ const allowed=parent?ancestor&&!ancestor.archived&&canWrite(ancestor.role):tree&&canWrite(tree.rootRole);
+ return <div className="pg-shell">
+  <header><button aria-label="Toggle page tree" onClick={()=>show(!sidebar)}><SidebarSimple size={22}/></button>
+   <a href={'#/space/'+space}><ArrowLeft/> {name}</a>
+   <a href={pageBase(space)}>Pages</a>{path.map(p=><a key={p.id} href={pageUrl(space,p.id)}>/ {p.title}</a>)}
+  </header>
+  <div className="pg-grid">
+   {tree&&sidebar&&<Outline pages={pages} space={space} current={id} root={canWrite(tree.rootRole)}/>}
+   {error&&<button role="alert" onClick={()=>report('')}>{error} ×</button>}
+   {tree&&(!id?<main className="pg-index">
+    <BookOpen size={52} weight="duotone"/><h1>Workspace pages</h1>
+    <p>Write a guide, record a decision or connect a runbook to your architecture.</p>
+    {canWrite(tree.rootRole)&&<a className="pg-primary" href={pageUrl(space,'new')}><Plus/> New page</a>}
+    {pages.filter(p=>!p.parent).map(p=><a key={p.id} href={pageUrl(space,p.id)}><FileText/> {p.archived?'Archived · ':''}{p.title}</a>)}
+   </main>:route[2]&&!loaded?<main className="pg-index">Opening model…</main>:creating&&allowed||current?
+    <Document key={route.join('/')+':'+rev} {...{url,space,csrf,links,pages,current}} parent={parent??null} target={target||undefined} refresh={()=>refresh(n=>n+1)}/>
+    :<main className="pg-index">This page is unavailable.</main>)}
+  </div>
+ </div>;
+}
+
+function Document({url,space,csrf,links,pages,current,parent,target,refresh}:{
+ url:string;space:string;csrf:string;links:LinkOption[];pages:PageItem[];current?:PageItem;parent:string|null;target?:LinkOption;refresh:()=>void;
+}){
+ const endpoint=url+(current?'/'+current.id:'');
+ const connecting=!!current&&!!target&&canWrite(current.role)&&!current.archived;
+ const [data,setData]=useState<PageData>(),[editing,edit]=useState(!current||connecting),[dirty,mark]=useState(connecting),[busy,setBusy]=useState(false);
+ const [inline,setInline]=useState<Anchor|null>(null);
+ const [panel,setPanel]=useState<Panel>(null),[thread,setThread]=useState(''),[selection,select]=useState<Anchor|null>(null);
+ const [error,report]=useState(''),[draft,setDraft]=useState<JSONContent>(),[copied,copy]=useState(false);
+ const editor=useRef<Editor|null>(null),leaving=useRef(false);
+ const initial=useMemo(()=>blank(target),[target]);
+ const version=data?.versions[0].version;
+ const canEdit=current&&!current.archived&&canWrite(current.role);
+ const here=pageUrl(space,current?.id??'');
+ const backlinks=pages.filter(p=>!p.archived&&p.refs.includes(here));
+ useEffect(()=>{
+  if(!current)return;
+  let active=true;
+  pageRequest<PageData>(endpoint).then(result=>{if(!active)return;
+   if(connecting)setDraft({...result.content,content:[...result.content.content??[],...initial.content!.slice(2)]});
+   setData(result);
+  }).catch(e=>{if(active)report(e.message);});
+  return ()=>{active=false;};
+ },[endpoint]);
+ useEffect(()=>{
+  if(!dirty)return;
+  function warn(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true;}
+  function leave(e:Event){
+   if(!leaving.current&&!confirm('Discard unsaved edits?')){
+    e.preventDefault();
+   }
+  }
+  window.addEventListener('beforeunload',warn);window.addEventListener('omnidocs:before-route',leave);
+  return ()=>{window.removeEventListener('beforeunload',warn);window.removeEventListener('omnidocs:before-route',leave);};
+ },[dirty]);
+ async function submit(action:string,body:unknown){
+  if(busy)return;
+  setBusy(true);report('');
+  try{
+   const result=await pageRequest<{id:string}>(endpoint+action,csrf,body);
+   mark(false);
+   if(!current||connecting&&action==='/save'){
+    leaving.current=true;
+    location.hash=pageUrl(space,result.id);
+    if(connecting)return;
+   }
+   refresh();
+  }catch(e){report((e as Error).message);setBusy(false);}
+ }
+ function save(){
+  if(!editor.current||editor.current.isDestroyed)return;
+  const content=editor.current.getJSON();
+  if(new Blob([JSON.stringify(content)]).size>1950000)return report('Page too large. Reduce embedded images to fit under 2 MB.');
+  void submit(current?'/save':'',current?{version,content}:{parent,content});
+ }
+ function toggle(next:Panel){setInline(null);setPanel(panel===next?null:next);}
+ const active=!!current&&!!data&&!editing;
+ return <>
+  <main className="pg-main" onKeyDown={e=>{if(editing&&(e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();save();}}}>
+   <div className="pg-actions">
+    {editing?<><small>{connecting?'Link added at the end. Save to connect.':dirty?'Unsaved changes':'Start with a title (H1)'}</small>
+     <button onClick={()=>{if(dirty&&!confirm('Discard unsaved edits?'))return;mark(false);setDraft(undefined);leaving.current=connecting||!current;if(connecting)location.hash=here;else if(current)edit(false);else location.hash=parent?pageUrl(space,parent):pageBase(space);}}>Cancel</button>
+     <button className="pg-primary" disabled={busy} onClick={save}>Save page</button></>:active&&<>
+     <small>{current.archived?'Archived':current.role} · v{version}</small>
+     <button title="Copy page URL" onClick={()=>navigator.clipboard.writeText(location.href).then(()=>copy(true)).catch(()=>report(location.href))}>{copied?'Copied':'Copy link'}</button>
+     <button onClick={()=>toggle('links')}><LinkSimple/>Links</button>
+     <button onClick={()=>toggle('comments')}><ChatCircleText/>Comments ({data.comments.length})</button>
+     <button onClick={()=>toggle('history')}><ClockCounterClockwise/>History</button>
+     {current.policy&&<button onClick={()=>toggle('access')}><LockSimple/>Access</button>}
+     {canEdit&&<button className="pg-primary" onClick={()=>{edit(true);select(null);setPanel(null);}}>Edit</button>}
+    </>}
+   </div>
+   {error&&<button role="alert" onClick={()=>report('')}>{error} ×</button>}
+   <div className="pg-paper">
+    {(!current||data)&&<PageEditor key={String(editing)} content={draft??data?.content??initial} editing={editing} comments={data?.comments??[]} links={links}
+     onReady={e=>editor.current=e} onDirty={()=>mark(true)} onSelect={select} onThread={id=>{setInline(null);setThread(id);setPanel('comments');}} report={report}/>}
+    {active&&panel!=='comments'&&selection&&current.role!=='viewer'&&!current.archived&&<button className="pg-float pg-primary" onMouseDown={e=>e.preventDefault()} onClick={()=>{setThread('');setInline(selection);setPanel('comments');}}>Comment on selection</button>}
+    {active&&<div className="pg-children">
+     {pages.filter(p=>p.parent===current.id&&!p.archived).map(p=><a key={p.id} href={pageUrl(space,p.id)}><FileText/>{p.title}</a>)}
+     {canEdit&&<a href={pageUrl(space,'new/'+current.id)}><Plus/> Add child page</a>}
+    </div>}
+   </div>
+  </main>
+  {panel&&active&&<aside className="pg-panel">
+   <button className="pg-close" aria-label="Close panel" onClick={()=>setPanel(null)}><X/></button>
+   <fieldset disabled={busy}>
+    {panel==='comments'&&<Discussion initial={inline} data={data} page={{...current,version:version!}} selection={selection} thread={thread} submit={(action,body)=>void submit('/'+action,body)} focus={anchor=>{
+     const ed=editor.current;if(!ed)return;
+     const found=locateQuote(ed.state.doc,anchor);
+     if(!found)return report('This quote has changed. See the original version in History.');
+     ed.chain().setTextSelection(found).scrollIntoView().run();if(innerWidth<=760)setPanel(null);
+    }}/>}
+    {panel==='history'&&<Versions url={endpoint} versions={data.versions} restore={canEdit?content=>{setDraft(content);mark(true);edit(true);setPanel(null);}:undefined}/>}
+    {panel==='access'&&current.policy&&<Permissions page={current} pages={pages} submit={(action,body)=>void submit('/'+action,body)}/>}
+    {panel==='links'&&<><h2>Links from here</h2>
+     {links.filter(l=>current.refs.includes(l.href)).map(l=><a key={l.href} href={l.href}>{l.group} · {l.label}</a>)}
+     <h2>Backlinks</h2>{backlinks.map(p=><a key={p.id} href={pageUrl(space,p.id)}>{p.title}</a>)}
+     {!backlinks.length&&<p>No other visible pages link here yet.</p>}
+    </>}
+   </fieldset>
+  </aside>}
+ </>;
+}

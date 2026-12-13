@@ -1,3 +1,4 @@
+import {registerPages} from './pages.ts';
 import {expireMail,recordDelivery} from './mail-delivery.ts';
 import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
 import * as oidc from 'openid-client';
@@ -445,6 +446,7 @@ export async function createServiceApp(options:ServiceOptions){
  route('delete','/api/memberships/:id',async({sql,user,req})=>{const [grant]=await sql.all<{scope_id:string}>('SELECT scope_id FROM memberships WHERE id=?',[String(req.params.id)]);if(!grant)fail(404,'Membership unavailable.');await requireAccess(sql,user,grant.scope_id,'owner');await sql.run('DELETE FROM memberships WHERE id=?',[String(req.params.id)]);await audit(sql,user,'membership.revoke',grant.scope_id);return{};});
  async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
  route('get','/api/spaces/:id/workspace',async({sql,user,session,req})=>{const data=await workspace(sql,user,String(req.params.id));return{body:{...data,editToken:data.writable?session?.csrf:undefined}};});
+ registerPages(route,origin);
  registerHistoryRoutes(route, id=>store(id).read(),mail,origin);
  route('post','/api/spaces/:id/edits',async({sql,user,req})=>{
   const id=String(req.params.id);

@@ -1,5 +1,5 @@
 import Landing from './Landing';
-import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {freePlan,quota,resourceUnits,type Plan,type ResourceKind} from '../shared/plans';
 import {AdminPanel} from './AdminPanel';
 import {AccountFrame} from './AccountFrame';
@@ -11,6 +11,7 @@ import {WorkspaceBrowser,resourceIcons,type Resource} from './WorkspaceBrowser';
 import {Plus,X,CaretRight,Check,Users as UsersIcon,Stack} from '@phosphor-icons/react';
 import App,{type ServiceEditor} from './App';
 import brand from './assets/brand/omnidocs-mark.svg';
+const Pages=lazy(()=>import('./Pages'));
 type Account={id:string;name:string;email:string;verified:boolean};
 type AccessData={members:{id:string;email:string;role:string;scopeId:string;scopeName:string;inherited:boolean}[];invitations:{id:string;email:string;role:string}[];shares:{id:string;mode:string;emails:string;expires:number;revoked:number}[]};
 const currentRoute=()=>location.hash.replace(/^#\/?/,'').split('/');
@@ -46,7 +47,11 @@ function ServiceRoot(){
  const [importProject,setImportProject]=useState<Resource|null>(null);
  const refreshAccount=useCallback(async()=>{const data=await api('/api/auth/me');setAccount(data.user);setCsrf(data.csrf??'');setDevelopmentMail(!!data.developmentMail);setReady(true);return data.user as Account|null;},[]);
  const refreshTree=useCallback(async()=>{const [tree,pending]=await Promise.all([api('/api/tree'),api('/api/invitations')]);setTreeData(tree);setInvitations(pending.invitations);},[]);
- useEffect(()=>{void refreshAccount().catch(err=>{setError(err.message);setReady(true);});const change=()=>{setRoute(currentRoute());setError('');};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[refreshAccount]);
+ useEffect(()=>{void refreshAccount().catch(err=>{setError(err.message);setReady(true);});const change=(event:HashChangeEvent)=>{
+  const leave=new Event('omnidocs:before-route',{cancelable:true});
+  if(!window.dispatchEvent(leave)){history.replaceState(null,'',event.oldURL);return;}
+  setRoute(currentRoute());setError('');
+ };window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[refreshAccount]);
  useEffect(()=>{let active=true;setTreeData(undefined);setInvitations([]);if(account?.verified)void Promise.all([api('/api/tree'),api('/api/invitations')]).then(([tree,pending])=>{if(active){setTreeData(tree);setInvitations(pending.invitations);}}).catch(err=>{if(active)setError(err.message);});return()=>{active=false;};},[account?.id,account?.verified]);
  const go=(value='')=>{location.hash=`/${value}`;if(!value)setRoute(['']);};
  async function action(work:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await work();}catch(err){setError(err instanceof Error?err.message:'Request failed.');}finally{setBusy(false);}}
@@ -57,8 +62,13 @@ function ServiceRoot(){
  const editor=useMemo<ServiceEditor|undefined>(()=>shared?{spaceId:'shared',name:'Shared space',endpoint:`/api/share/${encodeURIComponent(route[1])}/workspace`,canEdit:false,canManage:false,onExit:()=>go(),onManage:()=>{}}:opened?{spaceId:opened.id,name:opened.name,endpoint:`/api/spaces/${opened.id}/workspace`,canEdit:opened.role!=='viewer',canManage:opened.role==='owner',onExit:()=>go(),onManage:()=>setManage(opened)}:undefined,[shared,route[1],opened]);
  if(!ready)return <div className="service-auth">Loading your account…</div>;
  if(!account&&!error&&(!route[0]||route[0]==='landing'))return <Landing/>;
- if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();go(user?'':'login');}}/>;
- if(editor)return <><App key={editor.endpoint} service={editor}/>{shared&&<div className="service-share-account">{account?.verified?<><span>Read-only link · {account.email}</span><button disabled={busy} onClick={()=>void action(async()=>{sessionStorage.setItem('omnidocs.return',location.hash);await api('/api/auth/logout',{},csrf);setAccount(null);go('login');})}>Switch account</button></>:<button onClick={()=>{sessionStorage.setItem('omnidocs.return',location.hash);go('login');}}>{account?'Verify email for this link':'Sign in for a restricted link'}</button>}</div>}{manage&&<AccessPanel resource={manage} csrf={csrf} onClose={()=>setManage(null)}/>}</>;
+ if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();if(!user||route[0]!=='space')go(user?'':'login');}}/>;
+ if(account?.verified&&route[0]==='space'&&route[2]==='pages'){
+  if(!treeData)return <div className="service-auth">{error||'Opening pages…'}</div>;
+  if(!opened)return <div className="service-auth">Workspace unavailable. <a href="#/">Back to dashboard</a></div>;
+  return <Suspense fallback={<div className="service-auth">Opening pages…</div>}><Pages key={opened.id} space={opened.id} name={opened.name} csrf={csrf} route={route.slice(3)}/></Suspense>;
+ }
+ if(editor)return <><App key={editor.endpoint} service={editor} destination={route.slice(2).join('/')}/>{shared&&<div className="service-share-account">{account?.verified?<><span>Read-only link · {account.email}</span><button disabled={busy} onClick={()=>void action(async()=>{sessionStorage.setItem('omnidocs.return',location.hash);await api('/api/auth/logout',{},csrf);setAccount(null);go('login');})}>Switch account</button></>:<button onClick={()=>{sessionStorage.setItem('omnidocs.return',location.hash);go('login');}}>{account?'Verify email for this link':'Sign in for a restricted link'}</button>}</div>}{manage&&<AccessPanel resource={manage} csrf={csrf} onClose={()=>setManage(null)}/>}</>;
  if(!account)return <AuthScreen route={route} error={error} onComplete={async()=>{await refreshAccount();}}/>;
  if(!account.verified)return <AccountFrame title="Verify your email"
   description={developmentMail?'Generate and open a local verification link to activate this development account.':`Open the verification link sent to ${account.email}.`}>

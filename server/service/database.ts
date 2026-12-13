@@ -1,3 +1,4 @@
+import {pageSchema} from './pages.ts';
 import {deliverySchema,expireMail} from './mail-delivery.ts';
 import {migratePlans} from './plans.ts';
 import {zitadelSchema} from './zitadel.ts';
@@ -86,7 +87,7 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
  'CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT PRIMARY KEY,count INTEGER NOT NULL,expires BIGINT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,resource_id TEXT,created_at BIGINT NOT NULL)',
  'CREATE INDEX IF NOT EXISTS "session_user" ON sessions(user_id)', 'CREATE INDEX IF NOT EXISTS member_email ON memberships(email)', 'CREATE INDEX IF NOT EXISTS resource_parent ON resources(parent_id)'];
- for(const statement of [...statements,adminSessionSchema,...adminOtpSchema,...historySchema,...managementSchema,...deliverySchema,...registrationSchema,...captchaSchema,...zitadelSchema])await sql.run(statement);
+ for(const statement of [...statements,adminSessionSchema,...adminOtpSchema,...historySchema,...pageSchema,...managementSchema,...deliverySchema,...registrationSchema,...captchaSchema,...zitadelSchema])await sql.run(statement);
  await migratePlans(sql);
  for(const [name,definition] of Object.entries({platform_role:"TEXT NOT NULL DEFAULT 'member'",login_name:'TEXT'})){
   const [column]=await sql.all(db.kind==='postgres'

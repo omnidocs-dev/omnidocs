@@ -27,6 +27,7 @@ Open a folder of architecture documents and explore the system on an interactive
 | **Trace a process** | Open ordered data flows, deployment diagrams, and BPMN processes. Follow links from process tasks back to their architecture elements. |
 | **Edit the model** | Add or update elements and connections on the canvas. Review a draft before saving, and keep layout and viewport settings with the workspace. |
 | **Review and share** | Organize spaces under projects and organizations, invite viewers or editors, create revocable read-only links, and review proposed changes against published versions. |
+| **Write [workspace pages](docs/PAGES.md)** | Build a nested guide, link to C4 elements, compare rich-text revisions and discuss a selected passage. Set inherited access per branch in the hosted service. |
 
 <details>
 <summary>See the deployment and checkout process views</summary>

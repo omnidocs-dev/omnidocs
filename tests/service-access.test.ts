@@ -1074,3 +1074,74 @@ test('admin resends live links, renews expired links and cannot revive accepted 
  await f.call('DELETE',`/api/invitations/${cancelled}`,undefined,owner);
  assert.equal((await send(cancelled)).status,404);
 });
+
+test('nested pages enforce inherited policies, version conflicts, scoped links and inline comments',async t=>{
+ const f=await fixture(t),owner=await f.user('page-owner@example.com'),member=await f.user('reader@example.com'),other=await f.user('other@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const invitation=await f.call('POST',`/api/resources/${project}/invitations`,{email:'reader@example.com',role:'editor'},owner);
+ await f.call('POST',`/api/invitations/${invitation.data.id}/accept`,{},member);
+ const base=`/api/spaces/${space}/pages`;
+ const get=(path:string,session=member)=>f.call('GET',base+path,undefined,session);
+ const post=(path:string,body:unknown,session=owner)=>f.call('POST',base+path,body,session);
+ const doc=(title:string,href='#/space/'+space+'/entity/system.main')=>({type:'doc',content:[
+  {type:'heading',attrs:{level:1},content:[{type:'text',text:title}]},
+  {type:'paragraph',content:[{type:'text',text:'Related',marks:[{type:'link',attrs:{href}}]}]},
+ ]});
+ const create=async(parent:string|null,title:string)=>{
+  const result=await post('',{parent,content:doc(title)});
+  assert.equal(result.status,201,JSON.stringify(result.data));return '/'+result.data.id;
+ };
+ const root=await create(null,'Platform'),child=await create(root.slice(1),'Operations'),leaf=await create(child.slice(1),'Deploy');
+ assert.equal((await get('',other)).status,404);
+ assert.equal((await get('')).data.pages.length,3);
+ assert.equal((await post('',{parent:null,content:doc('')})).status,422);
+ assert.equal((await post('',{parent:null,content:doc('Invalid','javascript:alert(1)')})).status,422);
+ assert.equal((await post(root+'/manage',{action:'move',parent:leaf.slice(1)})).status,422);
+ const restrict={action:'policy',policy:{inherit:false,rules:[]}};
+ assert.equal((await post(child+'/manage',restrict,member)).status,403);
+ assert.equal((await post(child+'/manage',restrict)).status,200);
+ assert.equal((await get('')).data.pages.length,1);
+ assert.equal((await get(leaf)).status,404);
+ assert.equal((await get(leaf+'/versions/1')).status,404);
+ assert.equal((await post(leaf+'/save',{version:1,content:doc('Hidden')},member)).status,404);
+ assert.equal((await post(child+'/manage',{action:'policy',policy:{inherit:false,rules:[{email:'reader@example.com',role:'commenter'}]}})).status,200);
+ const list=(await get('')).data.pages;
+ assert.equal(list[2].role,'commenter');assert.equal(list[2].policy,undefined);
+ assert.equal((await post(leaf+'/save',{version:1,content:doc('No')},member)).status,403);
+ const comment={body:'Please clarify',version:1,anchor:{from:1,to:7,quote:'Deploy'}};
+ assert.equal((await post(leaf+'/comments',{...comment,anchor:{...comment.anchor,quote:'wrong'}},member)).status,422);
+ const thread=await post(leaf+'/comments',comment,member);
+ assert.equal(thread.status,200);
+ assert.equal((await post(leaf+'/comments',{version:1,reply:thread.data.id,body:'Done'})).status,200);
+ assert.equal((await post(leaf+'/resolve',{id:thread.data.id,resolved:true})).status,200);
+ const update={version:1,content:doc('Release','#/space/'+space+'/pages'+root)};
+ assert.equal((await post(leaf+'/save',update)).status,200);
+ assert.equal((await post(leaf+'/save',update)).status,409);
+ const page=(await get(leaf)).data;
+ assert.equal(page.versions.length,2);assert.equal(page.comments.length,2);
+ assert.equal(page.comments[0].resolved,1);assert.equal(page.versions[0].title,'Release');
+ assert.equal((await get(leaf+'/versions/1')).data.content.content[0].content[0].text,'Deploy');
+ assert.deepEqual((await get('')).data.pages[2].refs,['#/space/'+space+'/pages'+root]);
+ assert.equal((await post(root+'/manage',{action:'archive',archived:true})).status,200);
+ assert.equal((await get('')).data.pages.length,0);
+ assert.equal((await post(root+'/manage',{action:'archive',archived:false})).status,200);
+ assert.equal((await get('')).data.pages.length,3);
+ const viewer={action:'policy',policy:{inherit:true,rules:[{email:'reader@example.com',role:'viewer'}]}};
+ assert.equal((await post(leaf+'/manage',viewer)).status,200);
+ assert.equal((await post(leaf+'/comments',{version:2,body:'Not allowed'},member)).status,403);
+ assert.equal((await post('',{parent:leaf.slice(1),content:doc('Not allowed')},member)).status,403);
+ assert.equal((await post(leaf+'/manage',{action:'policy',policy:{inherit:true,rules:[]}})).status,200);
+ assert.equal((await post(leaf+'/manage',{action:'move',parent:root.slice(1)})).status,200);
+ assert.equal((await get('')).data.pages.find((p:{id:string})=>p.id===leaf.slice(1)).role,'editor');
+ const absolute=origin+'/#/space/'+space+'/pages'+root;
+ assert.equal((await post(leaf+'/save',{version:2,content:doc('Moved',absolute)},member)).status,200);
+ assert.deepEqual((await get('')).data.pages.find((p:{id:string})=>p.id===leaf.slice(1)).refs,[absolute.slice(origin.length+1)]);
+ assert.equal((await post(leaf+'/save',{version:3,content:doc('Csrf')},{...member,csrf:'invalid'})).status,403);
+ const second=await f.create(owner,'space',project);
+ assert.equal((await f.call('GET','/api/spaces/'+second+'/pages'+leaf,undefined,member)).status,404);
+ assert.equal((await post(leaf+'/manage',{action:'policy',policy:{inherit:true,rules:[{email:'reader@example.com',role:'editor'}]}})).status,200);
+ assert.equal((await post(root+'/manage',restrict)).status,200);
+ assert.equal((await get(leaf)).status,404,'a child override cannot bypass a hidden parent');
+ assert.equal((await post(leaf+'/comments',{version:3,body:'Hidden'},member)).status,404);
+ assert.equal((await get(leaf,owner)).status,200);
+});

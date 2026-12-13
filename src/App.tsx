@@ -1,3 +1,5 @@
+import {PageLinks} from './PageLinks';
+import {pageBase} from '../shared/pages';
 import {abstractionLevel} from '../shared/ownership-frames';
 import {SpaceHistory, type HistoryPreview} from './SpaceHistory';
 import {ExplorerViews} from './ExplorerViews';
@@ -30,7 +32,7 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
  return <dialog ref={ref} className="modal" onCancel={onClose} onClick={event => { if (event.target === ref.current) onClose(); }}><div className="modal-header"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={19}/></button></div>{children}</dialog>;
 }
 export type ServiceEditor={spaceId:string;name:string;endpoint:string;canEdit:boolean;canManage:boolean;onExit:()=>void;onManage:()=>void};
-export default function App({service}:{service?:ServiceEditor}={}) {
+export default function App({service,destination}:{service?:ServiceEditor;destination?:string}={}) {
  const [liveModel, setModel] = useState<Model | null>(null), [viewId, setViewId] = useState('');
  const [exportingWorkspace,setExportingWorkspace]=useState(false);
  const [historyOpen,setHistoryOpen]=useState(false);
@@ -145,6 +147,20 @@ export default function App({service}:{service?:ServiceEditor}={}) {
   if (destination) setViewId(destination);
   setSelection(null);
  },[]);
+ const openedDestination=useRef('');
+ useEffect(()=>{
+  if(!historyAvailable||!liveModel||!destination){openedDestination.current='';return;}
+  if(openedDestination.current===destination)return;
+  openedDestination.current=destination;
+  const [kind,encoded]=destination.split('/');
+  if(!encoded||!['view','entity'].includes(kind))return;
+  let id:string;
+  try{id=decodeURIComponent(encoded);}catch{return;}
+  const target=kind==='view'?liveModel.views.find(v=>v.id===id):liveModel.views.find(v=>v.nodes.includes(id));
+  if(!target&&(kind==='view'||!liveModel.entities.some(e=>e.id===id))){setNotice('This model item is unavailable.');return;}
+  if(target)setViewId(target.id);
+  setSelection(kind==='entity'?id:null);setInspector(true);setTab('docs');
+ },[historyAvailable,liveModel,destination]);
  function openHistory(proposal?:string) {
   viewBeforeHistory.current=viewId;
   setHistoryProposal(proposal);
@@ -259,7 +275,7 @@ export default function App({service}:{service?:ServiceEditor}={}) {
   <input ref={folderInput} type="file" multiple {...{ webkitdirectory: '', directory: '' }} hidden onChange={e => void importFolder(e.target.files)}/>
   <header className="app-header"><a href="#" className="brand" onClick={event => { event.preventDefault(); if (model) navigate(model.project.home); }}><span className="brand-mark"><img src={brandMarkUrl} alt="" width="36" height="36"/></span><strong>omnidocs<span className="brand-dot">.</span></strong><span className="studio-label">studio</span></a>
    <div className="header-project"><span className="header-divider"/><Cube size={17}/><span>{model?.project.name ?? 'Document workspace'}</span><span className="demo-label">{service?'Service':imported ? 'Local folder' : isDemo ? 'Demo workspace' : 'Local workspace'}</span></div>
-   <div className="header-actions">{historyAvailable && <button type="button" className="button secondary" aria-pressed={historyOpen} disabled={editing}
+   <div className="header-actions">{historyAvailable&&<button className="button secondary" disabled={editing||processDirty} onClick={()=>location.hash=pageBase(service.spaceId)}><BookOpen size={17}/>Pages</button>}{historyAvailable && <button type="button" className="button secondary" aria-pressed={historyOpen} disabled={editing}
     onClick={()=>historyOpen?closeHistory():openHistory()}><ClockCounterClockwise size={17}/>History</button>}{service?.canManage&&<button className="button secondary" onClick={service.onManage} disabled={editing}>Access</button>}<button className="button secondary" disabled={editing || folderBusy} onClick={() => service?service.onExit():setModal('spaces')}><Stack size={17}/>{service?'Projects':'Spaces'}</button><span className="sync-status"><span className={`status-dot ${directoryHandle || live && !imported ? 'online' : ''}`}/>{service?(readOnlyReason ?? 'Authenticated workspace'):directoryHandle ? `Connected · ${directoryHandle.name}` : imported ? 'Folder snapshot' : live ? 'Live from Markdown' : 'Connecting…'}</span><button hidden={!!service} className="button secondary" disabled={editing || folderBusy} onClick={() => void openFolder()}><FolderOpen size={17}/>{folderBusy ? 'Opening…' : directoryHandle ? 'Change folder' : 'Open folder'}</button>{service&&<button type="button" className="button secondary workspace-export" disabled={!liveModel||exportingWorkspace} title="Export workspace" aria-label="Export workspace" onClick={()=>void exportWorkspace()}><DownloadSimple size={17}/><span>{exportingWorkspace?'Exporting…':'Export workspace'}</span></button>}<button className="icon-button export" title="Export model as JSON" aria-label="Export model as JSON" onClick={exportModel} disabled={!model}><DownloadSimple size={20}/></button></div>
   </header>
   <nav className="rail" aria-label="Studio tools"><button className={`rail-button ${modal !== 'files' ? 'active' : ''}`} aria-label="Show architecture explorer" title="Architecture explorer" onClick={() => { setModal(null); setSidebar(true); }}><Stack size={23}/></button><button className={`rail-button ${modal === 'files' ? 'active' : ''}`} aria-label="Browse Markdown files" title="Markdown files" onClick={() => setModal('files')}><Files size={23}/></button><button className="rail-button" aria-label="Search model" title="Search model" onClick={() => setModal('search')}><MagnifyingGlass size={22}/></button><div className="rail-bottom"><button className="rail-button" aria-label="Open studio guide" title="Studio guide" onClick={() => setModal('help')}><BookOpen size={22}/></button><span className="avatar" aria-label="OmniDocs"><img src={brandMarkUrl} alt="" width="28" height="28"/></span></div></nav>
@@ -304,6 +320,7 @@ export default function App({service}:{service?:ServiceEditor}={}) {
      {selectedEntity && <><dl className="properties">{selectedEntity.technology && <div><dt>Technology</dt><dd>{selectedEntity.technology}</dd></div>}{selectedEntity.owner && <div><dt>Owner</dt><dd>{selectedEntity.owner}</dd></div>}<div><dt>Model ID</dt><dd><code>{selectedEntity.id}</code></dd></div></dl>{model && childView(model, selectedEntity.id) && <button className="button primary explore-button" onClick={() => navigate(childView(model,selectedEntity.id)!.id)}><Stack size={17}/>Explore {viewLabels[childView(model,selectedEntity.id)!.type].toLowerCase()}<ArrowRight size={16}/></button>}</>}
      {originalView&&selectedEntity&&<button className="button secondary explore-button" onClick={()=>{navigate(originalView.id);selectEntity(selectedEntity.id);}}><ArrowUpRight size={16}/>Open in C4 model</button>}
      {selectedEntity && selectedEntity.code.length > 0 && <button className="code-mapping-teaser" onClick={() => setTab('code')}><Code size={17}/><span><strong>Linked code</strong><small>{selectedEntity.code.length} mappings · repositories and symbols</small></span><ArrowRight size={15}/></button>}
+     {historyAvailable&&view&&!editing&&<PageLinks space={service.spaceId} entity={selectedEntity?.id} view={view.id}/>}
      <ModelProperties properties={selectedEntity?.properties}/>
      <article className="markdown" dir="auto"><ReactMarkdown remarkPlugins={[remarkGfm]}>{document.body.replace(/```bpmn[\s\S]*?```/g, '')}</ReactMarkdown></article>
      {relatedViews.length > 0 && <div className="related-views"><h3 className="detail-section-title">Explore connected views</h3>{relatedViews.map(v => <button key={v.id} onClick={() => navigate(v.id)}><span><GitBranch size={16}/>{v.name}</span><ArrowUpRight size={15}/></button>)}</div>}
