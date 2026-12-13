@@ -9,16 +9,16 @@ import {pageRequest} from './page-client';
 type Submit=(action:string,data:unknown)=>void;
 const date=(v:number)=>new Date(Number(v)).toLocaleString();
 
-export function Discussion({initial,data,page,selection,focus,submit,thread}:{initial:Anchor|null;data:PageData;page:PageItem;selection:Anchor|null;focus:(a:Anchor)=>void;submit:Submit;thread:string}){
- const [reply,setReply]=useState(''),[body,setBody]=useState(''),[anchor,setAnchor]=useState<Anchor|null>(initial);
+export function Discussion({initial:anchor,onAnchor:setAnchor,data,page,selection,focus,submit,thread}:{initial:Anchor|null;onAnchor:(value:Anchor|null)=>void;data:PageData;page:PageItem;selection:Anchor|null;focus:(a:Anchor)=>void;submit:Submit;thread:string}){
+ const [reply,setReply]=useState(''),[body,setBody]=useState('');
  const writable=!page.archived&&page.role!=='viewer';
  useEffect(()=>{if(thread)document.getElementById('thread-'+thread)?.scrollIntoView({block:'nearest'});},[thread]);
  return <>
   <h2>Comments</h2>
   {writable&&<form onSubmit={event=>{event.preventDefault();submit('comments',{body,version:page.version,anchor,reply:reply||null});}}>
    {!anchor&&!reply&&<button type="button" className="pg-quote" disabled={!selection} onMouseDown={e=>e.preventDefault()} onClick={()=>setAnchor(selection)}>{selection?'Comment on selected text':'Select text for an inline comment'}</button>}
-   {(anchor||reply)&&<button type="button" onClick={()=>{setAnchor(null);setReply('');}}>× {anchor?.quote||'Replying to thread'}</button>}
-   <textarea aria-label="Comment" value={body} onChange={event=>setBody(event.target.value)} placeholder={anchor?'Comment on selection…':reply?'Write a reply…':'Comment on page…'} required maxLength={5000}/>
+   {(anchor||reply)&&<button type="button" className="pg-quote" onClick={()=>{setAnchor(null);setReply('');}}>× {anchor?.quote||'Replying to thread'}</button>}
+   <textarea autoFocus={!!anchor} aria-label="Comment" value={body} onChange={event=>setBody(event.target.value)} placeholder={anchor?'Comment on selection…':reply?'Write a reply…':'Comment on page…'} required maxLength={5000}/>
    <button className="pg-primary" disabled={!body.trim()}>Post comment</button>
   </form>}
   {!data.comments.length&&<p>No comments yet.</p>}

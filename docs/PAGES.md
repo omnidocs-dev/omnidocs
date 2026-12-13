@@ -13,7 +13,7 @@ Use the link tool in the editor to search for other pages, diagram views and mod
 - Links do not grant access. Link labels and quotes belong to the document containing them. Avoid copying confidential titles or text into a more widely shared page.
 - Saving publishes a new page version directly. The diagram proposal workflow is separate. If another writer saved first, your save is rejected and your draft stays open. Copy the edits before refreshing.
 - Compare any two saved versions in **History**. Preview both to see layout and image changes. Edit a copy of the earlier selection to restore it as a new version.
-- Select a passage in reading mode to start an inline comment. Comments retain their original quote and version. If the text changes, the reader looks for a unique matching passage. Ambiguous or removed quotes remain in the discussion.
+- Select a passage in reading mode and click the comment icon beside the selection. Hover over highlighted text to preview the thread or tap the highlight to open it. A line connects the passage to the comment. Comments retain their original quote and version. If the text changes, the reader looks for a unique matching passage. Ambiguous or removed quotes remain in the discussion.
 
 ## Storage
 

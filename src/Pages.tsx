@@ -6,6 +6,7 @@ import {canWrite,pageBase,pageUrl,modelUrl,type PageTree,type PageItem,type Page
 import {pageRequest} from './page-client';
 import {PageEditor,locateQuote,type LinkOption} from './PageEditor';
 import {Discussion,Permissions,Versions} from './PagePanels';
+import {InlineComments} from './InlineComments';
 import './pages.css';
 
 type Panel='comments'|'access'|'history'|'links'|null;
@@ -108,9 +109,11 @@ function Document({url,space,csrf,links,pages,current,parent,target,refresh}:{
  const connecting=!!current&&!!target&&canWrite(current.role)&&!current.archived;
  const [data,setData]=useState<PageData>(),[editing,edit]=useState(!current||connecting),[dirty,mark]=useState(connecting),[busy,setBusy]=useState(false);
  const [inline,setInline]=useState<Anchor|null>(null);
+ const [commentRevision,updateComments]=useState(0);
  const [panel,setPanel]=useState<Panel>(null),[thread,setThread]=useState(''),[selection,select]=useState<Anchor|null>(null);
  const [error,report]=useState(''),[draft,setDraft]=useState<JSONContent>(),[copied,copy]=useState(false);
- const editor=useRef<Editor|null>(null),leaving=useRef(false);
+ const [editor,setEditor]=useState<Editor|null>(null);
+ const leaving=useRef(false);
  const initial=useMemo(()=>blank(target),[target]);
  const version=data?.versions[0].version;
  const canEdit=current&&!current.archived&&canWrite(current.role);
@@ -141,6 +144,14 @@ function Document({url,space,csrf,links,pages,current,parent,target,refresh}:{
   setBusy(true);report('');
   try{
    const result=await pageRequest<{id:string}>(endpoint+action,csrf,body);
+   if(action==='/comments'||action==='/resolve'){
+    const latest=await pageRequest<PageData>(endpoint);
+    if(latest.versions[0].version!==version){refresh();return;}
+    setData(latest);setInline(null);select(null);
+    const root=latest.comments.find(c=>c.id===result.id);
+    setThread(root?.reply??root?.id??'');
+    updateComments(n=>n+1);setBusy(false);return;
+   }
    mark(false);
    if(!current||connecting&&action==='/save'){
     leaving.current=true;
@@ -151,12 +162,15 @@ function Document({url,space,csrf,links,pages,current,parent,target,refresh}:{
   }catch(e){report((e as Error).message);setBusy(false);}
  }
  function save(){
-  if(!editor.current||editor.current.isDestroyed)return;
-  const content=editor.current.getJSON();
+  if(!editor||editor.isDestroyed)return;
+  const content=editor.getJSON();
   if(new Blob([JSON.stringify(content)]).size>1950000)return report('Page too large. Reduce embedded images to fit under 2 MB.');
   void submit(current?'/save':'',current?{version,content}:{parent,content});
  }
- function toggle(next:Panel){setInline(null);setPanel(panel===next?null:next);}
+ function openThread(id:string){
+  setInline(null);select(null);setThread(id);setPanel('comments');
+ }
+ function toggle(next:Panel){setThread('');setInline(null);setPanel(panel===next?null:next);}
  const active=!!current&&!!data&&!editing;
  return <>
   <main className="pg-main" onKeyDown={e=>{if(editing&&(e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();save();}}}>
@@ -175,20 +189,23 @@ function Document({url,space,csrf,links,pages,current,parent,target,refresh}:{
    </div>
    {error&&<button role="alert" onClick={()=>report('')}>{error} ×</button>}
    <div className="pg-paper">
-    {(!current||data)&&<PageEditor key={String(editing)} content={draft??data?.content??initial} editing={editing} comments={data?.comments??[]} links={links}
-     onReady={e=>editor.current=e} onDirty={()=>mark(true)} onSelect={select} onThread={id=>{setInline(null);setThread(id);setPanel('comments');}} report={report}/>}
-    {active&&panel!=='comments'&&selection&&current.role!=='viewer'&&!current.archived&&<button className="pg-float pg-primary" onMouseDown={e=>e.preventDefault()} onClick={()=>{setThread('');setInline(selection);setPanel('comments');}}>Comment on selection</button>}
+    {(!current||data)&&<PageEditor key={String(editing)+commentRevision} content={draft??data?.content??initial} editing={editing} comments={data?.comments??[]} links={links}
+     onReady={setEditor} onDirty={()=>mark(true)} onSelect={select} onThread={openThread} report={report}/>}
+    {active&&<InlineComments editor={editor} comments={data.comments}
+     selection={!panel&&current.role!=='viewer'&&!current.archived?selection:null}
+     inline={panel==='comments'?inline:null} thread={panel==='comments'?thread:''}
+     onOpen={openThread} onCompose={anchor=>{setThread('');select(null);setInline(anchor);setPanel('comments');}}/>}
     {active&&<div className="pg-children">
      {pages.filter(p=>p.parent===current.id&&!p.archived).map(p=><a key={p.id} href={pageUrl(space,p.id)}><FileText/>{p.title}</a>)}
      {canEdit&&<a href={pageUrl(space,'new/'+current.id)}><Plus/> Add child page</a>}
     </div>}
    </div>
   </main>
-  {panel&&active&&<aside className="pg-panel">
-   <button className="pg-close" aria-label="Close panel" onClick={()=>setPanel(null)}><X/></button>
+  {panel&&active&&<aside className={panel==='comments'?'pg-panel pg-comments':'pg-panel'}>
+   <button className="pg-close" aria-label="Close panel" onClick={()=>toggle(null)}><X/></button>
    <fieldset disabled={busy}>
-    {panel==='comments'&&<Discussion initial={inline} data={data} page={{...current,version:version!}} selection={selection} thread={thread} submit={(action,body)=>void submit('/'+action,body)} focus={anchor=>{
-     const ed=editor.current;if(!ed)return;
+    {panel==='comments'&&<Discussion key={commentRevision} initial={inline} onAnchor={setInline} data={data} page={{...current,version:version!}} selection={selection} thread={thread} submit={(action,body)=>void submit('/'+action,body)} focus={anchor=>{
+     const ed=editor;if(!ed)return;
      const found=locateQuote(ed.state.doc,anchor);
      if(!found)return report('This quote has changed. See the original version in History.');
      ed.chain().setTextSelection(found).scrollIntoView().run();if(innerWidth<=760)setPanel(null);

@@ -74,7 +74,6 @@
 .pg-panel summary {cursor:pointer;font-weight:650;margin-bottom:10px}
 .pg-shell [role=alert] {background:#fae3d8;color:#8f2d18;padding:10px}
 .pg-grid>[role=alert] {position:absolute;top:3px;left:25%;z-index:5}
-.pg-shell .pg-float {position:sticky;bottom:15px;margin-left:6%;z-index:1}
 @media(max-width:1050px){
  .pg-panel {position:absolute;inset:0 0 0 auto;z-index:5;box-shadow:-6px 0 15px #34322f1c;width:min(390px,95vw)}
 }
@@ -90,3 +89,31 @@
 .pg-snapshot .tiptap {min-height:0}
 .pg-snapshot h1 {font-size:21px}
 .pg-snapshot a {pointer-events:none}
+
+/* The selection, preview and thread use viewport coordinates, including when the page scrolls. */
+.pg-shell .pg-comment-add {
+ position:fixed;z-index:3;justify-content:center;width:36px;height:36px;padding:0;
+ background:var(--accent);border:1.6px solid var(--pg-ink);border-radius:11px 10px 12px 7px;
+ box-shadow:2px 3px var(--pg-ink);
+}
+.pg-shell button.pg-comment-add:hover,.pg-highlight:hover {background:#ffcf77}
+.pg-connector {position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;color:#b27615}
+.pg-connector path {fill:none}
+.pg-connector circle {fill:currentColor}
+.pg-comment-card {
+ position:fixed;z-index:5;max-height:min(350px,42vh);overflow:auto;width:min(295px,calc(100vw - 28px));
+ padding:15px 18px;background:var(--pg-paper);border:1.6px solid var(--pg-ink);border-radius:11px 15px 10px 13px;
+ box-shadow:4px 5px #34322f28;overflow-wrap:anywhere;
+}
+.pg-comment-card p {margin:9px 0;white-space:pre-wrap}
+.pg-comment-card blockquote {margin:10px 0;padding-left:12px;border-left:3px solid var(--accent)}
+.pg-comment-card button {font-size:14px;color:var(--accent-ink)}
+.pg-comments .pg-quote {max-height:105px;overflow:auto;display:block;text-align:start}
+.pg-comments .pg-current {border-radius:10px;background:#fff3db;box-shadow:inset 3px 0 #e7a639}
+@media(max-width:1050px){
+ .pg-grid:has(.pg-comments) .pg-main {height:55%}
+ .pg-grid .pg-comments {inset:55% 0 0 auto;width:100%;border:0;border-top:1.6px solid;box-shadow:0 -4px 10px #34322f12}
+ .pg-comments h2 {margin:0}
+ .pg-comments form {padding:8px 0}
+ .pg-comments textarea {min-height:62px}
+}
