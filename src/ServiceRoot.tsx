@@ -1,3 +1,4 @@
+import Landing from './Landing';
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {freePlan,quota,resourceUnits,type Plan,type ResourceKind} from '../shared/plans';
 import {AdminPanel} from './AdminPanel';
@@ -21,10 +22,20 @@ export function StudioRoot(){
  const [connectionError,setConnectionError]=useState('');
  const [mode,setMode]=useState<'loading'|'local'|'service'|'error'>(window.__OMNIDOCS_SNAPSHOT__?'local':'loading');
  useEffect(()=>{if(window.__OMNIDOCS_SNAPSHOT__)return;let active=true;void fetch('/api/mode',{signal:AbortSignal.timeout(10000)}).then(async response=>{if(!response.ok)throw new Error(`The API returned HTTP ${response.status}.`);if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('This address is serving a page instead of the OmniDocs API. An older server may be using this port.');const data=await response.json();if(!['local','service'].includes(data.mode))throw new Error('The server returned an invalid mode.');if(active)setMode(data.mode);}).catch(error=>{if(active){setConnectionError(`${location.origin}/api/mode — ${error instanceof Error?error.message:'Connection failed.'} Start npm run service:local and open the address printed by the launcher.`);setMode('error');}});return()=>{active=false;};},[]);
- if(mode==='local')return <App/>;
+ if(mode==='local')return <LocalRoot/>;
  if(mode==='service')return /^\/admin(?:\/|$)/.test(location.pathname)?<AdminPanel/>:<ServiceRoot/>;
  return <div className="service-auth"><img src={brand} width="56" height="56" alt="OmniDocs"/><h1>{mode==='error'?'Cannot connect to OmniDocs':'Opening OmniDocs…'}</h1>{mode==='error'&&<p role="alert">{connectionError}</p>}{mode==='error'&&<button className="button primary" onClick={()=>location.reload()}>Retry</button>}</div>;
 }
+function LocalRoot(){
+ const [landing,setLanding]=useState(currentRoute()[0]==='landing');
+ useEffect(()=>{
+  const change=()=>setLanding(currentRoute()[0]==='landing');
+  window.addEventListener('hashchange',change);
+  return ()=>window.removeEventListener('hashchange',change);
+ },[]);
+ return landing?<Landing local/>:<App/>;
+}
+
 function ServiceRoot(){
  const [account,setAccount]=useState<Account|null>(null),[csrf,setCsrf]=useState(''),[ready,setReady]=useState(false),[route,setRoute]=useState(currentRoute);
  const [treeData,setTreeData]=useState<{plan:Plan;owned:Record<ResourceKind,number>;resources:Resource[]}>();
@@ -45,7 +56,8 @@ function ServiceRoot(){
  const shared=route[0]==='share'&&!!route[1];
  const editor=useMemo<ServiceEditor|undefined>(()=>shared?{spaceId:'shared',name:'Shared space',endpoint:`/api/share/${encodeURIComponent(route[1])}/workspace`,canEdit:false,canManage:false,onExit:()=>go(),onManage:()=>{}}:opened?{spaceId:opened.id,name:opened.name,endpoint:`/api/spaces/${opened.id}/workspace`,canEdit:opened.role!=='viewer',canManage:opened.role==='owner',onExit:()=>go(),onManage:()=>setManage(opened)}:undefined,[shared,route[1],opened]);
  if(!ready)return <div className="service-auth">Loading your account…</div>;
- if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{go();await refreshAccount();}}/>;
+ if(!account&&!error&&(!route[0]||route[0]==='landing'))return <Landing/>;
+ if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();go(user?'':'login');}}/>;
  if(editor)return <><App key={editor.endpoint} service={editor}/>{shared&&<div className="service-share-account">{account?.verified?<><span>Read-only link · {account.email}</span><button disabled={busy} onClick={()=>void action(async()=>{sessionStorage.setItem('omnidocs.return',location.hash);await api('/api/auth/logout',{},csrf);setAccount(null);go('login');})}>Switch account</button></>:<button onClick={()=>{sessionStorage.setItem('omnidocs.return',location.hash);go('login');}}>{account?'Verify email for this link':'Sign in for a restricted link'}</button>}</div>}{manage&&<AccessPanel resource={manage} csrf={csrf} onClose={()=>setManage(null)}/>}</>;
  if(!account)return <AuthScreen route={route} error={error} onComplete={async()=>{await refreshAccount();}}/>;
  if(!account.verified)return <AccountFrame title="Verify your email"

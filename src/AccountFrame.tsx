@@ -8,7 +8,7 @@ export function AccountFrame({title,description,admin=false,children}:{
  return <main className={`account-shell service-auth ${admin?'account-admin':''}`}>
   <div className="account-paper">
    <section className="account-entry" aria-labelledby="account-heading">
-    <a className="account-brand" href={admin?'/admin/':'#/login'}>
+    <a className="account-brand" href={admin?'/admin/':'#/'}>
      <img src={brand} width={38} height={38} alt=""/><strong>omnidocs.</strong>
     </a>
     <h1 id="account-heading">{title}</h1>
