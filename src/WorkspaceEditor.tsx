@@ -79,7 +79,7 @@ export function WorkspaceEditor(props: Props) {
   const request=props.layoutRequest;if(!request||processedLayout.current===request||busy)return;processedLayout.current=request;
   const {nonce:_nonce,...command}=request;void apply(command);
  },[props.layoutRequest,busy]);
- const ids = () => `studio.${crypto.randomUUID().replace(/-/g,'').slice(0,12)}`;
+ const ids = () => `studio.${Array.from(crypto.getRandomValues(new Uint8Array(6)),byte=>byte.toString(16).padStart(2,'0')).join('')}`;
  function begin() { if(props.readOnlyReason)return; if (!props.apiToken && !props.directoryHandle) { props.onConnectFolder(); return; } setBase(files); setCommands([]); setError(''); setMessage(''); props.onEditing(true); }
  function closeDialog() { setStepForm(null);setFlowForm(null);setIncludeForm(null);setDeleteId(null); setViewForm(null); setForm(null); setReview(false); setError(''); dialog.current?.close(); }
  function targetView(entityId?: string) {

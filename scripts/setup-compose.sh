@@ -67,9 +67,11 @@ if $interactive; then
   printf '\n%s  ╭─ OmniDocs Setup ────────────────────╮%s\n' "$blue" "$reset" >&2
   section '1  Access'
   if [[ -z "${OMNIDOCS_ACCESS_OVERRIDE:-}" ]]; then
-    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n' >&2
-    case "$(ask 'Choose access mode' "$([[ "$access" == direct ]] && printf 2 || printf 1)")" in
-      1) access=https;; 2) access=direct;; *) fail 'Choose 1 or 2.';;
+    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n  3. HTTP on all IPv4 interfaces (trusted LAN only)\n' >&2
+    default_mode=1
+    case "$access" in direct) default_mode=2;; lan) default_mode=3;; esac
+    case "$(ask 'Choose access mode' "$default_mode")" in
+      1) access=https;; 2) access=direct;; 3) access=lan;; *) fail 'Choose 1, 2 or 3.';;
     esac
   fi
   if [[ "$access" == https ]]; then
@@ -82,6 +84,13 @@ if $interactive; then
     save OMNIDOCS_SITE_HOST "$host"
     save OMNIDOCS_BIND_ADDRESS "$bind"
     save OMNIDOCS_HTTPS_PORT "$((10#$port))"
+  elif [[ "$access" == lan ]]; then
+    printf '  HTTP exposes passwords and sessions in transit. Restrict TCP 8417 to trusted clients.\n' >&2
+    ip="$(ask 'Private IPv4 address of this server' "$(setting OMNIDOCS_LAN_IP)")"
+    [[ "$ip" =~ ^(10|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\. && "$ip" =~ ^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$ ]] || fail 'Enter a private IPv4 address such as 192.168.1.10.'
+    for octet in ${ip//./ }; do ((octet <= 255)) || fail 'Invalid IPv4 address.'; done
+    save OMNIDOCS_LAN_IP "$ip"
+    printf '  Listening on 0.0.0.0:8417. Open http://%s:8417 after deployment.\n' "$ip" >&2
   else
     printf '  Preview listens at http://127.0.0.1:8417 through the SSH tunnel.\n' >&2
   fi
@@ -93,7 +102,7 @@ if $interactive; then
   if [[ ! -s .env ]]; then
     prompt_admin_password 'Initial administrator password (Enter to set it after startup)'
   fi
-  if [[ "$access" == https ]]; then
+  if [[ "$access" != direct ]]; then
     networks="$(ask 'Admin IPs or VPN CIDRs, separated by spaces' "$(setting OMNIDOCS_ADMIN_NETWORKS '127.0.0.1/32 ::1/128')")"
     [[ "$networks" =~ ^[0-9A-Fa-f.:/[:space:]]+$ ]] || fail 'Enter explicit IPv4 or IPv6 addresses or CIDRs.'
     save OMNIDOCS_ADMIN_NETWORKS "$networks"
@@ -102,8 +111,8 @@ if $interactive; then
   section '3  Email delivery'
   if has_value OMNIDOCS_MAIL_WEBHOOK "$candidate"; then
     mail="$(ask 'Mail webhook URL (Enter keeps the current URL)')"
-  elif [[ "$access" == direct ]]; then
-    mail="$(ask 'Mail webhook URL (optional for local use)')"
+  elif [[ "$access" != https ]]; then
+    mail="$(ask 'Mail webhook URL (optional for direct or LAN use)')"
   else
     mail="$(ask 'Mail webhook URL for verification and password reset')"
   fi
@@ -138,7 +147,7 @@ if $interactive; then
 fi
 
 mail="$(env_value OMNIDOCS_MAIL_WEBHOOK "$candidate")"
-if [[ "$access" != direct || -n "$mail" ]]; then
+if [[ "$access" == https || -n "$mail" ]]; then
   [[ "$mail" =~ ^https://[^[:space:]]+$ ]] || fail 'Set an HTTPS OMNIDOCS_MAIL_WEBHOOK or run setup interactively to configure email.'
 fi
 unset mail
@@ -148,9 +157,9 @@ unset otp_key
 
 compose=(docker compose --env-file "$candidate" -f compose.yaml)
 case "$access" in
-  direct) compose+=(-f compose.direct.yaml);;
+  direct|lan) compose+=(-f "compose.$access.yaml");;
   https) ;;
-  *) fail 'OMNIDOCS_ACCESS_MODE must be https or direct.';;
+  *) fail 'OMNIDOCS_ACCESS_MODE must be https, direct or lan.';;
 esac
 case "$database" in
   external)
@@ -194,6 +203,7 @@ unset legacy_password
 if $interactive; then
   section '5  Review'
   email_summary='Disabled (local registration can use administrator approval or automatic activation)'
+  if [[ "$access" == lan ]]; then email_summary='Disabled (administrator approval required)'; fi
   if has_value OMNIDOCS_MAIL_WEBHOOK "$candidate"; then email_summary='Webhook configured'; fi
   printf '  Access       %s\n  Admin        %s\n  Email        %s\n  PostgreSQL   %s\n' \
     "$access" "$(setting OMNIDOCS_ADMIN_USERNAME admin)" "$email_summary" "$database" >&2

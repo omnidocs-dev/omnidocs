@@ -21,7 +21,7 @@ const email=z.string().trim().email().max(254).transform(normalizeEmail),passwor
 const resourceInput=z.object({kind:z.enum(['organization','project','space']),parentId:z.string().uuid().optional(),name,description:z.string().trim().min(1).max(2000)}).strict();
 export type Mail={to:string;subject:string;text:string};
 export type SecurityEvent={time:string;level:'info'|'warn';event:string;route:string;status?:number};
-export type ServiceOptions={root:string;origin:string;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
+export type ServiceOptions={root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
 type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string}|undefined;req:express.Request;prepared?:unknown};
 type Reply={status?:number;body?:unknown;cookie?:string};
 export async function createServiceApp(options:ServiceOptions){
@@ -29,9 +29,11 @@ export async function createServiceApp(options:ServiceOptions){
  const isLoopback=adminIPCheck();
  const origin=new URL(options.origin).origin,secure=origin.startsWith('https:'),cookieName=secure?'__Host-omnidocs_session':'omnidocs_session',local=['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
  const localAccess=local&&!options.trustProxyHops;
- if(!secure&&!local)throw new Error('The public service URL must use HTTPS.');
+ const lan=options.lanHttp&&!options.trustProxyHops&&origin.startsWith('http:')&&
+  adminIPCheck('10.0.0.0/8 172.16.0.0/12 192.168.0.0/16')(new URL(origin).hostname);
+ if(!secure&&!local&&!lan)throw new Error('The public service URL must use HTTPS.');
  const emailAvailable=!!(options.mail||options.devMail);
- if(!emailAvailable&&!localAccess)throw new Error('Configure mail delivery, or explicitly enable local development mail.');
+ if(!emailAvailable&&!localAccess&&!lan)throw new Error('Configure mail delivery, or explicitly enable local development mail.');
  if(options.devMail&&!local)throw new Error('Development mail is only available on a loopback public URL.');
  const root=await resolveServiceDataRoot(options.root);
  const db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);await migrate(db);
@@ -40,7 +42,7 @@ export async function createServiceApp(options:ServiceOptions){
  app.use(['/api','/admin/api'],(_req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});next();});
  app.use(['/api','/admin/api'],(req,res,next)=>{if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==origin){res.status(403).json({error:'Request origin is not allowed.'});return;}next();});
  app.use('/admin/api',(req,res,next)=>{
-  if(secure&&!adminAllowed(req.ip)){res.status(404).json({error:'API endpoint unavailable.'});return;}
+  if((secure||lan)&&!adminAllowed(req.ip)){res.status(404).json({error:'API endpoint unavailable.'});return;}
   next();
  });
  const parseJson=express.json({limit:'2mb',inflate:false});

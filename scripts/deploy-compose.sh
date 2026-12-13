@@ -12,7 +12,7 @@ ssh_options=(-o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new)
 
 ssh "${ssh_options[@]}" "$target" 'docker compose version'
 COPYFILE_DISABLE=1 tar --format ustar -C "$root" -czf - -- \
-  Dockerfile compose.yaml compose.direct.yaml compose.external.yaml .dockerignore .env.example deploy omnidocs \
+  Dockerfile compose.yaml compose.direct.yaml compose.lan.yaml compose.external.yaml .dockerignore .env.example deploy omnidocs \
   package.json package-lock.json tsconfig.json vite.config.ts index.html \
   src shared server scripts |
   ssh "${ssh_options[@]}" "$target" 'umask 077; mkdir -p /opt/omnidocs; tar -xzf - -C /opt/omnidocs'

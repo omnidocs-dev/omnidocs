@@ -16,8 +16,9 @@ case "${1:-}" in
   --direct) access_override=direct; shift;;
   --https) access_override=https; shift;;
 esac
-if [[ "${access_override:-$(env_value OMNIDOCS_ACCESS_MODE)}" == direct ]]; then
-  compose+=(-f compose.direct.yaml)
+access="${access_override:-$(env_value OMNIDOCS_ACCESS_MODE)}"
+if [[ "$access" == direct || "$access" == lan ]]; then
+  compose+=(-f "compose.$access.yaml")
   direct=true
 else
   services+=(frontend)

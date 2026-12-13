@@ -34,7 +34,7 @@ async function postWebhook(url:string,message:unknown,token?:string){
 const admin=serviceMode?adminCredentialsFromEnvironment(process.env):undefined;
 const service=serviceMode?await (await import('./service/app.ts')).createServiceApp({
  admin,root:path.resolve(process.env.OMNIDOCS_SERVICE_DATA||path.join(root,'.service-data')),
- origin:publicURL,
+ origin:publicURL,lanHttp:process.env.OMNIDOCS_LAN_HTTP==='1',
  databaseURL:serviceDatabaseURL(process.env),devMail:process.env.OMNIDOCS_DEV_MAIL==='1',
  trustProxyHops:process.env.OMNIDOCS_BEHIND_PROXY==='1'?1:undefined,
  adminNetworks:process.env.OMNIDOCS_ADMIN_NETWORKS,

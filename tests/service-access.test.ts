@@ -868,3 +868,21 @@ test('administrator resource archive covers nested access and is reversible with
  assert.equal((await admin(membershipUrl,{action:'revoke'})).status,200);
  assert.equal((await f.call('GET',workspaceUrl,undefined,invitee)).status,404);
 });
+
+test('LAN HTTP requires explicit opt-in, a private IP, matching origin and approved admin network',async t=>{
+ const root=await mkdtemp(path.join(tmpdir(),'omnidocs-lan-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const lanOrigin='http://192.168.10.5:8417';
+ const options={root,origin:lanOrigin,lanHttp:true,adminNetworks:'192.168.10.8'};
+ for(const change of [{lanHttp:false},{origin:'http://203.0.113.1:8417'},{trustProxyHops:1}]){
+  await assert.rejects(createServiceApp({...options,...change}),/must use HTTPS/);
+ }
+ const service=await createServiceApp(options);
+ try{
+  const {app}=service;
+  assert.equal((await request(app,'GET','/admin/api/me',undefined,undefined,lanOrigin,'192.168.10.9','192.168.10.8')).status,404);
+  assert.equal((await request(app,'GET','/admin/api/me',undefined,undefined,lanOrigin,'192.168.10.8')).status,200);
+  assert.equal((await request(app,'POST','/api/auth/login',{},undefined,origin)).status,403);
+  assert.equal((await request(app,'POST','/api/auth/login',{},undefined,lanOrigin)).status,422);
+ }finally{await service.close();}
+});
