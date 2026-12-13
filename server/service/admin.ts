@@ -231,7 +231,7 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   return newSession(sql,admin!,keyId);
  },false);
 
- registerManagementRoutes(route,origin,local,mail,async({sql,req},write)=>{
+ registerManagementRoutes(route,origin,local,mail,db,async({sql,req},write)=>{
   const admin=await readAdminAccount(sql),otp=await authenticator(sql);
   await requireSession(sql,req,admin,otp,write);
   if(secure&&!otp)fail(403,'Set up your authenticator to use the administrator panel.');

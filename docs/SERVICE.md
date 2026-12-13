@@ -64,6 +64,10 @@ Verification and approval links last 24 hours. Password reset links last one hou
 
 In **Admin → Users**, open a member and select **Resend activation link** for an unverified account. With manual approval, first select **Approve account**. Under **Pending invitations**, select **Resend invite link** next to a resource. Resending keeps the original expiry if the link is valid. Expired links are replaced automatically. Older activation links created before this feature are replaced on first resend. Cancelled or accepted invitations cannot be resent.
 
+**Admin → Mail → Recent emails** shows the last 50 messages over 30 days. Open a member in **Users** for their history. Check the transport status, attempt count, next retry time and SMTP message ID. “Accepted by SMTP” means the server accepted the message for delivery. Inbox placement requires separate confirmation. The history omits message bodies and tokens.
+
+Approval and resend actions show the exact link, expiry and live status. Use **Copy link** before dismissing the result or leaving the page. Resource owners can also copy the invitation link after inviting someone. Password reset links are sent only to the account owner.
+
 The service encrypts the saved SMTP password with a key stored in `.smtp-key` in the service data directory. Protect and back up this file alongside the database. Leave the password blank to reuse it for the same server, port, encryption and username. Re-enter it when changing any of those fields. The administrator API returns only whether a password exists.
 
 ## Structure and permissions

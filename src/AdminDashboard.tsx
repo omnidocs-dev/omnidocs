@@ -1,3 +1,4 @@
+import {LinkReceipt,MailHistory,type MailReceipt} from './MailHistory';
 import type {MailSetup} from '../shared/mail';
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {kinds,initialPlans,quota,type Plan} from "../shared/plans";
@@ -50,19 +51,19 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
  const [tab,setTab]=useState<Tab>('overview'),[revision,setRevision]=useState(0);
  const [userId,setUserId]=useState<string|null>(null);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
- const [activationUrl,setActivationUrl]=useState('');
+ const [receipt,setReceipt]=useState<MailReceipt>();
  const summary=useAdminData<AdminOverview>('overview',revision,onExpired);
 
  function navigate(next:Tab,id:string|null=null){
-  setTab(next);setUserId(id);setNotice('');setError('');setActivationUrl('');
+  setTab(next);setUserId(id);setNotice('');setError('');setReceipt(undefined);
  }
  async function mutate(endpoint:string,body:unknown){
   if(busy)return;
-  setBusy(true);setNotice('');setError('');setActivationUrl('');
+  setBusy(true);setNotice('');setError('');setReceipt(undefined);
   try{
-   const result=await adminRequest<{activationUrl?:string;queued?:boolean;reused?:boolean}>(endpoint,body,token);
-   setActivationUrl(result.activationUrl??'');
-   setNotice(endpoint==='mail/test'?'SMTP server accepted the test message.':result.reused!==undefined?(result.reused?'Existing link queued for delivery.':'New link created and queued for delivery.'):result.queued?'Approval email queued.':result.activationUrl?'Approval link created.':'Changes saved.');setRevision(value=>value+1);
+   const result=await adminRequest<MailReceipt>(endpoint,body,token);
+   if(result.activationUrl||result.invitationUrl)setReceipt(result);
+   setNotice(endpoint==='mail/test'?'SMTP server accepted the test message.':result.reused!==undefined?(result.reused?'Existing link reused.':'New link created.'):result.queued?'Approval link created.':result.activationUrl?'Approval link created.':'Changes saved.');setRevision(value=>value+1);
   }catch(error){
    if(error instanceof AdminRequestError&&error.status===401)void onExpired();
    const message=error instanceof Error?error.message:'Unable to save changes.';
@@ -78,10 +79,7 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
   <main className="admin-dashboard">
    {(error||sessionError)&&<p role="alert" className="editor-error">{error||sessionError}</p>}
    {notice&&<p role="status" className="admin-feedback">{notice}</p>}
-   {activationUrl&&<section className="admin-list admin-management-card editor-form">
-    <label>One-time activation link<input readOnly value={activationUrl} onFocus={event=>event.target.select()}/></label>
-    <p>If needed, share it privately with the account owner. It expires in 24 hours.</p>
-   </section>}
+   {receipt&&<LinkReceipt receipt={receipt} onExpired={onExpired} onClose={()=>setReceipt(undefined)}/>}
    {tab==='overview'&&<>
     <DashboardTitle title="Overview" description="Accounts, workspaces and recent activity"/>
     <DataFeedback state={summary}/>
@@ -283,6 +281,7 @@ function UserDetails({id,revision,onExpired,busy,mutate,onBack}:LoadProps&{id:st
   <button type="button" className="text-button admin-back" onClick={onBack}><ArrowLeft size={17}/>Back to users</button>
   <DataFeedback state={state}/>
   {state.data&&<UserRecord key={state.data.user.name} data={state.data} busy={busy} mutate={mutate}/>}
+  <MailHistory userId={id} revision={revision} onExpired={onExpired}/>
  </>;
 }
 
@@ -479,6 +478,7 @@ function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;muta
  }
  return <>
   <DashboardTitle title="Mail setup" description="Save your SMTP settings, send a test, then enable delivery."/>
+  <MailHistory revision={revision} onExpired={onExpired}/>
   <DataFeedback state={state}/>
   {state.data&&<>
    <div className="admin-user-columns">

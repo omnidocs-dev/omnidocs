@@ -290,3 +290,8 @@
 .mail-preview summary { cursor: pointer; font-weight: 600; }
 .mail-preview[open] summary { margin-bottom: 12px; }
 .mail-preview p { white-space: pre-wrap; }
+.mail-history { margin-block: 20px; }
+.mail-history .admin-table-scroll { max-height: 340px; }
+.mail-status { display: inline-grid; gap: 4px; overflow-wrap: anywhere; max-width: 32ch; }
+.mail-status[data-state=smtp],.mail-status[data-state=webhook] { color: #22623f; }
+.mail-status[data-state=retry],.mail-status[data-state=failed],.mail-status[data-state=expired] { color: #963520; }

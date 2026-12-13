@@ -1,3 +1,4 @@
+import {deliverySchema,expireMail} from './mail-delivery.ts';
 import {migratePlans} from './plans.ts';
 import {zitadelSchema} from './zitadel.ts';
 import {historySchema} from './history.ts';
@@ -85,7 +86,7 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
  'CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT PRIMARY KEY,count INTEGER NOT NULL,expires BIGINT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,resource_id TEXT,created_at BIGINT NOT NULL)',
  'CREATE INDEX IF NOT EXISTS "session_user" ON sessions(user_id)', 'CREATE INDEX IF NOT EXISTS member_email ON memberships(email)', 'CREATE INDEX IF NOT EXISTS resource_parent ON resources(parent_id)'];
- for(const statement of [...statements,adminSessionSchema,...adminOtpSchema,...historySchema,...managementSchema,...registrationSchema,...captchaSchema,...zitadelSchema])await sql.run(statement);
+ for(const statement of [...statements,adminSessionSchema,...adminOtpSchema,...historySchema,...managementSchema,...deliverySchema,...registrationSchema,...captchaSchema,...zitadelSchema])await sql.run(statement);
  await migratePlans(sql);
  for(const [name,definition] of Object.entries({platform_role:"TEXT NOT NULL DEFAULT 'member'",login_name:'TEXT'})){
   const [column]=await sql.all(db.kind==='postgres'
@@ -110,7 +111,10 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
      AND t.purpose=CASE WHEN mail_outbox.subject='Verify your OmniDocs email' THEN 'verify' ELSE 'reset' END
    ),0) ELSE ? END WHERE delivered<>1`,[Date.now()+86400_000]);
  }
- await sql.run('DELETE FROM mail_outbox WHERE delivered=1 OR expires_at<=?',[Date.now()]);
+ await sql.run(`INSERT INTO mail_delivery(id,recipient,subject,updated,state,attempts)
+  SELECT id,recipient,subject,next_at,CASE WHEN attempts>0 THEN 'retry' ELSE 'queued' END,attempts
+  FROM mail_outbox WHERE delivered<>1 ON CONFLICT(id) DO NOTHING`);
+ await expireMail(sql,Date.now());
  await sql.run('CREATE INDEX IF NOT EXISTS mail_outbox_expiry ON mail_outbox(expires_at)');
  await sql.run('CREATE INDEX IF NOT EXISTS rate_limit_expiry ON rate_limits(expires)');
  await sql.run('CREATE INDEX IF NOT EXISTS auth_token_expiry ON auth_tokens(expires)');

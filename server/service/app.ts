@@ -1,3 +1,4 @@
+import {expireMail,recordDelivery} from './mail-delivery.ts';
 import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
 import * as oidc from 'openid-client';
 import {discoverZitadel,readZitadelSettings,zitadelCallback,zitadelErrorDetails} from './zitadel.ts';
@@ -435,7 +436,7 @@ export async function createServiceApp(options:ServiceOptions){
    await rateLimit(sql,`outgoing:${user!.id}`,120);
    await queueInvitation(sql,origin,invite,input.email,resource.name,input.role,expires);
   }
-  await audit(sql,user,'invitation.create',id);return{status:201,body:{id:invite,queued}};});
+  await audit(sql,user,'invitation.create',id);return{status:201,body:{id:invite,queued,invitationUrl:`${origin}/#/invitations/${invite}`}};});
  route('get','/api/invitations',async({sql,user})=>{const account=verified(user);const pending=await sql.all<{scope_id:string;id:string;role:string;expires:number;name:string;kind:string}>('SELECT i.id,i.scope_id,i.role,i.expires,r.name,r.kind FROM invitations i JOIN resources r ON r.id=i.scope_id WHERE i.email=? AND i.accepted=0 AND i.revoked=0 AND i.expires>?',[account.email,stamp()]);
   const invitations=[];for(const {scope_id,...invite} of pending)if(!(await ancestors(sql,scope_id)).some(node=>node.archived))invitations.push(invite);
   return{body:{invitations}};});
@@ -479,7 +480,7 @@ export async function createServiceApp(options:ServiceOptions){
   draining=true;
   try{
    await db.transaction(async sql=>{
-    await sql.run('DELETE FROM mail_outbox WHERE expires_at<=?',[stamp()]);
+    await expireMail(sql,stamp());
     await sql.run('DELETE FROM auth_tokens WHERE expires<=?',[stamp()]);
     await sql.run('DELETE FROM rate_limits WHERE expires<=?',[stamp()]);
     await sql.run('DELETE FROM captcha_challenges WHERE expires<=?',[stamp()]);
@@ -495,21 +496,29 @@ export async function createServiceApp(options:ServiceOptions){
      return mail;
     },'independent');
     if(!job)break;
+    let channel: 'smtp'|'webhook'|'local',messageId:string|undefined;
     try{
      const message={to:job.recipient,subject:job.subject,text:job.body};
      const smtp=await db.transaction(readSmtp,'read');
-     if(smtp?.enabled)await mail.send(smtp,message);
-     else if(options.mail&&!options.devMail)await options.mail(message);
+     if(smtp?.enabled){channel='smtp';messageId=await mail.send(smtp,message);}
+     else if(options.mail&&!options.devMail){channel='webhook';await options.mail(message);}
      else if(options.devMail){
+      channel='local';
       await mkdir(path.join(root,'development-mail'),{recursive:true,mode:0o700});
       await writeFile(path.join(root,'development-mail',`${job.id}.json`),JSON.stringify(message,null,2),{mode:0o600});
      }else throw new Error('Email delivery is unavailable.');
     }catch{
      logSecurity('mail.delivery_failed','mail_outbox');
-     await db.transaction(sql=>sql.run('UPDATE mail_outbox SET delivered=0,next_at=? WHERE id=?',[stamp()+Math.min(3600_000,30_000*2**Math.min(job.attempts-1,6)),job.id]),'independent');
+     await db.transaction(async sql=>{
+      await recordDelivery(sql,job.id,job.attempts,'retry');
+      await sql.run('UPDATE mail_outbox SET delivered=0,next_at=? WHERE id=?',[stamp()+Math.min(3600_000,30_000*2**Math.min(job.attempts-1,6)),job.id]);
+     },'independent');
      continue;
     }
-    await db.transaction(sql=>sql.run('DELETE FROM mail_outbox WHERE id=?',[job.id]),'independent');
+    await db.transaction(async sql=>{
+     await recordDelivery(sql,job.id,job.attempts,channel,messageId);
+     await sql.run('DELETE FROM mail_outbox WHERE id=?',[job.id]);
+    },'independent');
    }
   }finally{draining=false;}
  }

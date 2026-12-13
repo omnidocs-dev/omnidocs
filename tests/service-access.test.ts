@@ -420,6 +420,11 @@ test('delivery failure alerts carry only event metadata and are throttled',async
   assert.equal((await request(service.app,'POST','/api/auth/register',{email,name:'Test account'})).status,202);
  }
  await service.drainMail();
+ const {deliveryHistory}=await import('../server/service/mail-delivery.ts');
+ const records=await service.db.transaction(sql=>deliveryHistory(sql));
+ assert.equal(records.length,2);
+ assert(records.every(row=>row.state==='retry'&&row.attempts===1&&row.nextAttempt));
+ assert.doesNotMatch(JSON.stringify(records),/adapter diagnostics|verify\//);
  assert.equal(alerts.length,1);
  assert.deepEqual(Object.keys(alerts[0] as object).sort(),['event','level','route','status','time']);
  assert.match(JSON.stringify(alerts),/mail\.delivery_failed/);
@@ -1009,8 +1014,19 @@ test('admin resends live links, renews expired links and cannot revive accepted 
   return f.mail.filter(m=>m.to===email&&m.text.includes('/verify/')).at(-1)!.text.match(/verify\/(\S+)/)![1];
  };
  const first=await token();
- assert.equal((await send()).data.reused,true);
+ const history='/admin/api/mail/history';
+ assert.equal((await f.call('GET',history,undefined,owner)).status,401);
+ const activation=(await send()).data;
+ assert.equal(activation.reused,true);
+ assert.equal(activation.activationUrl,`${origin}/#/verify/${first}`);
+ const status=async()=>(await f.call('GET',history+'?id='+activation.mailId,undefined,admin)).data[0];
+ assert.equal((await status()).state,'queued');
  assert.equal(await token(),first);
+ assert.equal((await status()).state,'webhook');
+ assert.equal((await status()).attempts,1);
+ const records=(await f.call('GET',history+'?userId='+pending.id,undefined,admin)).data;
+ assert(records.length>=2&&records.every((entry:Mail)=>!('text' in entry)&&!('body' in entry)));
+ assert(!JSON.stringify(records).includes(first));
  await f.db.transaction(sql=>sql.run('UPDATE auth_tokens SET expires=0 WHERE user_id=?',[pending.id]));
  assert.equal((await send()).data.reused,false);
  const replacement=await token();
@@ -1025,7 +1041,9 @@ test('admin resends live links, renews expired links and cannot revive accepted 
  const id=await invite();
  await f.drainMail();
  assert.equal((await f.call('GET',endpoint,undefined,admin)).data.invitations[0].id,id);
- assert.equal((await send(id)).data.invitationId,id);
+ const resent=(await send(id)).data;
+ assert.equal(resent.invitationId,id);
+ assert.equal(resent.invitationUrl,`${origin}/#/invitations/${id}`);
  await f.drainMail();
  assert.equal(f.mail.filter(m=>m.to===email&&m.text.includes('/invitations/'+id)).length,2);
  await f.db.transaction(sql=>sql.run('UPDATE invitations SET expires=0 WHERE id=?',[id]));
@@ -1033,7 +1051,8 @@ test('admin resends live links, renews expired links and cannot revive accepted 
  assert.equal(renewed.reused,false);
  assert.notEqual(renewed.invitationId,id);
  await f.drainMail();
- assert(f.mail.some(m=>m.to===email&&m.text.includes('/invitations/'+renewed.invitationId)));
+ assert.equal(renewed.invitationUrl,`${origin}/#/invitations/${renewed.invitationId}`);
+ assert(f.mail.some(m=>m.to===email&&m.text.includes(renewed.invitationUrl)));
  assert.equal((await send(id)).status,404);
  assert.equal((await f.call('POST',`/api/invitations/${renewed.invitationId}/accept`,{},session)).status,200);
  assert.equal((await send(renewed.invitationId)).status,404);

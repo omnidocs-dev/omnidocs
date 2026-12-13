@@ -1,8 +1,9 @@
+import {deliveryHistory,recordDelivery,trackMail} from './mail-delivery.ts';
 import {queueInvitation,queueMail,readSmtp,templates,type MailService} from './mail.ts';
 import {randomUUID} from 'node:crypto';
 import type {Request} from 'express';
 import {z} from 'zod';
-import type {SQL} from './database.ts';
+import type {Database,SQL} from './database.ts';
 import {readZitadelSettings,setZitadelGeneration,zitadelCallback,zitadelSettingsInput} from './zitadel.ts';
 import {ancestors,fail,secret,rateLimit} from './security.ts';
 import {registrationModes} from '../../shared/registration.ts';
@@ -107,7 +108,7 @@ async function readActivity(sql:SQL,userId?:string) {
  return rows.map(publicActivity);
 }
 
-export function registerManagementRoutes(route:ManagementRoute,origin:string,local:boolean,mail:MailService,authorize:(ctx:Context,write?:boolean)=>Promise<string>) {
+export function registerManagementRoutes(route:ManagementRoute,origin:string,local:boolean,mail:MailService,db:Database,authorize:(ctx:Context,write?:boolean)=>Promise<string>) {
  const prefix='/admin/api';
  async function log(sql:SQL,actor:string,action:string,userId:string|null,resourceId:string|null) {
   await sql.run('INSERT INTO admin_events(id,actor,action,user_id,resource_id,created_at) VALUES(?,?,?,?,?,?)',
@@ -133,6 +134,11 @@ export function registerManagementRoutes(route:ManagementRoute,origin:string,loc
   await log(sql,actor,p.id?'admin.plan.edit':'admin.plan.create',null,null);
   return {body:{id}};
  },false);
+ route('get',`${prefix}/mail/history`,async ctx=>{
+  await authorize(ctx);
+  const {id,userId}=z.object({id:idSchema.optional(),userId:idSchema.optional()}).strict().parse(ctx.req.query);
+  return {body:await deliveryHistory(ctx.sql,id,userId)};
+ },false);
  route('get',`${prefix}/mail`,async ctx=>{
   await authorize(ctx);
   return {body:await mail.setup(ctx.sql)};
@@ -151,9 +157,17 @@ export function registerManagementRoutes(route:ManagementRoute,origin:string,loc
   await rateLimit(ctx.sql,'admin:mail:test',10);
   await log(ctx.sql,actor,'admin.mail.test',null,null);
   const {subject,text}=templates(origin).test;
-  return {afterCommit:async()=>{
-   try{await mail.send(config,{to,subject,text});}
-   catch{fail(502,'SMTP test failed. Check the host, TLS mode, credentials and sender address.');}
+  const mailId=randomUUID();
+  await trackMail(ctx.sql,mailId,to,subject);
+  await recordDelivery(ctx.sql,mailId,1,'sending');
+  return {body:{mailId},afterCommit:async()=>{
+   let messageId:string;
+   try{messageId=await mail.send(config,{to,subject,text});}
+   catch{
+    await db.transaction(sql=>recordDelivery(sql,mailId,1,'failed'),'independent');
+    fail(502,'SMTP test failed. Check the host, TLS mode, credentials and sender address.');
+   }
+   await db.transaction(sql=>recordDelivery(sql,mailId,1,'smtp',messageId),'independent');
   }};
  },false);
  route('get',`${prefix}/registration`,async ctx=>{
@@ -288,9 +302,9 @@ export function registerManagementRoutes(route:ManagementRoute,origin:string,loc
      await sql.run('INSERT INTO invitations(id,scope_id,email,role,expires) VALUES(?,?,?,?,?)',
       [invitationId,invite.scope_id,account.email,invite.role,expires]);
     }
-    await queueInvitation(sql,origin,invitationId,account.email,chain[0].name,invite.role,expires);
+    const receipt=await queueInvitation(sql,origin,invitationId,account.email,chain[0].name,invite.role,expires);
     await log(sql,actor,'admin.user.resend_invitation',id,invite.scope_id);
-    return {body:{queued:true,reused,invitationId}};
+    return {body:{queued:true,reused,invitationId,...receipt}};
    }
    case 'resend_activation':
    case 'approve': {
@@ -305,8 +319,8 @@ export function registerManagementRoutes(route:ManagementRoute,origin:string,loc
     await log(sql,actor,`admin.user.${change.action}`,id,null);
     const activationUrl=`${origin}/#/verify/${token}`;
     const messages=templates(origin,activationUrl,undefined,undefined,undefined,expires);
-    if(queued)await queueMail(sql,account.email,approved?messages.approval:messages.verify,expires);
-    return {body:resend?{queued,reused}:{activationUrl,queued}};
+    const mailId=queued?await queueMail(sql,account.email,approved?messages.approval:messages.verify,expires):undefined;
+    return {body:{activationUrl,expires,queued,mailId,...(resend?{reused}:{})}};
    }
    case 'rename':
     await sql.run('UPDATE users SET name=? WHERE id=?',[change.name,id]);break;

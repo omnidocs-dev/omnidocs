@@ -1,3 +1,4 @@
+import {trackMail} from './mail-delivery.ts';
 import {issueAccountLink} from './registration.ts';
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -36,8 +37,11 @@ export function templates(origin:string,url=origin+'/#/login',resource='Example 
  };
 }
 export async function queueMail(sql:SQL,to:string,message:Pick<Mail,'subject'|'text'>,expires=Date.now()+86400_000){
+ const id=randomUUID();
+ await trackMail(sql,id,to,message.subject);
  await sql.run('INSERT INTO mail_outbox(id,recipient,subject,body,next_at,expires_at) VALUES(?,?,?,?,?,?)',
-  [randomUUID(),to,message.subject,message.text,Date.now(),expires]);
+  [id,to,message.subject,message.text,Date.now(),expires]);
+ return id;
 }
 export async function readSmtp(sql:SQL):Promise<Stored|null>{
  const [row]=await sql.all<{value:string}>("SELECT value FROM service_settings WHERE key='smtp'");
@@ -81,7 +85,8 @@ export function mailService(root:string,origin:string,fallback:MailSetup['fallba
    requireTLS:true,auth,connectionTimeout:10000,greetingTimeout:10000,socketTimeout:20000,
    disableFileAccess:true,disableUrlAccess:true});
   try{
-   await transport.sendMail({...message,from:{name:config.sender,address:config.from},to:{name:'',address:message.to}});
+   const result=await transport.sendMail({...message,from:{name:config.sender,address:config.from},to:{name:'',address:message.to}});
+   return result.messageId;
   }finally{transport.close();}
  }
  async function setup(sql:SQL):Promise<MailSetup>{
@@ -100,5 +105,6 @@ export async function queueInvitation(sql:SQL,origin:string,id:string,to:string,
  const url=`${origin}/#/invitations/${id}`;
  const message=templates(origin,url,name,role,7,expires).invite;
  await sql.run('DELETE FROM mail_outbox WHERE recipient=? AND body=?',[to,message.text]);
- await queueMail(sql,to,message,Math.min(expires,Date.now()+86400_000));
+ const mailId=await queueMail(sql,to,message,Math.min(expires,Date.now()+86400_000));
+ return {mailId,invitationUrl:url,expires};
 }
