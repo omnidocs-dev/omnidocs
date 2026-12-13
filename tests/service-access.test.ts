@@ -886,3 +886,18 @@ test('LAN HTTP requires explicit opt-in, a private IP, matching origin and appro
   assert.equal((await request(app,'POST','/api/auth/login',{},undefined,lanOrigin)).status,422);
  }finally{await service.close();}
 });
+
+test('WAF accepts only its configured peer and the public HTTPS origin',async t=>{
+ const root=await mkdtemp(path.join(tmpdir(),'omnidocs-waf-'));
+ const origin='https://docs.example.com',waf='192.0.2.10',client='198.51.100.8';
+ const service=await createServiceApp({root,origin,trustProxyHops:1,wafNetworks:waf,adminNetworks:client,mail:async()=>{}});
+ t.after(async()=>{await service.close();await rm(root,{recursive:true,force:true});});
+ const {app}=service;
+ assert.equal((await request(app,'GET','/api/health')).status,200);
+ assert.equal((await request(app,'GET','/admin/api/me',undefined,undefined,origin,client,client)).status,403);
+ assert.equal((await request(app,'GET','/admin/api/me',undefined,undefined,origin,waf,client)).status,200);
+ assert.equal((await request(app,'GET','/admin/api/me',undefined,undefined,origin,waf,'198.51.100.9')).status,404);
+ for(const [url,status] of [[origin,422],['http://192.0.2.20:8417',403]] as const){
+  assert.equal((await request(app,'POST','/api/auth/login',{},undefined,url,waf,client)).status,status);
+ }
+});

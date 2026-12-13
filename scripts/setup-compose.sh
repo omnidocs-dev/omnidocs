@@ -67,11 +67,11 @@ if $interactive; then
   printf '\n%s  ╭─ OmniDocs Setup ────────────────────╮%s\n' "$blue" "$reset" >&2
   section '1  Access'
   if [[ -z "${OMNIDOCS_ACCESS_OVERRIDE:-}" ]]; then
-    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n  3. HTTP on all IPv4 interfaces (trusted LAN only)\n' >&2
+    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n  3. HTTP on all IPv4 interfaces (trusted LAN only)\n  4. HTTPS through an external WAF (HTTP backend)\n' >&2
     default_mode=1
-    case "$access" in direct) default_mode=2;; lan) default_mode=3;; esac
+    case "$access" in direct) default_mode=2;; lan) default_mode=3;; waf) default_mode=4;; esac
     case "$(ask 'Choose access mode' "$default_mode")" in
-      1) access=https;; 2) access=direct;; 3) access=lan;; *) fail 'Choose 1, 2 or 3.';;
+      1) access=https;; 2) access=direct;; 3) access=lan;; 4) access=waf;; *) fail 'Choose 1, 2, 3 or 4.';;
     esac
   fi
   if [[ "$access" == https ]]; then
@@ -84,6 +84,14 @@ if $interactive; then
     save OMNIDOCS_SITE_HOST "$host"
     save OMNIDOCS_BIND_ADDRESS "$bind"
     save OMNIDOCS_HTTPS_PORT "$((10#$port))"
+  elif [[ "$access" == waf ]]; then
+    domain="$(ask 'Public HTTPS domain' "$(setting OMNIDOCS_WAF_DOMAIN)")"
+    [[ "$domain" =~ ^([a-zA-Z0-9][a-zA-Z0-9-]*\.)+[a-zA-Z]{2,}$ ]] || fail 'Enter a domain without a scheme, port or path.'
+    sources="$(ask 'WAF source IPs or CIDRs, separated by spaces' "$(setting OMNIDOCS_WAF_NETWORKS)")"
+    [[ "$sources" =~ ^[0-9A-Fa-f.:/[:space:]]+$ && "$sources" =~ [0-9A-Fa-f] ]] || fail 'Enter the WAF source addresses.'
+    save OMNIDOCS_WAF_DOMAIN "${domain,,}"
+    save OMNIDOCS_WAF_NETWORKS "$sources"
+    printf '  Forward https://%s to HTTP port 8417. Restrict this port to the WAF.\n' "$domain" >&2
   elif [[ "$access" == lan ]]; then
     printf '  HTTP exposes passwords and sessions in transit. Restrict TCP 8417 to trusted clients.\n' >&2
     ip="$(ask 'Private IPv4 address of this server' "$(setting OMNIDOCS_LAN_IP)")"
@@ -111,7 +119,7 @@ if $interactive; then
   section '3  Email delivery'
   if has_value OMNIDOCS_MAIL_WEBHOOK "$candidate"; then
     mail="$(ask 'Mail webhook URL (Enter keeps the current URL)')"
-  elif [[ "$access" != https ]]; then
+  elif [[ "$access" == direct || "$access" == lan ]]; then
     mail="$(ask 'Mail webhook URL (optional for direct or LAN use)')"
   else
     mail="$(ask 'Mail webhook URL for verification and password reset')"
@@ -147,7 +155,7 @@ if $interactive; then
 fi
 
 mail="$(env_value OMNIDOCS_MAIL_WEBHOOK "$candidate")"
-if [[ "$access" == https || -n "$mail" ]]; then
+if [[ "$access" == https || "$access" == waf || -n "$mail" ]]; then
   [[ "$mail" =~ ^https://[^[:space:]]+$ ]] || fail 'Set an HTTPS OMNIDOCS_MAIL_WEBHOOK or run setup interactively to configure email.'
 fi
 unset mail
@@ -157,9 +165,9 @@ unset otp_key
 
 compose=(docker compose --env-file "$candidate" -f compose.yaml)
 case "$access" in
-  direct|lan) compose+=(-f "compose.$access.yaml");;
+  direct|lan|waf) compose+=(-f "compose.$access.yaml");;
   https) ;;
-  *) fail 'OMNIDOCS_ACCESS_MODE must be https, direct or lan.';;
+  *) fail 'OMNIDOCS_ACCESS_MODE must be https, direct, lan or waf.';;
 esac
 case "$database" in
   external)
@@ -217,4 +225,4 @@ fi
 
 mv -f -- "$candidate" .env
 printf '\nSettings saved to .env. Use ./omnidocs update to build and start the service.\n'
-if [[ "$access" == https ]]; then printf 'Open /admin/ from an approved management network to set up your authenticator.\n'; fi
+if [[ "$access" == https || "$access" == waf ]]; then printf 'Open /admin/ from an approved management network to set up your authenticator.\n'; fi

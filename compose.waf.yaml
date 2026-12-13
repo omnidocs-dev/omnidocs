@@ -1,0 +1,9 @@
+services:
+  backend:
+    command: ["node", "--import", "tsx", "server/index.ts", "--production"]
+    environment:
+      OMNIDOCS_PUBLIC_URL: https://${OMNIDOCS_WAF_DOMAIN:?Set the public HTTPS domain in setup}
+      OMNIDOCS_BEHIND_PROXY: "1"
+      OMNIDOCS_WAF_NETWORKS: ${OMNIDOCS_WAF_NETWORKS:?Set the WAF source IPs or CIDRs in setup}
+    ports:
+      - "0.0.0.0:8417:4174"

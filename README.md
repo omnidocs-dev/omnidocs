@@ -71,7 +71,7 @@ On the deployment server, install Docker with Compose and run these commands fro
 ./omnidocs status
 ```
 
-In setup, choose HTTPS, enter the public hostname and port, configure the initial administrator and permitted management networks, and set up the mail webhook. The stack uses Caddy, PostgreSQL 18, and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, update the source files and run `./omnidocs update`. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
+In setup, choose HTTPS with Caddy or [HTTPS through an external WAF](docs/SERVICE.md#https-through-an-external-waf). Enter the public hostname and any requested network settings, configure the initial administrator and permitted management networks, and set up the mail webhook. The stack uses PostgreSQL 18 and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, update the source files and run `./omnidocs update`. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
 
 ## Enable or disable SSO
 

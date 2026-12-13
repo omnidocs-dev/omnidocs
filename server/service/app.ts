@@ -21,13 +21,15 @@ const email=z.string().trim().email().max(254).transform(normalizeEmail),passwor
 const resourceInput=z.object({kind:z.enum(['organization','project','space']),parentId:z.string().uuid().optional(),name,description:z.string().trim().min(1).max(2000)}).strict();
 export type Mail={to:string;subject:string;text:string};
 export type SecurityEvent={time:string;level:'info'|'warn';event:string;route:string;status?:number};
-export type ServiceOptions={root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
+export type ServiceOptions={root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
 type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string}|undefined;req:express.Request;prepared?:unknown};
 type Reply={status?:number;body?:unknown;cookie?:string};
 export async function createServiceApp(options:ServiceOptions){
  const adminAllowed=adminIPCheck(options.adminNetworks);
  const isLoopback=adminIPCheck();
  const origin=new URL(options.origin).origin,secure=origin.startsWith('https:'),cookieName=secure?'__Host-omnidocs_session':'omnidocs_session',local=['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
+ const wafAllowed=options.wafNetworks===undefined?undefined:adminIPCheck(options.wafNetworks);
+ if(wafAllowed&&(!secure||options.trustProxyHops!==1))throw new Error('WAF mode requires an HTTPS origin and one proxy hop.');
  const localAccess=local&&!options.trustProxyHops;
  const lan=options.lanHttp&&!options.trustProxyHops&&origin.startsWith('http:')&&
   adminIPCheck('10.0.0.0/8 172.16.0.0/12 192.168.0.0/16')(new URL(origin).hostname);
@@ -38,6 +40,12 @@ export async function createServiceApp(options:ServiceOptions){
  const root=await resolveServiceDataRoot(options.root);
  const db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);await migrate(db);
  const app=express();app.disable('x-powered-by');app.set('trust proxy',options.trustProxyHops??'loopback');
+ if(wafAllowed)app.use((req,res,next)=>{
+  const peer=req.socket.remoteAddress;
+  if(req.method==='GET'&&req.path==='/api/health'&&isLoopback(peer))return next();
+  if(!wafAllowed(peer)){res.sendStatus(403);return;}
+  next();
+ });
  app.use((_req,res,next)=>{res.set({'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"});next();});
  app.use(['/api','/admin/api'],(_req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});next();});
  app.use(['/api','/admin/api'],(req,res,next)=>{if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==origin){res.status(403).json({error:'Request origin is not allowed.'});return;}next();});

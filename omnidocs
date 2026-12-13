@@ -17,7 +17,7 @@ case "${1:-}" in
   --https) access_override=https; shift;;
 esac
 access="${access_override:-$(env_value OMNIDOCS_ACCESS_MODE)}"
-if [[ "$access" == direct || "$access" == lan ]]; then
+if [[ "$access" == direct || "$access" == lan || "$access" == waf ]]; then
   compose+=(-f "compose.$access.yaml")
   direct=true
 else
@@ -63,11 +63,11 @@ config_check() {
   compose_run config --quiet || return $?
   local webhook otp
   webhook="$(compose_env_value OMNIDOCS_MAIL_WEBHOOK "${compose[@]}")" || webhook=''
-  if { ! $direct || [[ -n "$webhook" ]]; } && [[ ! "$webhook" =~ ^https://[^[:space:]]+$ ]]; then
+  if { ! $direct || [[ "$access" == waf ]] || [[ -n "$webhook" ]]; } && [[ ! "$webhook" =~ ^https://[^[:space:]]+$ ]]; then
     printf '%s\n' 'OMNIDOCS_MAIL_WEBHOOK must use HTTPS. Run ./omnidocs setup.' >&2
     return 2
   fi
-  if ! $direct; then
+  if ! $direct || [[ "$access" == waf ]]; then
     otp="$(compose_env_value OMNIDOCS_ADMIN_TOTP_SECRET "${compose[@]}")" || otp=''
     if [[ -n "$otp" && ! "$otp" =~ ^[A-Z2-7]{32}$ ]]; then
       printf '%s\n' 'The authenticator recovery key must have 32 Base32 characters (A–Z and 2–7).' >&2

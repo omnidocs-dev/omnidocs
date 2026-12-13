@@ -130,6 +130,12 @@ If Compose reports an unhealthy backend, check `docker compose ps -a` and `docke
 
 Frontend health checks use the internal HTTP proxy path. Verify TLS on the published frontend port with a client that trusts the configured CA. Caddy uses the configured site host to select the certificate when a client connects by IP without SNI.
 
+### HTTPS through an external WAF
+
+Choose option 4 in `./omnidocs setup` and run `./omnidocs update`. The WAF terminates HTTPS on port 443 for `OMNIDOCS_WAF_DOMAIN` (required, for example `docs.example.com`) and forwards all paths to the backend over HTTP on port 8417. Point public DNS at the WAF. Keep the backend connection on a private network and restrict inbound TCP 8417 to the WAF.
+
+Enter the WAF source addresses as seen by the backend in `OMNIDOCS_WAF_NETWORKS`. The backend accepts one proxy hop. Configure the WAF to overwrite X-Forwarded-For with the actual client address, preserve the browser Origin and public Host, and set X-Forwarded-Proto to https. Disable caching for /api/ and /admin/. Use client addresses for `OMNIDOCS_ADMIN_NETWORKS`. Configure an HTTPS mail webhook and update any SSO callback URLs to match the public domain.
+
 ### HTTP on a trusted LAN
 
 Run `./omnidocs setup`, choose **3**, enter the server’s private IPv4 address and list the administrator workstation IPs or VPN CIDRs. Run `./omnidocs update`. The backend serves the UI and API on `0.0.0.0:8417`. Open the exact configured URL, for example `http://192.168.1.10:8417`, so login and sharing links work. Without email delivery, registration requires administrator approval.
@@ -179,7 +185,7 @@ PostgreSQL serializes hierarchy and access changes and coordinates workspace wri
 
 ## Management commands
 
-Run `./omnidocs` on the deployment server from the extracted project directory. The setup wizard saves the HTTPS, SSH preview or LAN HTTP choice in `.env`. Override it for an individual command with `--direct` or `--https`.
+Run `./omnidocs` on the deployment server from the extracted project directory. The setup wizard saves the selected access mode in `.env`. Override it for an individual command with `--direct` or `--https`.
 
 The wizard also asks for the administrator username and password, the management IPs or VPN CIDRs, the HTTPS mail webhook and optional token, and the PostgreSQL mode. Rerunning setup preserves the database administrator password. Use `./omnidocs admin rotate-password` to set a replacement. The wizard displays a summary before saving. For external PostgreSQL, prepare a database for OmniDocs and enter its connection URL when prompted. The external service must be reachable from Docker. The backend validates the connection and runs migrations when it starts. Switching databases changes the connection and requires a separate data migration if you want to carry over existing data.
 

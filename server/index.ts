@@ -37,6 +37,7 @@ const service=serviceMode?await (await import('./service/app.ts')).createService
  origin:publicURL,lanHttp:process.env.OMNIDOCS_LAN_HTTP==='1',
  databaseURL:serviceDatabaseURL(process.env),devMail:process.env.OMNIDOCS_DEV_MAIL==='1',
  trustProxyHops:process.env.OMNIDOCS_BEHIND_PROXY==='1'?1:undefined,
+ wafNetworks:process.env.OMNIDOCS_WAF_NETWORKS,
  adminNetworks:process.env.OMNIDOCS_ADMIN_NETWORKS,
  mail:mailEndpoint?message=>postWebhook(mailEndpoint,message,process.env.OMNIDOCS_MAIL_TOKEN):undefined,
  securityAlert:alertEndpoint?event=>postWebhook(alertEndpoint,event,process.env.OMNIDOCS_SECURITY_ALERT_TOKEN):undefined,
