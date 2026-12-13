@@ -992,11 +992,25 @@ test('SMTP settings are administrator-only, protect credentials and switch regis
  assert(setup.previews.some((m:Mail)=>m.text.includes('/#/invitations')));
  const [row]=await service.db.transaction(sql=>sql.all<{value:string}>("SELECT value FROM service_settings WHERE key='smtp'"));
  assert(!row.value.includes(config.password));
+ const from='notifications@example.com';
+ assert.equal((await call('POST',url,{...config,from,password:''},admin)).status,200);
+ const updated=(await call('GET',url,undefined,admin)).data;
+ assert.equal(updated.settings.from,from);
+ assert.equal(updated.settings.username,config.username);
+ assert.equal(updated.hasPassword,true);
  assert.equal((await call('POST',url,{...config,password:'',host:'other.example.com'},admin)).status,422);
  assert.equal((await call('POST',url,{...config,password:'',enabled:true},admin)).status,200);
  assert.equal(await mode(),'email');
  assert.equal((await call('POST',url,{...config,password:''},admin)).status,200);
  assert.equal(await mode(),'manual');
+ const changed={...config,username:'account@example.com',from:'alerts@example.com'};
+ assert.equal((await call('POST',url,{...changed,password:''},admin)).status,422);
+ assert.deepEqual((await call('GET',url,undefined,admin)).data.settings,setup.settings);
+ assert.equal((await call('POST',url,changed,admin)).status,200);
+ const reloaded=(await call('GET',url,undefined,admin)).data;
+ assert.equal(reloaded.settings.username,changed.username);
+ assert.equal(reloaded.settings.from,changed.from);
+ assert.equal(reloaded.hasPassword,true);
 });
 
 test('admin resends live links, renews expired links and cannot revive accepted or cancelled invitations',async t=>{

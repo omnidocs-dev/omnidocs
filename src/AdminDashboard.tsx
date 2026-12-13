@@ -471,10 +471,27 @@ function PlanDirectory({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;
 function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;mutate:Mutation}){
  const state=useAdminData<MailSetup>('mail',revision,onExpired);
  const settings=state.data?.settings;
+ const [dirty,setDirty]=useState(false);
+ const [passwordRequired,setPasswordRequired]=useState(false);
+ const [saveError,setSaveError]=useState('');
+ const [recipient,setRecipient]=useState('');
+ function trackChanges(form:HTMLFormElement){
+  const fields=new FormData(form);
+  const username=String(fields.get('username')).trim();
+  setSaveError('');
+  setPasswordRequired(!!username&&(!state.data?.hasPassword||!settings||
+   username!==settings.username||String(fields.get('host')).trim()!==settings.host||
+   Number(fields.get('port'))!==settings.port||fields.get('security')!==settings.security));
+  if(!settings)return;
+  setDirty(!!fields.get('password')||Object.entries(settings).some(([name,value])=>
+   fields.get(name)!==(name==='enabled'?(value?'yes':'no'):String(value))));
+ }
  function save(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   const fields=new FormData(event.currentTarget);
-  void mutate('mail',{...Object.fromEntries(fields),port:Number(fields.get('port')),enabled:fields.get('enabled')==='yes'}).catch(()=>{});
+  void mutate('mail',{...Object.fromEntries(fields),port:Number(fields.get('port')),enabled:fields.get('enabled')==='yes'}).then(()=>{
+   setDirty(false);setPasswordRequired(false);setSaveError('');
+  }).catch(error=>setSaveError(error.message));
  }
  return <>
   <DashboardTitle title="Mail setup" description="Save your SMTP settings, send a test, then enable delivery."/>
@@ -483,7 +500,7 @@ function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;muta
   {state.data&&<>
    <div className="admin-user-columns">
     <section className="admin-list admin-management-card">
-     <form className="editor-form" onSubmit={save}>
+     <form className="editor-form" onSubmit={save} onChange={event=>trackChanges(event.currentTarget)} autoComplete="off">
       <h2>SMTP server</h2>
       <label>Host<input required name="host" autoComplete="off" placeholder="smtp.example.com" defaultValue={settings?.host}/></label>
       <label>Port<input required name="port" type="number" min="1" max="65535" defaultValue={settings?.port??587}/></label>
@@ -491,25 +508,32 @@ function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;muta
        <option value="starttls">STARTTLS (usually 587)</option><option value="tls">TLS (usually 465)</option>
       </select></label>
       <label>Username<input name="username" autoComplete="off" defaultValue={settings?.username} placeholder="Optional for a trusted relay"/></label>
-      <label>Password<input name="password" type="password" autoComplete="new-password" placeholder={state.data.hasPassword?'Leave blank to keep saved password':'SMTP password or app password'}/></label>
+      <label>Password<input name="password" type="password" autoComplete="new-password" required={passwordRequired}
+       aria-describedby={passwordRequired?'smtp-password-help':undefined}
+       placeholder={state.data.hasPassword&&!passwordRequired?'Leave blank to keep saved password':'SMTP password or app password'}/></label>
+      {passwordRequired&&<p id="smtp-password-help" role="status">Enter the SMTP password to save this username and server configuration.</p>}
       <label>Sender name<input name="sender" required defaultValue={settings?.sender??'OmniDocs'}/></label>
-      <label>Sender email<input name="from" type="email" required defaultValue={settings?.from} placeholder="notifications@example.com"/></label>
+      <label>Sender email<input name="from" type="email" autoComplete="off" required defaultValue={settings?.from} placeholder="notifications@example.com"/></label>
       <label>Delivery<select name="enabled" defaultValue={settings?.enabled?'yes':'no'}>
        <option value="no">SMTP off · {state.data.fallback}</option><option value="yes">Use SMTP</option>
       </select></label>
+      {saveError&&<p role="alert" className="editor-error">Mail settings were not saved. {saveError}</p>}
       <button className="button primary" disabled={busy}>Save mail settings</button>
      </form>
     </section>
     <section className="admin-list admin-management-card">
      <form className="editor-form" onSubmit={event=>{
       event.preventDefault();
-      void mutate('mail/test',{to:new FormData(event.currentTarget).get('to')}).catch(()=>{});
+      if(!dirty)void mutate('mail/test',{to:recipient}).catch(()=>{});
      }}>
       <h2>Test delivery</h2>
       <p>Active delivery method <strong>{settings?.enabled?'SMTP':state.data.fallback}</strong></p>
+      {settings?.username&&<p>Saved SMTP username <strong>{settings.username}</strong></p>}
+      {settings&&<p>Saved SMTP sender <strong>{settings.sender} &lt;{settings.from}&gt;</strong></p>}
       <p>The test uses the last saved SMTP settings, even when SMTP is off. Choose email verification under Settings to send registration links automatically.</p>
-      <label>Test recipient<input name="to" type="email" required placeholder="you@example.com"/></label>
-      <button className="button secondary" disabled={busy||!settings}>Send test email</button>
+      {dirty&&<p role="status">Save mail settings before sending a test with your changes.</p>}
+      <label>Test recipient<input name="to" type="email" autoComplete="off" required value={recipient} onChange={event=>setRecipient(event.target.value)} placeholder="you@example.com"/></label>
+      <button className="button secondary" disabled={busy||!settings||dirty}>Send test email</button>
      </form>
      <h2>Default messages</h2>
      <p>Examples use a sample workspace and placeholder links.</p>
