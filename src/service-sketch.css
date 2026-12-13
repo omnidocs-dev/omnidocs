@@ -286,3 +286,7 @@
 .admin-registration-options label { display: flex; align-items: flex-start; gap: .65rem; padding: .7rem; border-radius: 8px; border: 1px solid currentColor; }
 .admin-registration-options label > span { display: grid; gap: .2rem; }
 .admin-registration-options input[type="radio"] { width: auto; }
+.mail-preview { border-top: 1px solid #b2a896; padding: 12px 0; overflow-wrap: anywhere; }
+.mail-preview summary { cursor: pointer; font-weight: 600; }
+.mail-preview[open] summary { margin-bottom: 12px; }
+.mail-preview p { white-space: pre-wrap; }

@@ -1,7 +1,6 @@
 import type {ReactNode} from 'react';
 import {ArrowRight,Buildings,FolderSimple,ShieldCheck,Stack} from '@phosphor-icons/react';
 import brand from './assets/brand/omnidocs-mark.svg';
-import {freePlanLimits} from '../shared/free-plan';
 
 export function AccountFrame({title,description,admin=false,children}:{
  title:string;description?:string;admin?:boolean;children:ReactNode;
@@ -16,17 +15,17 @@ export function AccountFrame({title,description,admin=false,children}:{
     {description&&<p className="account-description">{description}</p>}
     {children}
    </section>
-   <aside className="account-aside" aria-label={admin?'Administrator console':'Free plan'}>
+   <aside className="account-aside" aria-label={admin?'Administrator console':'Workspace structure'}>
     {admin ? <><ShieldCheck size={64} weight="duotone" aria-hidden="true"/>
      <h2>Administrator console</h2><p>Manage accounts, workspace access and resources.</p></>
     : <>
      <h2>Your architecture,<br/>in one place.</h2>
      <ol className="account-structure">
-      <li><Buildings size={23} weight="duotone"/><span>{freePlanLimits.organization} organization</span></li>
-      <li><ArrowRight className="account-connector" aria-hidden="true"/><FolderSimple size={23} weight="duotone"/><span>{freePlanLimits.project} projects</span></li>
-      <li><ArrowRight className="account-connector" aria-hidden="true"/><Stack size={23} weight="duotone"/><span>{freePlanLimits.space} workspaces</span></li>
+      <li><Buildings size={23} weight="duotone"/><span>Organizations</span></li>
+      <li><ArrowRight className="account-connector" aria-hidden="true"/><FolderSimple size={23} weight="duotone"/><span>Projects</span></li>
+      <li><ArrowRight className="account-connector" aria-hidden="true"/><Stack size={23} weight="duotone"/><span>Workspaces</span></li>
      </ol>
-     <p>Included in every Free account.</p>
+     <p>Your dashboard shows your plan and available capacity.</p>
     </>}
    </aside>
   </div>

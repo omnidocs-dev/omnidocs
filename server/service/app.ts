@@ -1,7 +1,8 @@
+import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
 import * as oidc from 'openid-client';
 import {discoverZitadel,readZitadelSettings,zitadelCallback,zitadelErrorDetails} from './zitadel.ts';
 import {consumeCaptcha,createCaptcha,reserveCaptchaFreeAttempt} from './captcha.ts';
-import {issueAccountLink,registrationMode} from './registration.ts';
+import {registrationMode} from './registration.ts';
 import {adminEmailDomain,bootstrapAdmin,readAdminAccount,registerAdminRoutes,type AdminCredentials} from './admin.ts';
 import {initializeImportedHistory, publishedFiles, registerHistoryRoutes, reviewRequired, savePublished} from './history.ts';
 import express from 'express';
@@ -14,16 +15,17 @@ import {access,adminIPCheck,ancestors,checkPassword,digest,fail,hashPassword,nor
 import {scaffoldSpace} from '../../shared/space-scaffold.ts';
 import {WorkspaceStore,ConflictError} from '../workspace-store.ts';
 import {workspaceRevision} from '../../shared/edit-contract.ts';
-import {freePlanLimits,freePlanLimitMessage} from '../../shared/free-plan.ts';
+import {quota} from '../../shared/plans.ts';
+import {accountUsage} from './plans.ts';
 import {workspaceBundleSchema,workspaceImportMaxBytes,type WorkspaceBundle} from '../../shared/workspace-transfer.ts';
 import {inspectWorkspace} from '../../shared/workspace-inspection.ts';
 const email=z.string().trim().email().max(254).transform(normalizeEmail),password=z.string().min(12).max(128),name=z.string().trim().min(1).max(160),role=z.enum(['viewer','editor']);
 const resourceInput=z.object({kind:z.enum(['organization','project','space']),parentId:z.string().uuid().optional(),name,description:z.string().trim().min(1).max(2000)}).strict();
-export type Mail={to:string;subject:string;text:string};
+export type {Mail} from './mail.ts';
 export type SecurityEvent={time:string;level:'info'|'warn';event:string;route:string;status?:number};
 export type ServiceOptions={root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
 type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string}|undefined;req:express.Request;prepared?:unknown};
-type Reply={status?:number;body?:unknown;cookie?:string};
+type Reply={afterCommit?:()=>Promise<void>;status?:number;body?:unknown;cookie?:string};
 export async function createServiceApp(options:ServiceOptions){
  const adminAllowed=adminIPCheck(options.adminNetworks);
  const isLoopback=adminIPCheck();
@@ -34,10 +36,9 @@ export async function createServiceApp(options:ServiceOptions){
  const lan=options.lanHttp&&!options.trustProxyHops&&origin.startsWith('http:')&&
   adminIPCheck('10.0.0.0/8 172.16.0.0/12 192.168.0.0/16')(new URL(origin).hostname);
  if(!secure&&!local&&!lan)throw new Error('The public service URL must use HTTPS.');
- const emailAvailable=!!(options.mail||options.devMail);
- if(!emailAvailable&&!localAccess&&!lan)throw new Error('Configure mail delivery, or explicitly enable local development mail.');
  if(options.devMail&&!local)throw new Error('Development mail is only available on a loopback public URL.');
  const root=await resolveServiceDataRoot(options.root);
+ const mail=mailService(root,origin,options.devMail?'Development mailbox':options.mail?'Webhook':'None');
  const db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);await migrate(db);
  const app=express();app.disable('x-powered-by');app.set('trust proxy',options.trustProxyHops??'loopback');
  if(wafAllowed)app.use((req,res,next)=>{
@@ -65,13 +66,13 @@ export async function createServiceApp(options:ServiceOptions){
  const stamp=()=>Date.now();
  const audit=(sql:SQL,user:User|undefined,action:string,id?:string)=>sql.run('INSERT INTO audit_events(id,user_id,action,resource_id,created_at) VALUES(?,?,?,?,?)',[randomUUID(),user?.id??null,action,id??null,stamp()]);
  const sessionCookie=(token:string,maxAge=604800)=>`${cookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure?'; Secure':''}`;
- const queueMail=async(sql:SQL,message:Mail,expires=stamp()+86400_000)=>{await sql.run('INSERT INTO mail_outbox(id,recipient,subject,body,next_at,expires_at) VALUES(?,?,?,?,?,?)',[randomUUID(),message.to,message.subject,message.text,stamp(),expires]);};
  const authMail=async(sql:SQL,user:User,purpose:'verify'|'reset')=>{
-  const {token,expires}=await issueAccountLink(sql,user.id,purpose);
-  const subject=purpose==='verify'?'Verify your OmniDocs email':'Reset your OmniDocs password';
+  const {token,expires}=await mail.accountLink(sql,user.id,purpose);
   const url=`${origin}/#/${purpose}/${token}`;
-  await sql.run('DELETE FROM mail_outbox WHERE recipient=? AND subject=?',[user.email,subject]);
-  await queueMail(sql,{to:user.email,subject,text:`${purpose==='verify'?'Activate your account and set your password':'Reset your password'}: ${url}\nThis link expires and can only be used once.`},expires);
+  const message=templates(origin,url)[purpose];
+  await sql.run('DELETE FROM mail_outbox WHERE recipient=? AND subject=?',[user.email,message.subject]);
+  if(purpose==='verify')await sql.run('DELETE FROM mail_outbox WHERE recipient=? AND subject=?',[user.email,templates(origin).approval.subject]);
+  await queueMail(sql,user.email,message,expires);
   return url;
  };
  async function identify(sql:SQL,req:express.Request){const token=(req.headers.cookie??'').split(';').map(v=>v.trim()).find(v=>v.startsWith(`${cookieName}=`))?.slice(cookieName.length+1);if(!token)return{user:undefined,session:undefined};const [row]=await sql.all<User&{hash:string;csrf:string}>('SELECT u.id,u.email,u.name,u.verified,s.hash,s.csrf FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND (?=1 OR NOT EXISTS (SELECT 1 FROM local_accounts l WHERE l.user_id=u.id)) AND NOT EXISTS (SELECT 1 FROM suspended_users b WHERE b.user_id=u.id)',[digest(token),stamp(),Number(localAccess)]);return row?{user:{id:row.id,email:row.email,name:row.name,verified:row.verified},session:{hash:row.hash,csrf:row.csrf}}:{user:undefined,session:undefined};}
@@ -128,6 +129,7 @@ export async function createServiceApp(options:ServiceOptions){
     if(freeAttempt)await sql.run('DELETE FROM rate_limits WHERE bucket=? AND expires=?',[freeAttempt.bucket,freeAttempt.expires]);
     return reply;
    },mode);
+   await reply.afterCommit?.();
    if(reply.cookie)res.setHeader('Set-Cookie',reply.cookie);
    if(url==='/admin/api/login')logSecurity('admin.login_succeeded',url,200);
    if(url==='/admin/api/mfa/confirm')logSecurity('admin.mfa_succeeded',url,200);
@@ -140,14 +142,14 @@ export async function createServiceApp(options:ServiceOptions){
    res.status(status).json({...(captchaRequired&&status<500&&status!==429?{captchaRequired:true}:{}),error:error instanceof ServiceError||error instanceof ConflictError?error.message:error instanceof z.ZodError?error.issues.map(i=>i.message).join('; '):'The request could not be completed.'});
   }});
  }
- try{await bootstrapAdmin(db,options.admin);await registerAdminRoutes(route,secure,origin,localAccess,emailAvailable,db);}catch(error){await db.close();throw error;}
+ try{await bootstrapAdmin(db,options.admin);await registerAdminRoutes(route,secure,origin,localAccess,mail,db);}catch(error){await db.close();throw error;}
  route('get','/api/health',async({sql})=>{
   await sql.all('SELECT 1');
   return {body:{status:'ok'}};
  });
  route('get','/api/auth/registration',async({sql})=>{
   const {config,generation}=await readZitadelSettings(sql);
-  return {body:{mode:await registrationMode(sql,localAccess,emailAvailable),zitadelEnabled:!!(config&&generation)}};
+  return {body:{mode:await registrationMode(sql,localAccess,await mail.available(sql)),zitadelEnabled:!!(config&&generation)}};
  });
  route('post','/api/auth/captcha',async({sql,req})=>{
   const {purpose}=z.object({purpose:z.enum(['login','register'])}).strict().parse(req.body);
@@ -292,7 +294,7 @@ export async function createServiceApp(options:ServiceOptions){
   'SELECT user_id FROM auth_tokens WHERE hash=? AND purpose=? AND expires>?',[digest(token),purpose,stamp()]);
  const clearAccountLinks=async(sql:SQL,userId:string)=>{
   await sql.run('DELETE FROM auth_tokens WHERE user_id=?',[userId]);
-  await sql.run("DELETE FROM mail_outbox WHERE recipient=(SELECT email FROM users WHERE id=?) AND subject IN ('Verify your OmniDocs email','Reset your OmniDocs password')",[userId]);
+  await sql.run("DELETE FROM mail_outbox WHERE recipient=(SELECT email FROM users WHERE id=?) AND subject IN ('Verify your OmniDocs email','Reset your OmniDocs password','Your OmniDocs registration was approved')",[userId]);
   await sql.run('DELETE FROM sessions WHERE user_id=?',[userId]);
  };
  const preparePassword=(purpose:'verify'|'reset')=>async(req:express.Request)=>{
@@ -301,7 +303,7 @@ export async function createServiceApp(options:ServiceOptions){
   return hashPassword(input.password);
  };
  route('post','/api/auth/register',async({sql,req,prepared})=>{
-  const input=registration.parse(req.body),mode=await registrationMode(sql,localAccess,emailAvailable);
+  const input=registration.parse(req.body),mode=await registrationMode(sql,localAccess,await mail.available(sql));
   if(input.email.endsWith('@'+adminEmailDomain))fail(422,'Use a real email address.');
   const candidate=prepared as {mode:string;hash?:string};
   if(candidate.mode!==mode)fail(409,'Registration settings changed. Reload this page and try again.');
@@ -316,7 +318,7 @@ export async function createServiceApp(options:ServiceOptions){
   }
   if(mode==='automatic')return {status:202,body:{message:'You can sign in with your password if this is a new account. Existing pending accounts require approval.'}};
   if(mode==='manual')return {status:202,body:{message:'An administrator will review your registration and provide an activation link.'}};
-  const developmentLink=options.devMail&&isLoopback(req.socket.remoteAddress);
+  const developmentLink=await mail.development(sql)&&isLoopback(req.socket.remoteAddress);
   let verificationUrl:string|undefined;
   if(!user.verified||user.local_only){
    const [active]=await sql.all('SELECT 1 FROM auth_tokens WHERE user_id=? AND purpose=? AND expires>?',[user.id,'verify',stamp()+23*3600_000]);
@@ -324,7 +326,7 @@ export async function createServiceApp(options:ServiceOptions){
   }
   return {status:202,body:{message:'Check your email for a link to set your password, or sign in if you already have an account.',...(developmentLink&&verificationUrl?{verificationUrl}:{})}};
  },false,async req=>{
-  const input=registration.parse(req.body),mode=await db.transaction(sql=>registrationMode(sql,localAccess,emailAvailable),'read');
+  const input=registration.parse(req.body),mode=await db.transaction(async sql=>registrationMode(sql,localAccess,await mail.available(sql)),'read');
   return {mode,hash:mode==='automatic'?await hashPassword(password.parse(input.password)):undefined};
  });
  route('post','/api/auth/login',async({sql,req,prepared})=>{
@@ -339,7 +341,7 @@ export async function createServiceApp(options:ServiceOptions){
   if(!await checkPassword(input.password,user?.verified?user.password:undefined)||!user?.verified||user.suspended)fail(401,'Email or password is incorrect.');
   return user.password;
  });
- route('get','/api/auth/me',async({user,session})=>({body:{user:user?{...user,verified:!!user.verified}:null,csrf:session?.csrf,developmentMail:!!options.devMail}}));
+ route('get','/api/auth/me',async({sql,user,session})=>({body:{user:user?{...user,verified:!!user.verified}:null,csrf:session?.csrf,developmentMail:await mail.development(sql)}}));
  route('post','/api/auth/logout',async({sql,session,req})=>{if(session){if(req.get('x-omnidocs-token')!==session.csrf)fail(403,'Invalid session request token.');await sql.run('DELETE FROM sessions WHERE hash=?',[session.hash]);}return{cookie:sessionCookie('',0)};},false);
  route('post','/api/auth/verify',async({sql,req,prepared})=>{
   const {token}=activationInput.parse(req.body);
@@ -348,13 +350,17 @@ export async function createServiceApp(options:ServiceOptions){
   await sql.run('UPDATE users SET verified=1,password=? WHERE id=?',[prepared,record.user_id]);
   await sql.run('DELETE FROM local_accounts WHERE user_id=?',[record.user_id]);
   await clearAccountLinks(sql,record.user_id);
+  if(await mail.available(sql)){
+   const [account]=await sql.all<{email:string}>('SELECT email FROM users WHERE id=?',[record.user_id]);
+   await queueMail(sql,account.email,templates(origin).welcome);
+  }
   return{cookie:sessionCookie('',0)};
  },false,preparePassword('verify'));
- route('post','/api/auth/resend',async({sql,user,req})=>{let verificationUrl:string|undefined;if(user&&!user.verified&&await registrationMode(sql,localAccess,emailAvailable)==='email'){const url=await authMail(sql,user,'verify');if(options.devMail&&isLoopback(req.socket.remoteAddress))verificationUrl=url;}return{body:{message:verificationUrl?'Local development mail is enabled. Open the verification link below; no email is sent.':'A new verification email will be sent if needed.',...(verificationUrl?{verificationUrl}:{})}};});
+ route('post','/api/auth/resend',async({sql,user,req})=>{let verificationUrl:string|undefined;if(user&&!user.verified&&await registrationMode(sql,localAccess,await mail.available(sql))==='email'){const url=await authMail(sql,user,'verify');if(await mail.development(sql)&&isLoopback(req.socket.remoteAddress))verificationUrl=url;}return{body:{message:verificationUrl?'Local development mail is enabled. Open the verification link below; no email is sent.':'A new verification email will be sent if needed.',...(verificationUrl?{verificationUrl}:{})}};});
  route('post','/api/auth/forgot',async({sql,req})=>{
   const input=z.object({email}).strict().parse(req.body);
   const [user]=await sql.all<User>("SELECT id,email,name,verified FROM users WHERE email=? AND platform_role<>'admin'",[input.email]);
-  if(emailAvailable&&user?.verified&&!(await sql.all('SELECT 1 FROM local_accounts WHERE user_id=?',[user.id])).length){
+  if(await mail.available(sql)&&user?.verified&&!(await sql.all('SELECT 1 FROM local_accounts WHERE user_id=?',[user.id])).length){
    const [recent]=await sql.all('SELECT 1 FROM auth_tokens WHERE user_id=? AND purpose=? AND expires>?',[user.id,'reset',stamp()+55*60_000]);
    if(!recent)await authMail(sql,user,'reset');
   }
@@ -366,6 +372,10 @@ export async function createServiceApp(options:ServiceOptions){
   if(!record)fail(400,'This reset link is invalid or expired.');
   await sql.run('UPDATE users SET password=? WHERE id=?',[prepared,record.user_id]);
   await clearAccountLinks(sql,record.user_id);
+  if(await mail.available(sql)){
+   const [account]=await sql.all<{email:string}>('SELECT email FROM users WHERE id=?',[record.user_id]);
+   await queueMail(sql,account.email,templates(origin).changed);
+  }
   return{cookie:sessionCookie('',0)};
  },false,preparePassword('reset'));
  route('get','/api/tree',async({sql,user})=>{
@@ -383,15 +393,16 @@ export async function createServiceApp(options:ServiceOptions){
    for(const parent of await ancestors(sql,node.id))visible.set(parent.id,parent);
   }
   const resources=[...visible.values()].sort((a,b)=>Number(a.created_at)-Number(b.created_at)||a.id.localeCompare(b.id));
-  return{body:{resources:resources.map(({id,kind,parent_id,name,description,created_at})=>({
+  return{body:{...await accountUsage(sql,account.id),resources:resources.map(({id,kind,parent_id,name,description,created_at})=>({
    id,kind,parent_id,name,description:rights.has(id)?description:'',created_at,...(rights.get(id)??{role:null,via:[]}),
   }))}};
  });
  async function createResource(sql:SQL,account:User,input:z.infer<typeof resourceInput>,bundle?:WorkspaceBundle):Promise<Reply>{
   if(input.kind==='organization'&&input.parentId||input.kind!=='organization'&&!input.parentId)fail(422,'Choose the correct parent.');
   if(input.parentId){await requireAccess(sql,account,input.parentId,'owner');const [parent]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[input.parentId]);if(parent.kind!==(input.kind==='project'?'organization':'project'))fail(422,'Organizations contain projects, and projects contain spaces.');}
-  const [count]=await sql.all<{total:number}>('SELECT COUNT(*) AS total FROM resources WHERE owner_id=? AND kind=?',[account.id,input.kind]);
-  if(Number(count.total)>=freePlanLimits[input.kind])fail(409,freePlanLimitMessage(input.kind));
+  const {plan,owned}=await accountUsage(sql,account.id);
+  const limits=quota(plan,owned);
+  if(!limits.remaining[input.kind])fail(409,limits.message(input.kind));
   const id=randomUUID();
   if(input.kind==='space'&&!bundle){
    const destination=path.join(root,'workspaces',id),staging=path.join(root,'workspaces',`.create-${id}`);await mkdir(staging,{recursive:true,mode:0o700});
@@ -419,7 +430,12 @@ export async function createServiceApp(options:ServiceOptions){
   return {parentId,bundle};
  });
  route('get','/api/resources/:id/access',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const chain=await ancestors(sql,id);const members=[];for(const node of chain){const grants=await sql.all<{id:string;email:string;role:string}>('SELECT id,email,role FROM memberships WHERE scope_id=?',[node.id]);members.push(...grants.map(g=>({...g,scopeId:node.id,scopeName:node.name,inherited:node.id!==id})));}return{body:{members,invitations:await sql.all('SELECT id,email,role,expires FROM invitations WHERE scope_id=? AND accepted=0 AND revoked=0 AND expires>?',[id,stamp()]),shares:await sql.all('SELECT id,mode,emails,expires,revoked,created_at FROM shares WHERE space_id=?',[id])}};});
- route('post','/api/resources/:id/invitations',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const input=z.object({email,role}).strict().parse(req.body),invite=randomUUID();await sql.run('UPDATE invitations SET revoked=1 WHERE scope_id=? AND email=? AND accepted=0',[id,input.email]);await sql.run('INSERT INTO invitations(id,scope_id,email,role,expires) VALUES(?,?,?,?,?)',[invite,id,input.email,input.role,stamp()+7*86400_000]);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);await queueMail(sql,{to:input.email,subject:`Invitation to ${resource.name}`,text:`You have been invited as ${input.role} to ${resource.name}. Sign in with this verified email to accept: ${origin}/#/invitations\nParent access includes current and future descendants.`});await audit(sql,user,'invitation.create',id);return{status:201,body:{id:invite}};});
+ route('post','/api/resources/:id/invitations',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const input=z.object({email,role}).strict().parse(req.body),invite=randomUUID(),expires=stamp()+7*86400_000;await sql.run('UPDATE invitations SET revoked=1 WHERE scope_id=? AND email=? AND accepted=0',[id,input.email]);await sql.run('INSERT INTO invitations(id,scope_id,email,role,expires) VALUES(?,?,?,?,?)',[invite,id,input.email,input.role,expires]);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);const queued=await mail.available(sql);
+  if(queued){
+   await rateLimit(sql,`outgoing:${user!.id}`,120);
+   await queueInvitation(sql,origin,invite,input.email,resource.name,input.role,expires);
+  }
+  await audit(sql,user,'invitation.create',id);return{status:201,body:{id:invite,queued}};});
  route('get','/api/invitations',async({sql,user})=>{const account=verified(user);const pending=await sql.all<{scope_id:string;id:string;role:string;expires:number;name:string;kind:string}>('SELECT i.id,i.scope_id,i.role,i.expires,r.name,r.kind FROM invitations i JOIN resources r ON r.id=i.scope_id WHERE i.email=? AND i.accepted=0 AND i.revoked=0 AND i.expires>?',[account.email,stamp()]);
   const invitations=[];for(const {scope_id,...invite} of pending)if(!(await ancestors(sql,scope_id)).some(node=>node.archived))invitations.push(invite);
   return{body:{invitations}};});
@@ -428,7 +444,7 @@ export async function createServiceApp(options:ServiceOptions){
  route('delete','/api/memberships/:id',async({sql,user,req})=>{const [grant]=await sql.all<{scope_id:string}>('SELECT scope_id FROM memberships WHERE id=?',[String(req.params.id)]);if(!grant)fail(404,'Membership unavailable.');await requireAccess(sql,user,grant.scope_id,'owner');await sql.run('DELETE FROM memberships WHERE id=?',[String(req.params.id)]);await audit(sql,user,'membership.revoke',grant.scope_id);return{};});
  async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
  route('get','/api/spaces/:id/workspace',async({sql,user,session,req})=>{const data=await workspace(sql,user,String(req.params.id));return{body:{...data,editToken:data.writable?session?.csrf:undefined}};});
- registerHistoryRoutes(route, id=>store(id).read());
+ registerHistoryRoutes(route, id=>store(id).read(),mail,origin);
  route('post','/api/spaces/:id/edits',async({sql,user,req})=>{
   const id=String(req.params.id);
   await requireAccess(sql,user,id,'editor');
@@ -438,7 +454,16 @@ export async function createServiceApp(options:ServiceOptions){
   await audit(sql,user,'workspace.save',id);
   return {body:result};
  });
- route('post','/api/spaces/:id/shares',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const [node]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(node.kind!=='space')fail(422,'Share links belong to one space.');const input=z.object({mode:z.enum(['public','restricted']),emails:z.array(email).max(100).default([]),days:z.number().int().min(1).max(365).default(30)}).strict().parse(req.body);if(input.mode==='restricted'&&!input.emails.length)fail(422,'Specify the allowed email addresses.');const token=secret(),share=randomUUID();await sql.run('INSERT INTO shares(id,hash,space_id,mode,emails,expires,created_at) VALUES(?,?,?,?,?,?,?)',[share,digest(token),id,input.mode,JSON.stringify([...new Set(input.emails)]),stamp()+input.days*86400_000,stamp()]);await audit(sql,user,'share.create',id);return{status:201,body:{id:share,url:`${origin}/#/share/${token}`}};});
+ route('post','/api/spaces/:id/shares',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const [node]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(node.kind!=='space')fail(422,'Share links belong to one space.');const input=z.object({mode:z.enum(['public','restricted']),emails:z.array(email).max(100).default([]),days:z.number().int().min(1).max(365).default(30)}).strict().parse(req.body);if(input.mode==='restricted'&&!input.emails.length)fail(422,'Specify the allowed email addresses.');const token=secret(),share=randomUUID();await sql.run('INSERT INTO shares(id,hash,space_id,mode,emails,expires,created_at) VALUES(?,?,?,?,?,?,?)',[share,digest(token),id,input.mode,JSON.stringify([...new Set(input.emails)]),stamp()+input.days*86400_000,stamp()]);const url=`${origin}/#/share/${token}`;
+  const queued=input.mode==='restricted'&&await mail.available(sql);
+  if(queued){
+   const message=templates(origin,url,node.name,undefined,input.days).share;
+   for(const to of new Set(input.emails)){
+    await rateLimit(sql,`outgoing:${user!.id}`,120);
+    await queueMail(sql,to,message);
+   }
+  }
+  await audit(sql,user,'share.create',id);return{status:201,body:{id:share,url,queued}};});
  route('delete','/api/shares/:id',async({sql,user,req})=>{const [share]=await sql.all<{space_id:string}>('SELECT space_id FROM shares WHERE id=?',[String(req.params.id)]);if(!share)fail(404,'Share unavailable.');await requireAccess(sql,user,share.space_id,'owner');await sql.run('UPDATE shares SET revoked=1 WHERE id=?',[String(req.params.id)]);await audit(sql,user,'share.revoke',share.space_id);return{};});
  route('get','/api/share/:token/workspace',async({sql,user,req})=>{const [share]=await sql.all<{space_id:string;mode:string;emails:string}>('SELECT space_id,mode,emails FROM shares WHERE hash=? AND revoked=0 AND expires>?',[digest(String(req.params.token)),stamp()]);if(!share||(await ancestors(sql,share.space_id)).some(node=>node.archived))fail(404,'This share link is unavailable or expired.');if(share.mode==='restricted'){const account=verified(user);if(!JSON.parse(share.emails).includes(account.email))fail(403,'This link is restricted to specific verified email addresses.');}const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[share.space_id]);const files=await publishedFiles(sql,share.space_id,()=>store(share.space_id).read());return{body:{name:resource.name,description:resource.description,files,revision:workspaceRevision(files),writable:false,shared:true}};});
  app.use(['/api','/admin/api'],(_req,res)=>res.status(404).json({error:'API endpoint unavailable.'}));
@@ -472,7 +497,9 @@ export async function createServiceApp(options:ServiceOptions){
     if(!job)break;
     try{
      const message={to:job.recipient,subject:job.subject,text:job.body};
-     if(options.mail&&!options.devMail)await options.mail(message);
+     const smtp=await db.transaction(readSmtp,'read');
+     if(smtp?.enabled)await mail.send(smtp,message);
+     else if(options.mail&&!options.devMail)await options.mail(message);
      else if(options.devMail){
       await mkdir(path.join(root,'development-mail'),{recursive:true,mode:0o700});
       await writeFile(path.join(root,'development-mail',`${job.id}.json`),JSON.stringify(message,null,2),{mode:0o600});

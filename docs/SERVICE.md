@@ -40,7 +40,7 @@ When diagnosing a sign-in failure, run `./omnidocs logs -f backend` on the deplo
 - The site administrator is a record in `users` with the `admin` role. Password verification uses the same salted scrypt format as member accounts. During initial setup, enter a password of 16–128 characters or create the account after startup with `./omnidocs admin rotate-password`. The administrator has a separate privileged session bound to the user ID.
 - The administrator uses a separate session scoped to `/admin/`. The public account flow uses email and a separate cookie. Rotating the administrator password or authenticator key invalidates existing administrator sessions.
 
-Open **Admin → Settings** to choose how new accounts activate. **Email verification** sends a link through the configured transport. **Administrator approval** leaves each request pending until an administrator opens **Users**, selects the account, and clicks **Approve account**. Give the one-time link to the account owner so they can choose their password. **Automatic activation** is available for direct loopback deployments and lets users choose a password at registration. Accounts created this way must prove email ownership before they can sign in after moving the service to a public URL. In SSH preview mode, email delivery is optional. Without an email transport, use administrator approval or automatic activation.
+Open **Admin → Settings** to choose how new accounts activate. **Email verification** sends a link through the configured transport. **Administrator approval** leaves each request pending until an administrator opens **Users**, selects the account, and clicks **Approve account**. When mail is enabled, approval queues a one-time link. Otherwise, give the link privately to the account owner. **Automatic activation** is available for direct loopback deployments and lets users choose a password at registration. Accounts created this way must prove email ownership before they can sign in after moving the service to a public URL. In SSH preview mode, email delivery is optional. Without an email transport, use administrator approval or automatic activation.
 
 User registration and both password sign-in forms start without CAPTCHA. A failed attempt requires a self-hosted image CAPTCHA for retries from the same IP and form for up to 15 minutes. Each challenge expires after three minutes and is single-use. User sign-in limits attempts by client IP, email and their combination. Administrator sign-in limits attempts both per IP and across the instance. Attempt limits are stored in the database and apply to all API clients.
 
@@ -50,10 +50,28 @@ To open the administrator panel directly, run the local launcher with `-- --admi
 npm run service:local -- --admin
 ```
 
+## SMTP delivery
+
+1. Open **Admin → Mail** over HTTPS or a trusted local connection. Enter the SMTP host, port, encryption, sender name and sender email. Use the username and password from your provider. Leave both blank only for a relay that accepts unauthenticated submissions.
+2. Select STARTTLS (usually port 587) or TLS (usually 465). Leave SMTP off while setting up a new server and select **Save mail settings**.
+3. Enter a test recipient and click **Send test email**. The test uses the saved SMTP settings. Check the recipient mailbox for delivery. Server acceptance alone does not confirm inbox placement.
+4. Choose **Use SMTP** and save. Under **Admin → Settings**, choose **Email verification** for automatic registration links or **Administrator approval** for manual review.
+5. Expand **Default messages** to inspect the subjects and example bodies. Messages use the configured public service URL. Recipients need to be able to open that address.
+
+Enabled SMTP takes priority over development mail and the optional webhook. Failed deliveries retry through the outbox. Disabling SMTP restores the method shown in the delivery selector. Without a configured delivery method, hosted registration uses administrator approval.
+
+Verification and approval links last 24 hours. Password reset links last one hour. Members receive confirmation after activation and password reset. Invitations and restricted share links go to the specified addresses. Public links do not generate mail. Review requests go to eligible reviewers, excluding the author. Authors receive feedback and publication notifications if they still have editing access.
+
+In **Admin → Users**, open a member and select **Resend activation link** for an unverified account. With manual approval, first select **Approve account**. Under **Pending invitations**, select **Resend invite link** next to a resource. Resending keeps the original expiry if the link is valid. Expired links are replaced automatically. Older activation links created before this feature are replaced on first resend. Cancelled or accepted invitations cannot be resent.
+
+The service encrypts the saved SMTP password with a key stored in `.smtp-key` in the service data directory. Protect and back up this file alongside the database. Leave the password blank to reuse it for the same server, port, encryption and username. Re-enter it when changing any of those fields. The administrator API returns only whether a password exists.
+
 ## Structure and permissions
 
 - Any verified user can create their own organizations.
-- The Free plan allows one owned organization, two owned projects, and three owned workspaces per account. The workspace limit is shared across projects. Resources shared by invitation count toward their owner's limits. Existing resources above a limit remain accessible and editable.
+- New accounts and existing accounts without an assignment use Free. In **Admin → Plans**, select **New plan** or **Edit**. Leave a limit blank for unlimited capacity or enter zero to disable creation of that resource. Editing a plan updates all its members.
+- In **Admin → Users**, open a member, choose **Account plan**, check usage against the proposed limits and select **Save plan**. The server applies the change immediately. Refresh the member dashboard to see updated limits.
+- Limits count owned resources across all projects, including archived resources. Invited members do not consume their own quota for shared resources. At a limit, members cannot create more of that kind. Above any limit, all resource creation and workspace imports stop. Existing resources retain their access and editing permissions.
 - Owners create projects inside an organization and independent spaces inside a project. Every space starts with the supported canonical Markdown architecture structure and empty containers view.
 - An owner can invite an exact email as `viewer` or `editor`, at any of the three levels. The invited user must verify that email and explicitly accept the invitation; invitations expire in seven days.
 - Parent grants apply to all current and future descendants. Effective access is the strongest active direct/inherited grant. A child viewer grant cannot downgrade a parent editor grant.
@@ -65,9 +83,21 @@ npm run service:local -- --admin
 
 Each request rechecks the session and effective permissions. The service does not mount the unauthenticated local APIs or the local global file-event broadcast. The editor refreshes an open service workspace periodically while not editing. Revision conflicts return HTTP 409 instead of overwriting another writer's changes. An in-flight refresh cannot overwrite an active editing session.
 
+### Initial account plans
+
+| Plan | Organizations | Projects | Workspaces |
+| --- | ---: | ---: | ---: |
+| Free | 1 | 2 | 3 |
+| Basic | 3 | 10 | 20 |
+| Pro | 10 | 50 | 100 |
+| Enterprise | Unlimited | Unlimited | Unlimited |
+| Custom | 1 | 2 | 3 |
+
+The service creates these plans once. Restarting preserves edited limits and member assignments.
+
 ## Import and export a workspace
 
-- Open a project you own and select **Import workspace**. Choose an existing Markdown folder or a downloaded `.omnidocs.json` export. OmniDocs validates the documents and shows the result before creating a workspace. Imports count toward the Free plan.
+- Open a project you own and select **Import workspace**. Choose an existing Markdown folder or a downloaded `.omnidocs.json` export. OmniDocs validates the documents and shows the result before creating a workspace. Imports count toward the owner's workspace limit.
 - Open a workspace in the editor and select **Export workspace**. The download contains its current published Markdown documents and relative paths, including saved diagram layouts and any Structurizr sources stored in Markdown. The existing model JSON download serves diagram model consumers.
 - Import creates an independent workspace and records the imported documents as its first version. The export format carries workspace documents and metadata. Access grants, invitation links, pending drafts and earlier history are outside the exported snapshot. The transfer limit is 2,000 Markdown files and 10 MiB.
 
@@ -98,7 +128,7 @@ The Docker Compose stack uses one backend instance. PostgreSQL execution needs a
 
 `compose.yaml` runs the React build in Caddy, the Express API in Node, and PostgreSQL 18 in separate services. Only the frontend port is published. The default bind address is loopback. For public deployment, configure the actual domain, listener and HTTPS port. Use a browser-trusted certificate and keep the backend and database ports private. If you place another proxy in front of Caddy, keep administrator access on a direct management path or configure and verify real client IP handling before allowing that proxy to reach the admin routes.
 
-For manual transfer, copy `omnidocs-compose.tar.gz` to the server and extract it into the deployment directory. Setup generates the bundled database password in the private `.env` and asks for the email webhook when needed. If you enter an initial administrator password, setup stages a scrypt hash until the account is created in PostgreSQL. Keep the existing `.env` when replacing the code for a later deployment.
+For manual transfer, copy `omnidocs-compose.tar.gz` to the server and extract it into the deployment directory. Setup generates the bundled database password in the private `.env` and offers an optional email webhook. If you enter an initial administrator password, setup stages a scrypt hash until the account is created in PostgreSQL. Keep the existing `.env` when replacing the code for a later deployment.
 
 ```sh
 cd /opt/omnidocs
@@ -134,7 +164,7 @@ Frontend health checks use the internal HTTP proxy path. Verify TLS on the publi
 
 Choose option 4 in `./omnidocs setup` and run `./omnidocs update`. The WAF terminates HTTPS on port 443 for `OMNIDOCS_WAF_DOMAIN` (required, for example `docs.example.com`) and forwards all paths to the backend over HTTP on port 8417. Point public DNS at the WAF. Keep the backend connection on a private network and restrict inbound TCP 8417 to the WAF.
 
-Enter the WAF source addresses as seen by the backend in `OMNIDOCS_WAF_NETWORKS`. The backend accepts one proxy hop. Configure the WAF to overwrite X-Forwarded-For with the actual client address, preserve the browser Origin and public Host, and set X-Forwarded-Proto to https. Disable caching for /api/ and /admin/. Use client addresses for `OMNIDOCS_ADMIN_NETWORKS`. Configure an HTTPS mail webhook and update any SSO callback URLs to match the public domain.
+Enter the WAF source addresses as seen by the backend in `OMNIDOCS_WAF_NETWORKS`. The backend accepts one proxy hop. Configure the WAF to overwrite X-Forwarded-For with the actual client address, preserve the browser Origin and public Host, and set X-Forwarded-Proto to https. Disable caching for /api/ and /admin/. Use client addresses for `OMNIDOCS_ADMIN_NETWORKS`. Configure SMTP in Admin or an HTTPS mail webhook and update any SSO callback URLs to match the public domain.
 
 ### HTTP on a trusted LAN
 
@@ -187,7 +217,7 @@ PostgreSQL serializes hierarchy and access changes and coordinates workspace wri
 
 Run `./omnidocs` on the deployment server from the extracted project directory. The setup wizard saves the selected access mode in `.env`. Override it for an individual command with `--direct` or `--https`.
 
-The wizard also asks for the administrator username and password, the management IPs or VPN CIDRs, the HTTPS mail webhook and optional token, and the PostgreSQL mode. Rerunning setup preserves the database administrator password. Use `./omnidocs admin rotate-password` to set a replacement. The wizard displays a summary before saving. For external PostgreSQL, prepare a database for OmniDocs and enter its connection URL when prompted. The external service must be reachable from Docker. The backend validates the connection and runs migrations when it starts. Switching databases changes the connection and requires a separate data migration if you want to carry over existing data.
+The wizard also asks for the administrator username and password, the management IPs or VPN CIDRs, an optional HTTPS mail webhook and token, and the PostgreSQL mode. Rerunning setup preserves the database administrator password. Use `./omnidocs admin rotate-password` to set a replacement. The wizard displays a summary before saving. For external PostgreSQL, prepare a database for OmniDocs and enter its connection URL when prompted. The external service must be reachable from Docker. The backend validates the connection and runs migrations when it starts. Switching databases changes the connection and requires a separate data migration if you want to carry over existing data.
 
 | Command | Action |
 | --- | --- |

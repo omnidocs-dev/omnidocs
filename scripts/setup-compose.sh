@@ -122,7 +122,7 @@ if $interactive; then
   elif [[ "$access" == direct || "$access" == lan ]]; then
     mail="$(ask 'Mail webhook URL (optional for direct or LAN use)')"
   else
-    mail="$(ask 'Mail webhook URL for verification and password reset')"
+    mail="$(ask 'Optional HTTPS mail webhook (leave blank to configure SMTP in Admin)')"
   fi
   if [[ -n "$mail" ]]; then
     [[ "$mail" =~ ^https://[^[:space:]]+$ ]] || fail 'Enter a valid HTTPS webhook URL.'
@@ -155,7 +155,7 @@ if $interactive; then
 fi
 
 mail="$(env_value OMNIDOCS_MAIL_WEBHOOK "$candidate")"
-if [[ "$access" == https || "$access" == waf || -n "$mail" ]]; then
+if [[ -n "$mail" ]]; then
   [[ "$mail" =~ ^https://[^[:space:]]+$ ]] || fail 'Set an HTTPS OMNIDOCS_MAIL_WEBHOOK or run setup interactively to configure email.'
 fi
 unset mail
@@ -210,7 +210,7 @@ unset legacy_password
 
 if $interactive; then
   section '5  Review'
-  email_summary='Disabled (local registration can use administrator approval or automatic activation)'
+  email_summary='Configure SMTP in Admin → Mail'
   if [[ "$access" == lan ]]; then email_summary='Disabled (administrator approval required)'; fi
   if has_value OMNIDOCS_MAIL_WEBHOOK "$candidate"; then email_summary='Webhook configured'; fi
   printf '  Access       %s\n  Admin        %s\n  Email        %s\n  PostgreSQL   %s\n' \

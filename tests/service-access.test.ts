@@ -89,6 +89,9 @@ test('public and email-restricted links grant read-only access, expire and revok
  await f.call('DELETE',`/api/shares/${publicShare.data.id}`,undefined,alice);assert.equal((await f.call('GET',`/api/share/${token}/workspace`)).status,404);
  assert.equal((await f.call('GET',`/api/spaces/${space}/workspace`,undefined,alice)).status,200);
  await f.db.transaction(sql=>sql.run('UPDATE shares SET expires=0 WHERE id=?',[privateShare.data.id]));assert.equal((await f.call('GET',`/api/share/${privateToken}/workspace`,undefined,bob)).status,404);
+ await f.drainMail();
+ assert.equal(f.mail.filter(m=>m.text.includes(privateShare.data.url)).length,1);
+ assert(!f.mail.some(m=>m.text.includes(publicShare.data.url)));
  const stored=await f.db.transaction(sql=>sql.all<{hash:string}>('SELECT hash FROM shares WHERE id=?',[publicShare.data.id]));assert.notEqual(stored[0].hash,token);
 });
 
@@ -117,6 +120,8 @@ test('unverified identities, CSRF, replayed verification and password reset cann
  assert.equal((await request(f.app,'POST','/api/resources',{kind:'organization',name:'Bad origin',description:'Must fail'},session,'https://evil.example')).status,403);
  await f.call('POST','/api/auth/forgot',{email:'new@example.com'});await f.drainMail();const reset=f.mail.find(m=>m.text.includes('/reset/'))!.text.match(/reset\/(\S+)/)![1];
  assert.equal((await f.call('POST','/api/auth/reset',{token:reset,password:'Another-Strong-Password-123'})).status,200);
+ await f.drainMail();
+ assert(f.mail.some(m=>m.subject==='Your OmniDocs password changed'));
  assert.equal((await f.call('GET','/api/auth/me',undefined,session)).data.user,null);
  assert.equal((await f.call('POST','/api/auth/login',{email:'new@example.com',password})).status,401);
 });
@@ -344,6 +349,9 @@ test('administrator controls registration and issues single-use manual activatio
  const pending=(await f.call('GET','/admin/api/users?status=pending',undefined,admin)).data.users[0];
  const approved=await f.call('POST',`/admin/api/users/${pending.id}`,{action:'approve'},admin);
  assert.equal(approved.status,200);
+ await f.drainMail();
+ assert.equal(f.mail.length,1);
+ assert(f.mail[0].text.includes(approved.data.activationUrl));
  const token=new URL(approved.data.activationUrl).hash.split('/').at(-1);
  assert.equal((await f.call('POST','/api/auth/verify',{token,password})).status,200);
  assert.equal((await f.call('POST','/api/auth/verify',{token,password})).status,400);
@@ -352,7 +360,8 @@ test('administrator controls registration and issues single-use manual activatio
  const local={email:'local@example.com',name:'Local',password};
  assert.equal((await f.call('POST','/api/auth/register',local)).status,202);
  assert.equal((await f.call('POST','/api/auth/login',{email:local.email,password})).status,200);
- await f.drainMail();assert.equal(f.mail.length,0);
+ await f.drainMail();assert.equal(f.mail.length,2);
+ assert.equal(f.mail[1].subject,'Welcome to OmniDocs');
  const hostedOrigin='https://docs.example.test';
  const hosted=await createServiceApp({root:f.root,origin:hostedOrigin,mail:async()=>{}});
  t.after(()=>hosted.close());
@@ -426,7 +435,7 @@ test('space history records immutable snapshots and requires approval from an au
   const grant=await f.call('POST',`/api/resources/${space}/invitations`,{email,role},owner);
   assert.equal((await f.call('POST',`/api/invitations/${grant.data.id}/accept`,{},account)).status,200);
  }
- const settings={required:true,emails:['editor@example.com']};
+ const settings={required:true,emails:['editor@example.com','viewer@example.com']};
  assert.equal((await f.call('POST',`${history}/settings`,settings,editor)).status,403);
  assert.equal((await f.call('POST',`${history}/settings`,settings,owner)).status,200);
  const initial=await f.call('GET',`${url}/workspace`,undefined,owner);
@@ -447,6 +456,10 @@ test('space history records immutable snapshots and requires approval from an au
  assert.equal((await f.call('POST',proposal,{action:'comment',revision,note:'Checked the architecture'},editor)).status,200);
  const approval=await f.call('POST',proposal,{action:'approve',revision},editor);
  assert.equal(approval.status,200,JSON.stringify(approval.data));
+ await f.drainMail();
+ assert.deepEqual(f.mail.filter(m=>m.subject==='OmniDocs review requested').map(m=>m.to),['editor@example.com']);
+ assert(f.mail.some(m=>m.subject==='Your OmniDocs changes were published'&&m.to==='owner@example.com'));
+ assert(f.mail.some(m=>m.to==='editor@example.com'&&m.text.includes('/#/invitations')));
  const snapshots=(await f.call('GET',history,undefined,viewer)).data.versions;
  assert.deepEqual(snapshots.map((entry:{version:number})=>entry.version),[2,1]);
  assert.equal(snapshots[0].parent_id,snapshots[1].id);
@@ -569,7 +582,7 @@ test('administrator sign-in and user directory are isolated from ordinary accoun
  assert.equal(siteAdmin.login_name,admin.username);
  const listed=new Map(directory.data.users.filter((row:{platform_role:string})=>row.platform_role==='member').map((row:{email:string;verified:boolean})=>[row.email,row.verified]));
  assert.deepEqual(listed,new Map([['pending@example.com',false],['member@example.com',true]]));
- assert.deepEqual(Object.keys(directory.data.users[0]).sort(),['created_at','email','id','login_name','name','owned','platform_role','suspended','verified']);
+ assert.deepEqual(Object.keys(directory.data.users[0]).sort(),['created_at','email','id','login_name','name','owned','plan_id','plan_name','platform_role','suspended','verified']);
  const search=await f.call('GET','/admin/api/users?q=MEMBER%40',undefined,administrator);
  assert.equal(search.data.total,1);
  assert.equal(search.data.users[0].email,'member@example.com');
@@ -900,4 +913,131 @@ test('WAF accepts only its configured peer and the public HTTPS origin',async t=
  for(const [url,status] of [[origin,422],['http://192.0.2.20:8417',403]] as const){
   assert.equal((await request(app,'POST','/api/auth/login',{},undefined,url,waf,client)).status,status);
  }
+});
+
+test('admin plans change creation limits without removing resources or edit access',async t=>{
+ const credentials={username:'site-operator',password:'Separate-Admin-Password-123'};
+ const f=await fixture(t,credentials),owner=await f.user('plans@example.com');
+ const login=await f.call('POST','/admin/api/login',credentials);
+ const admin={cookie:login.cookie,csrf:login.data.csrf};
+ const plans='/admin/api/plans';
+ const input={name:'Studio',organization:1,project:3,space:null};
+ assert.equal((await f.call('POST',plans,input,owner)).status,401);
+ const defaults=(await f.call('GET',plans,undefined,admin)).data;
+ assert.deepEqual(defaults.map((p:{name:string})=>p.name),['Free','Basic','Pro','Enterprise','Custom']);
+ assert.equal((await f.call('POST',plans,{...input,project:-1},admin)).status,422);
+ const saved=await f.call('POST',plans,input,admin);
+ assert.equal(saved.status,200);
+ assert.equal((await f.call('POST',plans,{...input,name:'studio'},admin)).status,409);
+ const user=(await f.call('GET','/api/auth/me',undefined,owner)).data.user;
+ const assign=(planId:string)=>f.call('POST',`/admin/api/users/${user.id}`,{action:'assign_plan',planId},admin);
+ const tree=async()=>(await f.call('GET','/api/tree',undefined,owner)).data;
+ assert.equal((await tree()).plan.id,'free');
+ assert.equal((await assign('missing')).status,404);
+ assert.equal((await assign(saved.data.id)).status,200);
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org);
+ await f.create(owner,'project',org);
+ await f.create(owner,'project',org);
+ const space=await f.create(owner,'space',project);
+ const before=await tree();
+ assert.equal((await assign('free')).status,200);
+ assert.deepEqual((await tree()).resources,before.resources);
+ const add=()=>f.call('POST','/api/resources',{kind:'space',parentId:project,name:'Extra',description:'Additional space'},owner);
+ assert.equal((await add()).status,409);
+ const workspace=await f.call('GET',`/api/spaces/${space}/workspace`,undefined,owner);
+ const bundle={format:"omnidocs-workspace",version:1,name:"Imported architecture",description:workspace.data.description,files:workspace.data.files};
+ assert.equal((await f.call("POST","/api/spaces/import",{parentId:project,bundle},owner)).status,409);
+ const command={op:'entity.update',id:'system.main',viewId:'SystemContext',kind:'system',name:'Still editable',description:'After downgrade',technology:''};
+ assert.equal((await f.call('POST',`/api/spaces/${space}/edits`,{revision:workspace.data.revision,commands:[command]},owner)).status,200);
+ assert.equal((await assign(saved.data.id)).status,200);
+ assert.equal((await add()).status,201);
+ assert.equal((await f.call('POST',plans,{...input,id:saved.data.id,space:0},admin)).status,200);
+ assert.equal((await add()).status,409);
+ const {migrate}=await import('../server/service/database.ts');
+ await migrate(f.db);
+ assert.equal((await tree()).plan.space,0);
+ const details=(await f.call('GET',`/admin/api/users/${user.id}`,undefined,admin)).data;
+ assert.equal(details.user.plan_name,'Studio');
+ assert.equal(details.plans.length,6);
+ assert.equal((await assign('enterprise')).status,200);
+ assert.equal((await add()).status,201);
+});
+
+test('SMTP settings are administrator-only, protect credentials and switch registration without restarting',async t=>{
+ const credentials={username:'mail-admin',password:'Separate-Admin-Password-123'};
+ const root=await mkdtemp(path.join(tmpdir(),'omnidocs-smtp-'));
+ const service=await createServiceApp({root,origin,admin:credentials});
+ t.after(async()=>{await service.close();await rm(root,{recursive:true,force:true});});
+ const call=(method:string,url:string,body?:unknown,login?:Login)=>request(service.app,method,url,body,login);
+ const login=await call('POST','/admin/api/login',credentials);
+ const admin={cookie:login.cookie,csrf:login.data.csrf},url='/admin/api/mail';
+ const config={host:'smtp.example.com',port:587,security:'starttls',sender:'OmniDocs',from:'docs@example.com',
+  username:'sender',password:'Unique SMTP password',enabled:false};
+ const mode=async()=>(await call('GET','/api/auth/registration')).data.mode;
+ assert.equal(await mode(),'manual');
+ assert.equal((await call('GET',url)).status,401);
+ assert.equal((await call('POST',url,config,{...admin,csrf:'invalid'})).status,403);
+ assert.equal((await call('POST',url+'/test',{to:'admin@example.com'},admin)).status,409);
+ assert.equal((await call('POST',url,{...config,security:'plain'},admin)).status,422);
+ assert.equal((await call('POST',url,config,admin)).status,200);
+ const setup=(await call('GET',url,undefined,admin)).data;
+ assert.equal(setup.hasPassword,true);
+ assert.equal(setup.settings.host,config.host);
+ assert(!('secret' in setup.settings||'password' in setup.settings));
+ assert(setup.previews.some((m:Mail)=>m.text.includes('/#/invitations')));
+ const [row]=await service.db.transaction(sql=>sql.all<{value:string}>("SELECT value FROM service_settings WHERE key='smtp'"));
+ assert(!row.value.includes(config.password));
+ assert.equal((await call('POST',url,{...config,password:'',host:'other.example.com'},admin)).status,422);
+ assert.equal((await call('POST',url,{...config,password:'',enabled:true},admin)).status,200);
+ assert.equal(await mode(),'email');
+ assert.equal((await call('POST',url,{...config,password:''},admin)).status,200);
+ assert.equal(await mode(),'manual');
+});
+
+test('admin resends live links, renews expired links and cannot revive accepted or cancelled invitations',async t=>{
+ const credentials={username:'invite-admin',password:'Separate-Admin-Password-123'};
+ const f=await fixture(t,credentials),owner=await f.user('owner@example.com');
+ const login=await f.call('POST','/admin/api/login',credentials);
+ const admin={cookie:login.cookie,csrf:login.data.csrf},email='invited@example.com';
+ await f.call('POST','/api/auth/register',{email,name:'Invited'});
+ const pending=(await f.call('GET','/admin/api/users?status=pending',undefined,admin)).data.users[0];
+ const endpoint=`/admin/api/users/${pending.id}`;
+ const send=(invitationId?:string)=>f.call('POST',endpoint,invitationId?
+  {action:'resend_invitation',invitationId}:{action:'resend_activation'},admin);
+ const token=async()=>{
+  await f.drainMail();
+  return f.mail.filter(m=>m.to===email&&m.text.includes('/verify/')).at(-1)!.text.match(/verify\/(\S+)/)![1];
+ };
+ const first=await token();
+ assert.equal((await send()).data.reused,true);
+ assert.equal(await token(),first);
+ await f.db.transaction(sql=>sql.run('UPDATE auth_tokens SET expires=0 WHERE user_id=?',[pending.id]));
+ assert.equal((await send()).data.reused,false);
+ const replacement=await token();
+ assert.notEqual(first,replacement);
+ assert.equal((await f.call('POST','/api/auth/verify',{token:first,password})).status,400);
+ assert.equal((await f.call('POST','/api/auth/verify',{token:replacement,password})).status,200);
+ assert.equal((await send()).status,409);
+ const member=await f.call('POST','/api/auth/login',{email,password});
+ const session={cookie:member.cookie,csrf:member.data.csrf};
+ const org=await f.create(owner,'organization');
+ const invite=async()=>(await f.call('POST',`/api/resources/${org}/invitations`,{email,role:'viewer'},owner)).data.id;
+ const id=await invite();
+ await f.drainMail();
+ assert.equal((await f.call('GET',endpoint,undefined,admin)).data.invitations[0].id,id);
+ assert.equal((await send(id)).data.invitationId,id);
+ await f.drainMail();
+ assert.equal(f.mail.filter(m=>m.to===email&&m.text.includes('/invitations/'+id)).length,2);
+ await f.db.transaction(sql=>sql.run('UPDATE invitations SET expires=0 WHERE id=?',[id]));
+ const renewed=(await send(id)).data;
+ assert.equal(renewed.reused,false);
+ assert.notEqual(renewed.invitationId,id);
+ await f.drainMail();
+ assert(f.mail.some(m=>m.to===email&&m.text.includes('/invitations/'+renewed.invitationId)));
+ assert.equal((await send(id)).status,404);
+ assert.equal((await f.call('POST',`/api/invitations/${renewed.invitationId}/accept`,{},session)).status,200);
+ assert.equal((await send(renewed.invitationId)).status,404);
+ const cancelled=await invite();
+ await f.call('DELETE',`/api/invitations/${cancelled}`,undefined,owner);
+ assert.equal((await send(cancelled)).status,404);
 });

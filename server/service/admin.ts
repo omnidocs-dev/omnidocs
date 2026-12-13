@@ -1,3 +1,4 @@
+import type {MailService} from './mail.ts';
 import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import type {Request} from 'express';
 import {z} from 'zod';
@@ -126,7 +127,7 @@ function verifiedOtpStep(key:Buffer,code:string,now:number){
  }
 }
 
-export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,origin:string,local:boolean,emailAvailable:boolean,db:Database) {
+export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,origin:string,local:boolean,mail:MailService,db:Database) {
  const cookieName=secure?'__Secure-omnidocs_admin':'omnidocs_admin';
  const ttl=8*60*60,enrollmentTtl=10*60;
  const signature=(admin:AdminAccount,token:string,keyId?:string)=>createHmac('sha256',admin.password_hash)
@@ -230,7 +231,7 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   return newSession(sql,admin!,keyId);
  },false);
 
- registerManagementRoutes(route,origin,local,emailAvailable,async({sql,req},write)=>{
+ registerManagementRoutes(route,origin,local,mail,async({sql,req},write)=>{
   const admin=await readAdminAccount(sql),otp=await authenticator(sql);
   await requireSession(sql,req,admin,otp,write);
   if(secure&&!otp)fail(403,'Set up your authenticator to use the administrator panel.');

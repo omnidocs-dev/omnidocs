@@ -71,7 +71,7 @@ On the deployment server, install Docker with Compose and run these commands fro
 ./omnidocs status
 ```
 
-In setup, choose HTTPS with Caddy or [HTTPS through an external WAF](docs/SERVICE.md#https-through-an-external-waf). Enter the public hostname and any requested network settings, configure the initial administrator and permitted management networks, and set up the mail webhook. The stack uses PostgreSQL 18 and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, update the source files and run `./omnidocs update`. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
+In setup, choose HTTPS with Caddy or [HTTPS through an external WAF](docs/SERVICE.md#https-through-an-external-waf). Enter the public hostname and any requested network settings, configure the initial administrator and permitted management networks, and optionally set up the mail webhook. You can also [configure SMTP](docs/SERVICE.md#smtp-delivery) under **Admin → Mail**. The stack uses PostgreSQL 18 and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, update the source files and run `./omnidocs update`. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
 
 ## Enable or disable SSO
 
@@ -88,7 +88,7 @@ Under **Admin → Settings → New accounts**, choose a mode and click **Save se
 
 | Mode | What happens to new accounts |
 | --- | --- |
-| **Email verification** | Users receive an email link to activate their account and choose a password. Production uses the configured mail webhook. Local service messages appear in `.service-data/development-mail/`. |
+| **Email verification** | Users receive an email link to activate their account and choose a password. Use SMTP or an HTTPS webhook. With development mail enabled and SMTP off, messages appear in `.service-data/development-mail/`. |
 | **Administrator approval** | Users wait for an administrator to approve the account in **Admin → Users**. Send the user the one-time activation link privately. |
 | **Automatic activation** | Available on loopback. Users set their password at signup and can sign in immediately. |
 

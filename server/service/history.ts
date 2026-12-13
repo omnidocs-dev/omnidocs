@@ -1,8 +1,9 @@
+import {queueMail,templates,type MailService} from './mail.ts';
 import type express from 'express';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {SQL} from './database.ts';
-import {fail, requireAccess, type User, type Resource} from './security.ts';
+import {access as resourceAccess, fail, requireAccess, type User, type Resource} from './security.ts';
 import {prepareEdits} from '../../shared/edit-model.ts';
 import {editCommandSchema, workspaceRevision} from '../../shared/edit-contract.ts';
 import {compareSnapshots, conflictFields} from '../../shared/history-diff.ts';
@@ -113,7 +114,7 @@ async function createProposal(sql:SQL,space:string,current:Version,actor:User,ti
  return {id,revision:draftRevision};
 }
 
-export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<SourceFile[]>) {
+export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<SourceFile[]>,mail:MailService,origin:string) {
  const prefix = '/api/spaces/:id/history';
  async function access(sql:SQL,user:User|undefined,space:string,role:'viewer'|'editor'|'owner'='viewer') {
   const permission = await requireAccess(sql,user,space,role);
@@ -126,6 +127,21 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
  }
  async function isReviewer(sql:SQL,space:string,user:User|undefined,role:string|null) {
   return role==='owner' || role==='editor' && !!user && (await reviewers(sql,space)).includes(user.email);
+ }
+ async function notifyReview(sql:SQL,space:string,author:string,action:'review'|'changes'|'published'){
+  if(!await mail.available(sql))return;
+  const [resource]=await sql.all<Resource>('SELECT name,owner_id FROM resources WHERE id=?',[space]);
+  const filter=action==='review'
+   ? '(u.id=? OR u.email IN (SELECT email FROM space_reviewers WHERE space_id=?)) AND u.id<>?'
+   : 'u.id=?';
+  const recipients=await sql.all<User>(`SELECT u.id,u.email,u.name,u.verified FROM users u WHERE ${filter}
+   AND u.verified=1 AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id=u.id)`,
+   action==='review'?[resource.owner_id,space,author]:[author]);
+  const message=templates(origin,`${origin}/#/space/${space}`,resource.name)[action];
+  for(const recipient of recipients){
+   const {role}=await resourceAccess(sql,recipient,space);
+   if(role==='owner'||role==='editor')await queueMail(sql,recipient.email,message);
+  }
  }
  async function version(sql:SQL,space:string,id:string) {
   const [row] = await sql.all<Version>('SELECT * FROM space_versions WHERE space_id=? AND id=?',[space,id]);
@@ -170,7 +186,9 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
   const body=z.object({revision,commands:edits,title:z.string().trim().min(1).max(160)}).strict().parse(req.body);
   const current=await ensureHead(sql,space,()=>seed(space));
   guardBase(current,body.revision);
-  return {status:201,body:await createProposal(sql,space,current,user!,body.title,body.commands)};
+  const created=await createProposal(sql,space,current,user!,body.title,body.commands);
+  await notifyReview(sql,space,user!.id,'review');
+  return {status:201,body:created};
  });
  route('get',`${prefix}/proposals/:entry`,async({sql,user,req})=>{
   const space=String(req.params.id), role=await access(sql,user,space);
@@ -211,6 +229,7 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
    await sql.run("UPDATE space_proposals SET state='superseded' WHERE id=?",[row.id]);
    await event(sql,row.id,'superseded',user!);
    await event(sql,replacement.id,'rebased',user!);
+   await notifyReview(sql,space,user!.id,'review');
    return {body:replacement};
   }
   if (!reviewer || user!.id===row.author_id) fail(403,'A different authorized reviewer must review this request.');
@@ -218,6 +237,7 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
    if (!body.note) fail(422,'Explain what should change.');
    await sql.run("UPDATE space_proposals SET state='changes_requested' WHERE id=?",[row.id]);
    await event(sql,row.id,'changes_requested',user!,body.note);
+   await notifyReview(sql,space,row.author_id,'changes');
    return {};
   }
   if (current.id!==row.base_id) fail(409,'A newer version was published. The author must update this request before approval.');
@@ -225,6 +245,7 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
   await sql.run("UPDATE space_proposals SET state='published' WHERE id=?",[row.id]);
   await event(sql,row.id,'approved',user!,body.note);
   await event(sql,row.id,'published',user!,`Version ${published.version}`);
+  await notifyReview(sql,space,row.author_id,'published');
   return {body:{version:published.version}};
  });
 }

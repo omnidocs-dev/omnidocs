@@ -1,9 +1,9 @@
-import type {ResourceKind} from './free-plan.ts';
+import type {Plan,ResourceKind} from './plans.ts';
 
 export type ResourceCounts=Record<ResourceKind,number>;
 export type AdminUser={
  id:string;name:string;email:string;verified:boolean;suspended:boolean;created_at:number;owned:ResourceCounts;
- platform_role:'member'|'admin';login_name:string|null;
+ plan_id:string;plan_name:string;platform_role:'member'|'admin';login_name:string|null;
 };
 export type AdminResource={
  id:string;kind:ResourceKind;parent_id:string|null;parent_name:string|null;
@@ -20,5 +20,6 @@ export type AdminOverview={
 export type AdminPage<T>={items:T[];total:number;page:number;pageSize:number};
 export type AdminMembership={id:string;scope_id:string;name:string;kind:ResourceKind;role:'viewer'|'editor';archived:boolean};
 export type AdminUserDetails={
- user:AdminUser;resources:AdminResource[];memberships:AdminMembership[];activity:AdminActivity[];sessions:number;
+ canResend:boolean;emailAvailable:boolean;invitations:{id:string;name:string;role:string;expires:number}[];
+ plans:Plan[];user:AdminUser;resources:AdminResource[];memberships:AdminMembership[];activity:AdminActivity[];sessions:number;
 };

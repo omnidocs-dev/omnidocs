@@ -63,7 +63,7 @@ config_check() {
   compose_run config --quiet || return $?
   local webhook otp
   webhook="$(compose_env_value OMNIDOCS_MAIL_WEBHOOK "${compose[@]}")" || webhook=''
-  if { ! $direct || [[ "$access" == waf ]] || [[ -n "$webhook" ]]; } && [[ ! "$webhook" =~ ^https://[^[:space:]]+$ ]]; then
+  if [[ -n "$webhook" ]] && [[ ! "$webhook" =~ ^https://[^[:space:]]+$ ]]; then
     printf '%s\n' 'OMNIDOCS_MAIL_WEBHOOK must use HTTPS. Run ./omnidocs setup.' >&2
     return 2
   fi

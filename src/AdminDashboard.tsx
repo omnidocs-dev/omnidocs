@@ -1,11 +1,13 @@
+import type {MailSetup} from '../shared/mail';
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
+import {kinds,initialPlans,quota,type Plan} from "../shared/plans";
+import {Envelope, Cards,ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
 import {AdminRequestError,adminRequest} from './admin-client';
 import type {AdminActivity,AdminOverview,AdminPage,AdminResource,AdminUser,AdminUserDetails,ResourceCounts} from '../shared/admin-directory';
 import {registrationModes,type RegistrationMode,type RegistrationSettings} from '../shared/registration';
 import {AuthenticatorSettings,type AuthenticatorSession} from './AuthenticatorSettings';
 
-const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},settings:{label:'Settings',Icon:GearSix}};
+const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},plans:{label:'Plans',Icon:Cards},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},mail:{label:'Mail',Icon:Envelope},settings:{label:'Settings',Icon:GearSix}};
 type Tab=keyof typeof tabs;
 type Mutation=(endpoint:string,body:unknown)=>Promise<void>;
 const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'});
@@ -13,12 +15,15 @@ const timeFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle
 const kindLabels={organization:'Organization',project:'Project',space:'Workspace'};
 const resourceIcons={organization:Buildings,project:FolderSimple,space:Stack};
 const actions:Record<string,string>={
+ 'admin.mail.save':'Saved SMTP settings','admin.mail.test':'Requested SMTP test',
+ 'admin.plan.create':'Created plan','admin.plan.edit':'Edited plan','admin.user.assign_plan':'Assigned plan',
  'account.sign_in':'Signed in','resource.create':'Created resource','workspace.import':'Imported workspace','workspace.save':'Saved workspace',
  'invitation.create':'Sent invitation','invitation.accept':'Accepted invitation','membership.revoke':'Revoked membership','share.create':'Created share link',
  'review.submitted':'Submitted change request','review.comment':'Commented on request','review.rebased':'Updated change request',
  'review.approved':'Approved change request','review.published':'Published change request','review.changes_requested':'Requested changes',
  'review.superseded':'Superseded change request','admin.user.rename':'Renamed account','admin.user.suspend':'Suspended account',
  'admin.user.restore':'Reactivated account','admin.user.revoke_sessions':'Revoked user sessions',
+ 'admin.user.resend_activation':'Resent account activation','admin.user.resend_invitation':'Resent resource invitation',
  'admin.user.approve':'Issued an account approval link','admin.registration.email':'Enabled email verification',
  'admin.registration.manual':'Enabled administrator approval','admin.registration.automatic':'Enabled automatic local registration',
  'admin.membership.change_role':'Changed member role','admin.membership.revoke':'Revoked member access',
@@ -55,9 +60,9 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
   if(busy)return;
   setBusy(true);setNotice('');setError('');setActivationUrl('');
   try{
-   const result=await adminRequest<{activationUrl?:string}>(endpoint,body,token);
+   const result=await adminRequest<{activationUrl?:string;queued?:boolean;reused?:boolean}>(endpoint,body,token);
    setActivationUrl(result.activationUrl??'');
-   setNotice(result.activationUrl?'Approval link created.':'Changes saved.');setRevision(value=>value+1);
+   setNotice(endpoint==='mail/test'?'SMTP server accepted the test message.':result.reused!==undefined?(result.reused?'Existing link queued for delivery.':'New link created and queued for delivery.'):result.queued?'Approval email queued.':result.activationUrl?'Approval link created.':'Changes saved.');setRevision(value=>value+1);
   }catch(error){
    if(error instanceof AdminRequestError&&error.status===401)void onExpired();
    const message=error instanceof Error?error.message:'Unable to save changes.';
@@ -75,7 +80,7 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
    {notice&&<p role="status" className="admin-feedback">{notice}</p>}
    {activationUrl&&<section className="admin-list admin-management-card editor-form">
     <label>One-time activation link<input readOnly value={activationUrl} onFocus={event=>event.target.select()}/></label>
-    <p>Send it privately to the account owner. It expires in 24 hours.</p>
+    <p>If needed, share it privately with the account owner. It expires in 24 hours.</p>
    </section>}
    {tab==='overview'&&<>
     <DashboardTitle title="Overview" description="Accounts, workspaces and recent activity"/>
@@ -84,8 +89,10 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
    </>}
    {tab==='users'&&(userId?<UserDetails key={userId} id={userId} {...loadProps} busy={busy} mutate={mutate}
     onBack={()=>navigate('users')}/>:<UserDirectory {...loadProps} onOpen={id=>navigate('users',id)}/>)}
+   {tab==='plans'&&<PlanDirectory {...loadProps} busy={busy} mutate={mutate}/>}
    {tab==='resources'&&<ResourceDirectory {...loadProps} busy={busy} mutate={mutate} onOwner={id=>navigate('users',id)}/>}
    {tab==='activity'&&<ActivityDirectory {...loadProps}/>}
+   {tab==='mail'&&<MailPanel {...loadProps} busy={busy} mutate={mutate}/>}
    {tab==='settings'&&<>
     <RegistrationPanel {...loadProps} busy={busy} mutate={mutate}/>
     <section className="admin-list admin-management-card">
@@ -99,7 +106,7 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
 
 const registrationOptions={
  email:{title:'Email verification',description:'Users open a link sent to their inbox and choose a password.'},
- manual:{title:'Administrator approval',description:'Review pending accounts in Users and send each owner a one-time activation link.'},
+ manual:{title:'Administrator approval',description:'Approve pending accounts in Users. Activation links are emailed when delivery is configured.'},
  automatic:{title:'Automatic activation',description:'Users choose a password at sign-up and can sign in immediately. Available on localhost.'},
 };
 function RegistrationPanel({revision,onExpired,busy,mutate}:{revision:number;onExpired:()=>Promise<void>;busy:boolean;mutate:Mutation}){
@@ -261,7 +268,7 @@ function UserDirectory({revision,onExpired,onOpen}:LoadProps&{onOpen:(id:string)
    {state.data&&(state.data.users.length?<div className="admin-table-scroll"><table className="admin-table">
     <thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Organizations</th><th scope="col">Projects</th><th scope="col">Workspaces</th><th scope="col">Registered</th></tr></thead>
     <tbody>{state.data.users.map(user=><tr key={user.id}>
-     <th scope="row"><button className="admin-row-link" type="button" dir="auto" onClick={()=>onOpen(user.id)}>{user.name}</button><small>{user.login_name??user.email}</small></th>
+     <th scope="row"><button className="admin-row-link" type="button" dir="auto" onClick={()=>onOpen(user.id)}>{user.name}</button><small>{user.login_name??user.email}</small>{user.platform_role==='member'&&<small>{user.plan_name} plan</small>}</th>
      <td><UserStatus user={user}/></td><td>{user.owned.organization}</td><td>{user.owned.project}</td><td>{user.owned.space}</td><td>{dateFormat.format(user.created_at)}</td>
     </tr>)}</tbody>
    </table></div>:<p className="admin-list-message">No matching accounts.</p>)}
@@ -303,8 +310,10 @@ function UserRecord({data,busy,mutate}:{data:AdminUserDetails;busy:boolean;mutat
      <label>Display name<input required maxLength={160} value={name} onChange={event=>setName(event.target.value)}/></label>
      <button className="button secondary" disabled={busy||!name.trim()||name.trim()===user.name}>Save name</button>
     </form>
+    {user.platform_role==='member'&&<PlanAssignment user={user} plans={data.plans} busy={busy} mutate={mutate}/>}
     <div className="admin-session-actions">
-     {!user.verified&&!user.suspended&&<button type="button" className="button primary" disabled={busy} onClick={()=>run('approve')}>Approve account</button>}
+     {!user.verified&&!user.suspended&&data.canResend&&<button type="button" className="button primary" disabled={busy} onClick={()=>run('resend_activation')}>Resend activation link</button>}
+     {!user.verified&&!user.suspended&&!data.canResend&&<button type="button" className="button primary" disabled={busy} onClick={()=>run('approve')}>Approve account</button>}
      <p>{sessions} active {sessions===1?'session':'sessions'}</p>
      <button type="button" className="button secondary" disabled={busy||sessions===0} onClick={()=>run('revoke_sessions','Sign this user out of all sessions?')}>Revoke sessions</button>
      {user.platform_role!=='admin'&&<button type="button" className="button secondary" disabled={busy} onClick={()=>user.suspended?run('restore'):run('suspend','Suspend this account and sign it out of all sessions?')}>
@@ -317,6 +326,18 @@ function UserRecord({data,busy,mutate}:{data:AdminUserDetails;busy:boolean;mutat
     {resources.length?<div className="admin-owned-tree">{tree(children(null))}</div>:<p>This account owns no resources.</p>}
    </section>
   </div>
+  {data.invitations.length>0&&<>
+   <div className="admin-section-title"><h2>Pending invitations</h2></div>
+   <div className="admin-table-scroll"><table className="admin-table">
+    <thead><tr><th>Resource</th><th>Role</th><th>Expires</th><th>Action</th></tr></thead>
+    <tbody>{data.invitations.map(invite=><tr key={invite.id}>
+     <th scope="row">{invite.name}</th><td>{invite.role}</td>
+     <td>{invite.expires<=Date.now()?'Expired':timeFormat.format(invite.expires)}</td>
+     <td><button className="button secondary" disabled={busy||user.suspended||!data.emailAvailable}
+      onClick={()=>void mutate(endpoint,{action:'resend_invitation',invitationId:invite.id}).catch(()=>{})}>Resend invite link</button></td>
+    </tr>)}</tbody>
+   </table></div>
+  </>}
   <div className="admin-section-title"><h2>Shared access</h2></div>
   <section className="admin-list" aria-label="Shared access grants">
    {memberships.length?<div className="admin-table-scroll"><table className="admin-table">
@@ -390,5 +411,114 @@ function ResourceDirectory({revision,onExpired,busy,mutate,onOwner}:LoadProps&{b
     <div className="admin-resource-actions"><button className="button primary" disabled={busy}>Save details</button><button type="button" className="button secondary" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button></div>
    </form>
   </section>}
+ </>;
+}
+
+function PlanAssignment({user,plans,busy,mutate}:{user:AdminUser;plans:Plan[];busy:boolean;mutate:Mutation}){
+ const [id,setId]=useState(user.plan_id);
+ const selected=plans.find(plan=>plan.id===id)!;
+ const {excess}=quota(selected,user.owned);
+ return <form className="editor-form" onSubmit={event=>{
+  event.preventDefault();
+  void mutate(`users/${user.id}`,{action:'assign_plan',planId:id}).catch(()=>{});
+ }}>
+  <label>Account plan<select value={id} onChange={event=>setId(event.target.value)}>
+   {plans.map(plan=><option key={plan.id} value={plan.id}>{plan.name}</option>)}
+  </select></label>
+  <p>{kinds.map(kind=>`${kindLabels[kind]}s ${user.owned[kind]}/${selected[kind]??'∞'}`).join(' · ')}</p>
+  {excess&&<p role="status" className="hub-quota-note">Over the {kindLabels[excess].toLowerCase()} limit. Existing resources stay editable. Creation and imports will be blocked.</p>}
+  <button className="button secondary" disabled={busy||id===user.plan_id}>Save plan</button>
+ </form>;
+}
+
+function PlanDirectory({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;mutate:Mutation}){
+ const state=useAdminData<Plan[]>('plans',revision,onExpired);
+ const [editing,setEditing]=useState<Plan|'new'>();
+ const plan=editing==='new'?undefined:editing;
+ const builtIn=initialPlans.some(item=>item.id===plan?.id);
+ function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const data=new FormData(event.currentTarget);
+  const limits=Object.fromEntries(kinds.map(kind=>[kind,data.get(kind)===''?null:Number(data.get(kind))]));
+  void mutate('plans',{id:plan?.id,name:data.get('name'),...limits}).then(()=>setEditing(undefined)).catch(()=>{});
+ }
+ return <>
+  <DashboardTitle title="Plans" description="New accounts start on Free. Assign plans from Users."/>
+  <DataFeedback state={state}/>
+  {editing?<form key={plan?.id??'new'} className="admin-list admin-management-card editor-form" onSubmit={submit}>
+   <h2>{plan?'Edit plan':'New plan'}</h2>
+   <label>Plan name<input autoFocus={!builtIn} required maxLength={48} name="name" readOnly={builtIn} defaultValue={plan?.name}/></label>
+   <p>Leave a limit blank for unlimited access. Use 0 to prevent creation of that resource.</p>
+   {kinds.map(kind=><label key={kind}>{kindLabels[kind]}s<input type="number" min="0" max="2147483647" step="1" name={kind}
+    defaultValue={plan?plan[kind]??'':0} placeholder="Unlimited"/></label>)}
+   {plan&&<p>Changes apply to all members on this plan. Lower limits keep existing resources editable and block new resources while usage exceeds a limit.</p>}
+   <div className="editor-actions">
+    <button type="button" className="button secondary" disabled={busy} onClick={()=>setEditing(undefined)}>Cancel</button>
+    <button className="button primary" disabled={busy}>Save plan</button>
+   </div>
+  </form>:state.data&&<>
+   <div className="admin-section-title"><h2>Account limits</h2><button className="button primary" onClick={()=>setEditing('new')}>New plan</button></div>
+   <div className="admin-table-scroll"><table className="admin-table">
+    <thead><tr><th>Plan</th>{kinds.map(kind=><th key={kind}>{kindLabels[kind]}s</th>)}<th>Actions</th></tr></thead>
+    <tbody>{state.data.map(item=><tr key={item.id}>
+     <th scope="row">{item.name}</th>{kinds.map(kind=><td key={kind}>{item[kind]??'Unlimited'}</td>)}
+     <td><button className="button secondary" aria-label={`Edit ${item.name}`} onClick={()=>setEditing(item)}>Edit</button></td>
+    </tr>)}</tbody>
+   </table></div>
+  </>}
+ </>;
+}
+
+function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;mutate:Mutation}){
+ const state=useAdminData<MailSetup>('mail',revision,onExpired);
+ const settings=state.data?.settings;
+ function save(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const fields=new FormData(event.currentTarget);
+  void mutate('mail',{...Object.fromEntries(fields),port:Number(fields.get('port')),enabled:fields.get('enabled')==='yes'}).catch(()=>{});
+ }
+ return <>
+  <DashboardTitle title="Mail setup" description="Save your SMTP settings, send a test, then enable delivery."/>
+  <DataFeedback state={state}/>
+  {state.data&&<>
+   <div className="admin-user-columns">
+    <section className="admin-list admin-management-card">
+     <form className="editor-form" onSubmit={save}>
+      <h2>SMTP server</h2>
+      <label>Host<input required name="host" autoComplete="off" placeholder="smtp.example.com" defaultValue={settings?.host}/></label>
+      <label>Port<input required name="port" type="number" min="1" max="65535" defaultValue={settings?.port??587}/></label>
+      <label>Encryption<select name="security" defaultValue={settings?.security??'starttls'}>
+       <option value="starttls">STARTTLS (usually 587)</option><option value="tls">TLS (usually 465)</option>
+      </select></label>
+      <label>Username<input name="username" autoComplete="off" defaultValue={settings?.username} placeholder="Optional for a trusted relay"/></label>
+      <label>Password<input name="password" type="password" autoComplete="new-password" placeholder={state.data.hasPassword?'Leave blank to keep saved password':'SMTP password or app password'}/></label>
+      <label>Sender name<input name="sender" required defaultValue={settings?.sender??'OmniDocs'}/></label>
+      <label>Sender email<input name="from" type="email" required defaultValue={settings?.from} placeholder="notifications@example.com"/></label>
+      <label>Delivery<select name="enabled" defaultValue={settings?.enabled?'yes':'no'}>
+       <option value="no">SMTP off · {state.data.fallback}</option><option value="yes">Use SMTP</option>
+      </select></label>
+      <button className="button primary" disabled={busy}>Save mail settings</button>
+     </form>
+    </section>
+    <section className="admin-list admin-management-card">
+     <form className="editor-form" onSubmit={event=>{
+      event.preventDefault();
+      void mutate('mail/test',{to:new FormData(event.currentTarget).get('to')}).catch(()=>{});
+     }}>
+      <h2>Test delivery</h2>
+      <p>Active delivery method <strong>{settings?.enabled?'SMTP':state.data.fallback}</strong></p>
+      <p>The test uses the last saved SMTP settings, even when SMTP is off. Choose email verification under Settings to send registration links automatically.</p>
+      <label>Test recipient<input name="to" type="email" required placeholder="you@example.com"/></label>
+      <button className="button secondary" disabled={busy||!settings}>Send test email</button>
+     </form>
+     <h2>Default messages</h2>
+     <p>Examples use a sample workspace and placeholder links.</p>
+     {state.data.previews.map(item=><details key={item.event} className="mail-preview">
+      <summary>{item.event}</summary>
+      <strong>{item.subject}</strong><p>{item.text}</p>
+     </details>)}
+    </section>
+   </div>
+  </>}
  </>;
 }

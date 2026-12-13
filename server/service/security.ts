@@ -1,7 +1,7 @@
 import {randomBytes,scrypt as derive,timingSafeEqual,createHash} from 'node:crypto';
 import {BlockList,isIP} from 'node:net';
 import type {SQL} from './database.ts';
-import type {ResourceKind} from '../../shared/free-plan.ts';
+import type {ResourceKind} from '../../shared/plans.ts';
 export const secret=()=>randomBytes(32).toString('base64url');
 export const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 export class ServiceError extends Error {constructor(readonly status:number,message:string){super(message);}}
