@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { readWorkspace,WorkspaceStore } from '../server/workspace-store.ts';
 import { prepareEdits } from '../shared/edit-model.ts';
 import { workspaceRevision } from '../shared/edit-contract.ts';
-import { readLayoutState } from '../shared/layout-state.ts';
+import { readLayoutState,layoutPath } from '../shared/layout-state.ts';
 import { compileModel } from '../shared/model.ts';
 import { arrangeShapes } from '../shared/arrangement.ts';
 import { routeConnections } from '../shared/connection-layout.ts';
@@ -23,7 +23,7 @@ test('layout survives disk save and a fresh workspace instance without changing 
  const saved=readLayoutState(reopened).layouts['system-context'];
  assert.equal(saved.routing,snapshot.routing);assert.deepEqual(saved.positions,snapshot.positions);assert.deepEqual(saved.arrangement,snapshot.arrangement);assert.deepEqual(saved.dimensions,snapshot.dimensions);assert.deepEqual(saved.viewport,snapshot.viewport);
  assert.deepEqual(compileModel(reopened).errors,[]);
- for(const file of demo)assert.equal(reopened.find(item=>item.path===file.path)?.content,file.content);
+ for(const file of demo.filter(file=>file.path!==layoutPath))assert.equal(reopened.find(item=>item.path===file.path)?.content,file.content);
 });
 
 test('layout rejects invalid views, mismatched keys and invalid coordinates',()=>{

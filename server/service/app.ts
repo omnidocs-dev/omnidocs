@@ -1,3 +1,5 @@
+import {registerJira} from './jira.ts';
+import {contentPolicy,publicAnalytics,readAnalytics} from './analytics.ts';
 import {registerPages} from './pages.ts';
 import {expireMail,recordDelivery} from './mail-delivery.ts';
 import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
@@ -49,7 +51,7 @@ export async function createServiceApp(options:ServiceOptions){
   if(!wafAllowed(peer)){res.sendStatus(403);return;}
   next();
  });
- app.use((_req,res,next)=>{res.set({'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"});next();});
+ app.use((_req,res,next)=>{res.set({'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':contentPolicy()});next();});
  app.use(['/api','/admin/api'],(_req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});next();});
  app.use(['/api','/admin/api'],(req,res,next)=>{if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==origin){res.status(403).json({error:'Request origin is not allowed.'});return;}next();});
  app.use('/admin/api',(req,res,next)=>{
@@ -62,6 +64,12 @@ export async function createServiceApp(options:ServiceOptions){
   const parse=req.method==='POST'&&/^\/api\/spaces\/import\/?$/i.test(req.path)?parseImport:parseJson;
   parse(req,res,next);
  });
+ app.get(['/','/index.html'],async (_req,res,next)=>{
+  const settings=await db.transaction(readAnalytics,'read');
+  res.set({'Content-Security-Policy':contentPolicy(settings),'Cache-Control':'no-store'});
+  next();
+ });
+ app.get('/api/analytics',async (_req,res)=>res.json(publicAnalytics(await db.transaction(readAnalytics,'read'))));
  app.get('/api/mode',(_req,res)=>res.json({mode:'service'}));
  const stores=new Map<string,WorkspaceStore>();
  const store=(id:string)=>{if(!/^[a-f0-9-]{36}$/.test(id))fail(404,'Space unavailable.');if(!stores.has(id))stores.set(id,new WorkspaceStore(path.join(root,'workspaces',id)));return stores.get(id)!;};
@@ -98,7 +106,8 @@ export async function createServiceApp(options:ServiceOptions){
    const client=req.ip??'unknown';
    const captchaIssuer=url.endsWith('/captcha');
    if(method!=='get'){
-    await db.transaction(sql=>rateLimit(sql,`write:${client}`,160),'independent');
+    if(url.endsWith('/pages/:page/live'))await db.transaction(sql=>rateLimit(sql,`page-sync:${client}`,600,60000),'independent');
+    else await db.transaction(sql=>rateLimit(sql,`write:${client}`,160),'independent');
     if(captchaIssuer)await db.transaction(sql=>rateLimit(sql,`captcha:${url}:${client}`,30,60_000),'independent');
     else if(url.startsWith('/api/auth/')||url==='/admin/api/login'||url.startsWith('/admin/api/mfa/')){
      const account=typeof req.body?.email==='string'?digest(normalizeEmail(req.body.email)):'';
@@ -446,7 +455,8 @@ export async function createServiceApp(options:ServiceOptions){
  route('delete','/api/memberships/:id',async({sql,user,req})=>{const [grant]=await sql.all<{scope_id:string}>('SELECT scope_id FROM memberships WHERE id=?',[String(req.params.id)]);if(!grant)fail(404,'Membership unavailable.');await requireAccess(sql,user,grant.scope_id,'owner');await sql.run('DELETE FROM memberships WHERE id=?',[String(req.params.id)]);await audit(sql,user,'membership.revoke',grant.scope_id);return{};});
  async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
  route('get','/api/spaces/:id/workspace',async({sql,user,session,req})=>{const data=await workspace(sql,user,String(req.params.id));return{body:{...data,editToken:data.writable?session?.csrf:undefined}};});
- registerPages(route,origin);
+ registerJira(route,db,root,secure||local);
+ registerPages(route,origin,(sql,space)=>publishedFiles(sql,space,()=>store(space).read()));
  registerHistoryRoutes(route, id=>store(id).read(),mail,origin);
  route('post','/api/spaces/:id/edits',async({sql,user,req})=>{
   const id=String(req.params.id);

@@ -1,3 +1,6 @@
+import {KnowledgeSearch} from './KnowledgeSearch';
+import {WorkspaceInbox} from './WorkspaceInbox';
+import {analyticsStarted} from './Analytics';
 import Landing from './Landing';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {freePlan,quota,resourceUnits,type Plan,type ResourceKind} from '../shared/plans';
@@ -11,6 +14,7 @@ import {WorkspaceBrowser,resourceIcons,type Resource} from './WorkspaceBrowser';
 import {Plus,X,CaretRight,Check,Users as UsersIcon,Stack} from '@phosphor-icons/react';
 import App,{type ServiceEditor} from './App';
 import brand from './assets/brand/omnidocs-mark.svg';
+const KnowledgeHub=lazy(()=>import('./KnowledgeHub'));
 const Pages=lazy(()=>import('./Pages'));
 type Account={id:string;name:string;email:string;verified:boolean};
 type AccessData={members:{id:string;email:string;role:string;scopeId:string;scopeName:string;inherited:boolean}[];invitations:{id:string;email:string;role:string}[];shares:{id:string;mode:string;emails:string;expires:number;revoked:number}[]};
@@ -48,6 +52,8 @@ function ServiceRoot(){
  const refreshAccount=useCallback(async()=>{const data=await api('/api/auth/me');setAccount(data.user);setCsrf(data.csrf??'');setDevelopmentMail(!!data.developmentMail);setReady(true);return data.user as Account|null;},[]);
  const refreshTree=useCallback(async()=>{const [tree,pending]=await Promise.all([api('/api/tree'),api('/api/invitations')]);setTreeData(tree);setInvitations(pending.invitations);},[]);
  useEffect(()=>{void refreshAccount().catch(err=>{setError(err.message);setReady(true);});const change=(event:HashChangeEvent)=>{
+  // A loaded recording script must never share a document with account or workspace views.
+  if(analyticsStarted()){location.reload();return;}
   const leave=new Event('omnidocs:before-route',{cancelable:true});
   if(!window.dispatchEvent(leave)){history.replaceState(null,'',event.oldURL);return;}
   setRoute(currentRoute());setError('');
@@ -63,9 +69,10 @@ function ServiceRoot(){
  if(!ready)return <div className="service-auth">Loading your account…</div>;
  if(!account&&!error&&(!route[0]||route[0]==='landing'))return <Landing/>;
  if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();if(!user||route[0]!=='space')go(user?'':'login');}}/>;
- if(account?.verified&&route[0]==='space'&&route[2]==='pages'){
+ if(account?.verified&&route[0]==='space'&&['pages','knowledge'].includes(route[2])){
   if(!treeData)return <div className="service-auth">{error||'Opening pages…'}</div>;
   if(!opened)return <div className="service-auth">Workspace unavailable. <a href="#/">Back to dashboard</a></div>;
+  if(route[2]==='knowledge')return <Suspense fallback={<div className="service-auth">Opening catalog…</div>}><KnowledgeHub key={opened.id} space={opened.id} name={opened.name}/></Suspense>;
   return <Suspense fallback={<div className="service-auth">Opening pages…</div>}><Pages key={opened.id} space={opened.id} name={opened.name} csrf={csrf} route={route.slice(3)}/></Suspense>;
  }
  if(editor)return <><App key={editor.endpoint} service={editor} destination={route.slice(2).join('/')}/>{shared&&<div className="service-share-account">{account?.verified?<><span>Read-only link · {account.email}</span><button disabled={busy} onClick={()=>void action(async()=>{sessionStorage.setItem('omnidocs.return',location.hash);await api('/api/auth/logout',{},csrf);setAccount(null);go('login');})}>Switch account</button></>:<button onClick={()=>{sessionStorage.setItem('omnidocs.return',location.hash);go('login');}}>{account?'Verify email for this link':'Sign in for a restricted link'}</button>}</div>}{manage&&<AccessPanel resource={manage} csrf={csrf} onClose={()=>setManage(null)}/>}</>;
@@ -88,7 +95,7 @@ function ServiceRoot(){
    })}>Sign out</button>
   </div>
  </AccountFrame>;
- return <div className="service-shell"><header className="service-header"><a href="#/"><img src={brand} width="38" height="38" alt=""/><strong>omnidocs.</strong></a><span>{account.name} · {account.email}</span><button className="button secondary" disabled={busy} onClick={()=>void action(async()=>{await api('/api/auth/logout',{},csrf);setAccount(null);setTreeData(undefined);setCsrf('');go();})}>Sign out</button></header>
+ return <div className="service-shell"><header className="service-header"><a href="#/"><img src={brand} width="38" height="38" alt=""/><strong>omnidocs.</strong></a><span>{account.name} · {account.email}</span><KnowledgeSearch/><WorkspaceInbox csrf={csrf}/><button className="button secondary" disabled={busy} onClick={()=>void action(async()=>{await api('/api/auth/logout',{},csrf);setAccount(null);setTreeData(undefined);setCsrf('');go();})}>Sign out</button></header>
   <main className="service-dashboard"><div className="service-dashboard-title"><div><h1>Your work, connected.</h1><p>From your organization to the details of your architecture.</p></div><div className="hub-summary" aria-label={plan.name+" plan usage"}><strong>{plan.name}</strong>{(['organization','project','space'] as const).map(kind=>{
     const Icon=resourceIcons[kind];
     return <span key={kind}><Icon size={18}/>{owned[kind]}/{plan[kind]??'∞'} {resourceUnits[kind].plural}</span>;

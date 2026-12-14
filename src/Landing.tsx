@@ -1,3 +1,4 @@
+import {Analytics} from './Analytics';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,ArrowDown,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
 import brand from './assets/brand/omnidocs-mark.svg';
@@ -125,6 +126,6 @@ export default function Landing({local=false}:{local?:boolean}){
    </section>
    <section className="od-end"><h2>Map your architecture.</h2>{start}</section>
   </main>
-  <footer className="od-wrap">{logo}<button onClick={()=>jump('top')}>Back to top <ArrowUp/></button></footer>
+  <footer className="od-wrap">{logo}{!local&&<Analytics/>}<button onClick={()=>jump('top')}>Back to top <ArrowUp/></button></footer>
  </div>;
 }

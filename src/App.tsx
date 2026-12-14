@@ -1,3 +1,4 @@
+import {KnowledgeSearch} from './KnowledgeSearch';
 import {PageLinks} from './PageLinks';
 import {pageBase} from '../shared/pages';
 import {abstractionLevel} from '../shared/ownership-frames';
@@ -153,9 +154,16 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   if(openedDestination.current===destination)return;
   openedDestination.current=destination;
   const [kind,encoded]=destination.split('/');
-  if(!encoded||!['view','entity'].includes(kind))return;
+  if(!encoded||!['view','entity','relation'].includes(kind))return;
   let id:string;
   try{id=decodeURIComponent(encoded);}catch{return;}
+  if(kind==='relation'){
+   const relation=liveModel.relations.find(r=>r.id===id);
+   if(!relation){setNotice('This connection is unavailable.');return;}
+   const owner=liveModel.views.find(v=>v.relationships?.includes(id)||v.nodes.includes(relation.source)&&v.nodes.includes(relation.target));
+   if(owner)setViewId(owner.id);
+   setSelection(id);setInspector(true);setTab('docs');return;
+  }
   const target=kind==='view'?liveModel.views.find(v=>v.id===id):liveModel.views.find(v=>v.nodes.includes(id));
   if(!target&&(kind==='view'||!liveModel.entities.some(e=>e.id===id))){setNotice('This model item is unavailable.');return;}
   if(target)setViewId(target.id);
@@ -281,7 +289,7 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   <nav className="rail" aria-label="Studio tools"><button className={`rail-button ${modal !== 'files' ? 'active' : ''}`} aria-label="Show architecture explorer" title="Architecture explorer" onClick={() => { setModal(null); setSidebar(true); }}><Stack size={23}/></button><button className={`rail-button ${modal === 'files' ? 'active' : ''}`} aria-label="Browse Markdown files" title="Markdown files" onClick={() => setModal('files')}><Files size={23}/></button><button className="rail-button" aria-label="Search model" title="Search model" onClick={() => setModal('search')}><MagnifyingGlass size={22}/></button><div className="rail-bottom"><button className="rail-button" aria-label="Open studio guide" title="Studio guide" onClick={() => setModal('help')}><BookOpen size={22}/></button><span className="avatar" aria-label="OmniDocs"><img src={brandMarkUrl} alt="" width="28" height="28"/></span></div></nav>
   {sidebar && <aside className="sidebar"><div className="workspace-label">Workspace</div><button className="project-switch" disabled={editing || folderBusy} onClick={() => service?service.onExit():setModal('spaces')}><span className="project-icon"><Cube size={21}/></span><span><strong>{model?.project.name ?? 'Your application'}</strong><small>{model?.fileCount ?? 0} Markdown documents</small></span><CaretDown size={14}/></button>
    <button className="search-trigger" onClick={() => { setQuery(''); setModal('search'); }}><MagnifyingGlass size={16}/><span>Find anything…</span><kbd>⌘ K</kbd></button>
-   <div className="sidebar-scroll"><div className="section-heading">Explore your application</div>
+   <div className="sidebar-scroll">{historyAvailable&&<button className="search-trigger" disabled={editing||processDirty} onClick={()=>location.hash='#/space/'+service.spaceId+'/knowledge'}><TreeStructure size={18}/>Catalog &amp; knowledge graph</button>}<div className="section-heading">Explore your application</div>
     <ExplorerViews key={workspaceGeneration} views={model?.views ?? []} activeId={view?.id} navigate={navigate}/>
     <div className="model-heading"><button onClick={() => setShowModel(!showModel)}><CaretDown size={13} style={{ transform: showModel ? undefined : 'rotate(-90deg)' }}/> Application model</button><span>{model?.entities.length ?? 0}</span></div>
     {showModel && model?.entities.filter(e => !e.parent || e.parent === model.views.find(v => v.id === model.project.home)?.scope).map(e => { const Icon = appearanceIcons[entityAppearance(e)]; return <button key={e.id} className={`model-link theme-${entityAppearance(e)} ${selection === e.id ? 'selected' : ''}`} onClick={() => locateEntity(e.id)}><Icon size={15}/><span dir="auto">{e.name}</span></button>; })}
@@ -332,7 +340,8 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   {notice && <div className="toast" role="status"><CheckCircle size={18}/>{notice}</div>}
   {folderReview && <FolderSetup folder={folderReview} onClose={() => setFolderReview(null)} onCreated={sources => { if (!folderReview.handle) return; connectFolder(folderReview.handle,sources,folderReview.startEditing); setFolderReview({...folderReview,sources,empty:false,inspection:inspectWorkspace(sources)}); }}/>}
   {modal === 'spaces' && <SpaceManager active={spaceId} onOpen={openSpace} onClose={() => setModal(null)}/>}
-  {modal === 'search' && <Modal title="Find in your application" onClose={() => setModal(null)}><div className="modal-search"><MagnifyingGlass size={20}/><input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Search elements, responsibilities, or technology…" aria-label="Search application model"/></div><div className="search-results">{searchResults.map(e => { const Icon = appearanceIcons[entityAppearance(e)]; return <button key={e.id} onClick={() => locateEntity(e.id)}><Icon size={21}/><span><strong>{e.name}</strong><small>{entityLabels[e.kind]}{e.technology ? ` / ${e.technology}` : ''}</small></span><ArrowUpRight size={16}/></button>; })}{!searchResults.length && <p className="muted">No matching elements. Try a name or technology.</p>}</div></Modal>}
+  {modal==='search'&&historyAvailable&&!editing&&!historyOpen&&<KnowledgeSearch space={{id:service.spaceId,name:service.name}} trigger={false} close={()=>setModal(null)}/>}
+  {modal === 'search' && (!historyAvailable||editing||historyOpen)&& <Modal title="Find in your application" onClose={() => setModal(null)}><div className="modal-search"><MagnifyingGlass size={20}/><input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Search elements, responsibilities, or technology…" aria-label="Search application model"/></div><div className="search-results">{searchResults.map(e => { const Icon = appearanceIcons[entityAppearance(e)]; return <button key={e.id} onClick={() => locateEntity(e.id)}><Icon size={21}/><span><strong>{e.name}</strong><small>{entityLabels[e.kind]}{e.technology ? ` / ${e.technology}` : ''}</small></span><ArrowUpRight size={16}/></button>; })}{!searchResults.length && <p className="muted">No matching elements. Try a name or technology.</p>}</div></Modal>}
   {modal === 'files' && <Modal title="Workspace documents" onClose={() => setModal(null)}><p className="modal-description">{files.length} documents in {folderName}/. Select a document to read it or inspect its source.</p><div className="file-list">{files.map(file => <button key={file.path} onClick={() => { setRawFile(file); setModal('document'); }}><FileMd size={18}/><span>{file.path}</span><ArrowUpRight size={14}/></button>)}</div></Modal>}
   {modal === 'document' && rawFile && <Modal title={rawFile.path} onClose={() => setModal(null)}><div className="document-actions"><button className="text-button" onClick={() => setModal('files')}>All documents</button><button className="text-button" onClick={() => setModal('raw')}>Raw Markdown</button></div><DocumentReader file={rawFile} files={files} onOpen={file => { setRawFile(file); setModal('document'); }} onMissing={path => setNotice(`Document not found: ${path}`)}/></Modal>}
   {modal === 'raw' && rawFile && <Modal title={rawFile.path} onClose={() => setModal(null)}><div className="guide"><button className="text-button" onClick={() => setModal('document')}>Read document</button><pre className="source-code"><code>{rawFile.content}</code></pre></div></Modal>}

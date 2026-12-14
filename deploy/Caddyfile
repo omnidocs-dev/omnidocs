@@ -12,10 +12,10 @@
 		path /admin /admin/*
 		not remote_ip {$OMNIDOCS_ADMIN_NETWORKS:127.0.0.1/32 ::1/128}
 	}
-	@api path /api /api/* /admin/api /admin/api/*
+	@backend path / /index.html /api /api/* /admin/api /admin/api/*
 	route {
 		respond @blockedAdmin 404
-		handle @api {
+		handle @backend {
 			reverse_proxy backend:4174
 		}
 		handle {

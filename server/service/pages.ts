@@ -1,10 +1,19 @@
+import {jiraKey,jiraSite} from '../../shared/jira.ts';
+import {assistant,published} from './knowledge-integrations.ts';
+import {snapshot,updates,acceptSteps,liveSchema} from './live-pages.ts';
+import {categories} from '../../shared/reference.ts';
+import {compileModel,type SourceFile} from '../../shared/model.ts';
+import {knowledge} from '../../shared/knowledge.ts';
+import {pageUrl,modelUrl} from '../../shared/pages.ts';
+import {collaborationSchema,watch,notify,pageMembers,clearDraft,inheritedRole,inbox} from './page-collaboration.ts';
+import {draftKey} from '../../shared/pages.ts';
 import {randomUUID} from 'node:crypto';
 import type {Request} from 'express';
 import {getSchema} from '@tiptap/core';
 import {z} from 'zod';
 import {pageExtensions} from '../../shared/page-schema.ts';
 import {canWrite,type PageItem,type PagePolicy,type PageRole} from '../../shared/pages.ts';
-import {fail,requireAccess,type User} from './security.ts';
+import {rateLimit,fail,requireAccess,type User} from './security.ts';
 import type {SQL} from './database.ts';
 
 export const pageSchema=[
@@ -13,20 +22,21 @@ export const pageSchema=[
  'CREATE TABLE IF NOT EXISTS wiki_versions (page TEXT NOT NULL REFERENCES wiki_pages(id),version INTEGER NOT NULL,content TEXT NOT NULL,title TEXT NOT NULL,author TEXT NOT NULL,created BIGINT NOT NULL,PRIMARY KEY(page,version))',
  'CREATE TABLE IF NOT EXISTS wiki_comments (id TEXT PRIMARY KEY,page TEXT NOT NULL REFERENCES wiki_pages(id),version INTEGER NOT NULL,author TEXT NOT NULL,body TEXT NOT NULL,anchor TEXT,reply TEXT,resolved INTEGER NOT NULL DEFAULT 0,created BIGINT NOT NULL)',
  'CREATE INDEX IF NOT EXISTS comments_by_page ON wiki_comments(page,created)',
+ ...collaborationSchema,...liveSchema,
 ];
 const schema=getSchema(pageExtensions());
 const uuid=z.string().uuid();
 const policySchema=z.object({inherit:z.boolean(),rules:z.array(z.object({email:z.string().trim().toLowerCase().email(),role:z.enum(['viewer','commenter','editor','none'])})).max(500)});
 const defaults:PagePolicy={inherit:true,rules:[]};
 type Context={sql:SQL;user:User|undefined;req:Request};
-type Route=(method:'get'|'post',url:string,handler:(ctx:Context)=>Promise<{body?:unknown;status?:number}>)=>void;
-type Row={id:string;parent:string|null;title:string;version:number;refs:string;policy:string;archived:number};
+type Route=(method:'get'|'post',url:string,handler:(ctx:Context)=>Promise<{body?:unknown;status?:number;afterCommit?:()=>Promise<void>}>)=>void;
+type Row={updated:number;id:string;parent:string|null;title:string;version:number;refs:string;policy:string;archived:number};
 
 async function tree({sql,user,req}:Context){
  const space=uuid.parse(req.params.id);
  const {role}=await requireAccess(sql,user,space);
  if(!user||!role||!(await sql.all("SELECT 1 FROM resources WHERE id=? AND kind='space'",[space])).length)fail(404,'Space unavailable.');
- const rows=await sql.all<Row>('SELECT id,parent,title,version,refs,policy,archived FROM wiki_pages WHERE space_id=? ORDER BY created,id',[space]);
+ const rows=await sql.all<Row>('SELECT p.id,p.parent,p.title,p.version,p.refs,p.policy,p.archived,v.created AS updated FROM wiki_pages p JOIN wiki_versions v ON p.id=v.page AND p.version=v.version WHERE p.space_id=? ORDER BY p.created,p.id',[space]);
  const children=new Map<string|null,Row[]>();
  for(const row of rows){
   if(!children.has(row.parent))children.set(row.parent,[]);
@@ -36,12 +46,11 @@ async function tree({sql,user,req}:Context){
  function visit(parent:string|null,inherited:PageRole,archived:boolean){
   for(const row of children.get(parent)??[]){
    const policy:PagePolicy=JSON.parse(row.policy);
-   const grant=policy.rules.find(item=>item.email===user!.email)?.role;
-   const effective=role==='owner'?'owner':grant??(policy.inherit?inherited:'none');
+   const effective=inheritedRole(policy,inherited,user!.email);
    const hidden=archived||!!row.archived;
    if(effective==='none'||hidden&&role!=='owner')continue;
    const {id,title,version}=row;
-   pages.set(id,{id,title,version,parent,archived:hidden,role:effective,refs:JSON.parse(row.refs),...(role==='owner'?{policy}:{})});
+   pages.set(id,{id,title,version,parent,updated:Number(row.updated),archived:hidden,role:effective,refs:JSON.parse(row.refs),...(role==='owner'?{policy}:{})});
    visit(id,effective,hidden);
   }
  }
@@ -54,7 +63,8 @@ async function tree({sql,user,req}:Context){
  return {space,user,role,pages,get};
 }
 
-function documentData(input:unknown,space:string,origin:string){
+function documentData(input:unknown,space:string,origin:string,draft=false){
+ const mentions=new Set<string>();
  const refs=new Set<string>();
  try{
   const doc=schema.nodeFromJSON(input);
@@ -69,6 +79,21 @@ function documentData(input:unknown,space:string,origin:string){
      if(!['string','number'].includes(typeof value)||!Number.isInteger(Number(value))||Number(value)<(key.endsWith('span')?1:0)||Number(value)>(key.endsWith('span')?100:10000))throw Error();
     }else if(typeof value!=='string'&&typeof value!=='boolean')throw Error();
    }
+   if(node.type.name==='reference')z.enum(categories).parse(node.attrs.category);
+   if(node.type.name==='jiraIssue'){
+    const key=z.string().regex(jiraKey).parse(node.attrs.key);
+    const site=z.string().min(1).max(512).parse(node.attrs.site);
+    if(jiraSite(site)!==site)throw Error();
+    refs.add(site+'/browse/'+key);
+   }
+   if(node.type.name==='diagram'){
+    const id=z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/).parse(node.attrs.id);
+    refs.add(modelUrl(space,'view',id));
+   }
+   if(node.type.name==='mention'){
+    mentions.add(uuid.parse(node.attrs.id));
+    z.string().min(1).max(200).parse(node.attrs.label);
+   }
    if(node.type.name==='heading'&&(!Number.isInteger(node.attrs.level)||node.attrs.level<1||node.attrs.level>6))throw Error();
    if(node.type.name==='image'&&!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(node.attrs.src))throw Error();
    for(const mark of node.marks){
@@ -81,9 +106,9 @@ function documentData(input:unknown,space:string,origin:string){
    }
   });
   const title=doc.firstChild?.textContent.trim();
-  if(doc.firstChild?.type.name!=='heading'||doc.firstChild.attrs.level!==1||!title||title.length>200)
+  if(!draft&&(doc.firstChild?.type.name!=='heading'||doc.firstChild.attrs.level!==1||!title||title.length>200))
    return null;
-  return {title,content:JSON.stringify(doc.toJSON()),refs:JSON.stringify([...refs])};
+  return {title:title??'',mentions,content:JSON.stringify(doc.toJSON()),refs:JSON.stringify([...refs])};
  }catch{fail(422,'Invalid document. Use web links and embedded PNG, JPEG, GIF or WebP images.');}
 }
 async function versionContent(sql:SQL,id:string,version:number){
@@ -92,8 +117,126 @@ async function versionContent(sql:SQL,id:string,version:number){
  return JSON.parse(row.content);
 }
 
-export function registerPages(route:Route,origin:string){
+export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space:string)=>Promise<SourceFile[]>){
  const base='/api/spaces/:id/pages',one=base+'/:page';
+ async function readDocuments(sql:SQL,pages:Map<string,PageItem>,read:(id:string,doc:ReturnType<typeof schema.nodeFromJSON>)=>void){
+  const visible=[...pages.values()].filter(p=>!p.archived);
+  for(let i=0;i<visible.length;i+=40){
+   const ids=visible.slice(i,i+40).map(p=>p.id);
+   const rows=await sql.all<{id:string;content:string}>(`SELECT p.id,v.content FROM wiki_pages p JOIN wiki_versions v ON p.id=v.page AND p.version=v.version WHERE p.id IN (${ids.map(()=>'?').join(',')})`,ids);
+   for(const row of rows){
+    const doc=schema.nodeFromJSON(JSON.parse(row.content));
+    read(row.id,doc);
+   }
+  }
+ }
+ route('get',one+'/backlinks',async ctx=>{
+  const {space,get,pages}=await tree(ctx),target=pageUrl(space,get(ctx.req.params.page).id);
+  const related=new Map([...pages].filter(([,p])=>p.refs.includes(target)));
+  const excerpts:Record<string,string>={};
+  await readDocuments(ctx.sql,related,(id,doc)=>{
+   doc.descendants((node,pos)=>{
+    if(excerpts[id])return false;
+    if(node.marks.some(mark=>mark.type.name==='link'&&mark.attrs.href===target)){
+     excerpts[id]=doc.textBetween(Math.max(0,pos-60),Math.min(doc.content.size,pos+100),' ');
+    }
+   });
+  });
+  return {body:excerpts};
+ });
+ route('get','/api/spaces/:id/library',async ctx=>{
+  const {pages}=await tree(ctx);
+  const entries:{id:string;category:string}[]=[];
+  await readDocuments(ctx.sql,pages,(id,doc)=>{
+   const tag=doc.maybeChild(1);
+   if(tag?.type.name==='reference')entries.push({id,category:tag.attrs.category});
+  });
+  return {body:entries};
+ });
+ async function search(ctx:Context,query:unknown){
+  const term=z.string().trim().min(2).max(120).parse(query).toLowerCase();
+  const {pages,space}=await tree(ctx);
+  const model=compileModel(await loadFiles(ctx.sql,space));
+  const graph=knowledge(space,model,[...pages.values()]);
+  const text=new Map<string,string>();
+  for(const e of model.entities)text.set(modelUrl(space,'entity',e.id),[e.id,e.body,...e.tags,...e.code.flatMap(c=>[c.repository,c.path,c.symbol])].join(' '));
+  for(const v of model.views)text.set(modelUrl(space,'view',v.id),v.id+' '+v.body);
+  for(const r of model.relations)text.set(modelUrl(space,'relation',r.id),[r.id,r.source,r.target].join(' '));
+  await readDocuments(ctx.sql,pages,(id,doc)=>{
+   text.set(pageUrl(space,id),doc.textBetween(0,doc.content.size,' ',node=>node.type.name==='mention'?'@'+node.attrs.label:node.attrs.category??node.attrs.key??' '));
+  });
+  const hits=[];
+  for(const item of graph.items){
+   const body=[item.detail,item.owner,item.technology,text.get(item.url)].filter(Boolean).join(' ').replace(/\s+/g,' ');
+   const at=body.toLowerCase().indexOf(term);
+   const title=item.name.toLowerCase().includes(term);
+   if(title||at>=0)hits.push({...item,detail:body.slice(Math.max(0,at-45),Math.max(0,at)+140),title});
+  }
+  return hits.sort((a,b)=>Number(b.title)-Number(a.title)).slice(0,60);
+ }
+ route('get','/api/spaces/:id/search',async ctx=>({body:await search(ctx,ctx.req.query.q)}));
+ route('get','/api/spaces/:id/assistant',async ctx=>{
+  await tree(ctx);
+  const ai=assistant();
+  return {body:ai?{host:ai.host,model:ai.model}:{}};
+ });
+ route('post','/api/spaces/:id/assistant',async ctx=>{
+  const ai=assistant();
+  if(!ai||!ctx.user)fail(404,'Assistant unavailable.');
+  const question=z.string().trim().min(2).max(800).parse(ctx.req.body.question);
+  await rateLimit(ctx.sql,'assistant:'+ctx.user.id,10,60000);
+  const sources=(await search(ctx,ctx.req.body.query)).slice(0,6);
+  if(!sources.length)fail(404,'No accessible matches.');
+  const body={answer:'',sources};
+  return {body,afterCommit:async()=>{body.answer=await ai.answer(question,sources);}};
+ });
+ route('get','/api/notifications',async ctx=>({body:await inbox(ctx.sql,ctx.user)}));
+ route('post','/api/notifications/read',async ctx=>{
+  if(!ctx.user?.verified)fail(401,'Sign in to continue.');
+  const ids=z.array(uuid).max(100).parse(ctx.req.body.ids);
+  if(ids.length)await ctx.sql.run(`UPDATE wiki_notices SET seen=1 WHERE recipient=? AND id IN (${ids.map(()=>'?').join(',')})`,[ctx.user.id,...ids]);
+  return {};
+ });
+ async function writing(ctx:Context){
+  const {get,role,user,space}=await tree(ctx);
+  const target=String(ctx.req.params.target);
+  const fresh=target.startsWith('new-');
+  const page=target==='new-root'?null:get(fresh?target.slice(4):target);
+  const effective=page?.role??role;
+  if(page?.archived||effective==='viewer'||fresh&&!canWrite(effective))fail(403,'Writing is restricted.');
+  return {space,target,page,user,base:fresh?0:page!.version,editable:canWrite(effective)};
+ }
+ const writingPath=base+'/writing/:target';
+ route('get',writingPath,async ctx=>{
+  const {space,target,page,user,editable}=await writing(ctx);
+  const [draft]=editable?await ctx.sql.all<{revision:string;base:number;content:string;updated:number}>(
+   'SELECT revision,base,content,updated FROM wiki_drafts WHERE space=? AND writer=? AND target=?',[space,user.id,target]):[];
+  const members=(await pageMembers(ctx.sql,space,page?.id??null)).filter(m=>m.id!==user.id);
+  return {body:{members,draft:draft?{...draft,content:JSON.parse(draft.content)}:null}};
+ });
+ route('post',writingPath,async ctx=>{
+  const {space,target,user,editable,base}=await writing(ctx);
+  if(!editable)fail(403,'Editing is restricted.');
+  const input=z.object({revision:uuid.nullable(),base:z.number().int().nonnegative(),content:z.unknown().optional(),discard:z.boolean().optional()}).parse(ctx.req.body);
+  if(input.discard){
+   await clearDraft(ctx.sql,space,user.id,target,input.revision);
+   return {};
+  }
+  if(base!==input.base)fail(409,'A newer page was published. Save your changes separately before reloading.');
+  const doc=documentData(input.content,space,origin,true)!;
+  const revision=randomUUID(),updated=Date.now();
+  const result=input.revision
+   ?await ctx.sql.all('UPDATE wiki_drafts SET content=?,revision=?,updated=?,base=? WHERE space=? AND writer=? AND target=? AND revision=? RETURNING target',[doc.content,revision,updated,base,space,user.id,target,input.revision])
+   :await ctx.sql.all('INSERT INTO wiki_drafts(space,writer,target,base,content,revision,updated) VALUES(?,?,?,?,?,?,?) ON CONFLICT(space,writer,target) DO NOTHING RETURNING target',[space,user.id,target,base,doc.content,revision,updated]);
+  if(!result.length)fail(409,'Draft changed in another tab. Copy your edits before reloading.');
+  return {body:{revision,updated}};
+ });
+ route('post',one+'/watch',async ctx=>{
+  const {user,get}=await tree(ctx),page=get(ctx.req.params.page);
+  if(page.archived)fail(403,'Restore this page first.');
+  await watch(ctx.sql,page.id,user.id,z.boolean().parse(ctx.req.body.enabled));
+  return {};
+ });
  route('get',base,async ctx=>{
   const {pages,role}=await tree(ctx);
   return {body:{rootRole:role,pages:[...pages.values()]}};
@@ -102,7 +245,8 @@ export function registerPages(route:Route,origin:string){
   const page=(await tree(ctx)).get(ctx.req.params.page);
   const versions=await ctx.sql.all('SELECT version,title,author,created FROM wiki_versions WHERE page=? ORDER BY version DESC',[page.id]);
   const comments=await ctx.sql.all<{anchor:string|null}>('SELECT id,version,author,created,body,anchor,reply,resolved FROM wiki_comments WHERE page=? ORDER BY created,id',[page.id]);
-  return {body:{content:await versionContent(ctx.sql,page.id,page.version),versions,comments:comments.map(c=>({...c,anchor:c.anchor?JSON.parse(c.anchor):null}))}};
+  const watching=!!(await ctx.sql.all('SELECT 1 FROM wiki_watch WHERE page=? AND member=?',[page.id,ctx.user!.id])).length;
+  return {body:{watching,content:await versionContent(ctx.sql,page.id,page.version),versions,comments:comments.map(c=>({...c,anchor:c.anchor?JSON.parse(c.anchor):null}))}};
  });
  route('get',one+'/versions/:version',async ctx=>{
   const page=(await tree(ctx)).get(ctx.req.params.page);
@@ -118,18 +262,50 @@ export function registerPages(route:Route,origin:string){
   const id=randomUUID(),now=Date.now();
   await ctx.sql.run('INSERT INTO wiki_pages(id,space_id,parent,title,version,policy,refs,created) VALUES(?,?,?,?,1,?,?,?)',[id,space,parent,data.title,JSON.stringify(defaults),data.refs,now]);
   await ctx.sql.run('INSERT INTO wiki_versions(page,version,content,title,author,created) VALUES(?,1,?,?,?,?)',[id,data.content,data.title,user.name,now]);
-  return {status:201,body:{id,version:1}};
+  await clearDraft(ctx.sql,space,user.id,draftKey(undefined,parent),ctx.req.body.draftRevision);
+  await watch(ctx.sql,id,user.id,true);
+  await notify(ctx.sql,space,id,user,'update',data.mentions);
+  return {status:201,body:{id,version:1},afterCommit:published(space,id,1)};
+ });
+ async function sharedPage(ctx:Context){
+  const {space,get}=await tree(ctx),page=get(ctx.req.params.page);
+  if(page.archived||!canWrite(page.role))fail(403,'Editing is restricted.');
+  if(Number(ctx.req.query.base)!==page.version)fail(409,'A new version was published. Copy any unsynced text before reloading.');
+  return {space,page};
+ }
+ route('get',one+'/live',async ctx=>{
+  const {page}=await sharedPage(ctx);
+  if(ctx.req.query.from!==undefined)return {body:await updates(ctx.sql,page.id,z.coerce.number().int().nonnegative().parse(ctx.req.query.from))};
+  const row=await snapshot(ctx.sql,page.id);
+  return {body:{seq:row?.seq??0,content:row?JSON.parse(row.content):await versionContent(ctx.sql,page.id,page.version)}};
+ });
+ route('post',one+'/live',async ctx=>{
+  const {space,page}=await sharedPage(ctx);
+  return {body:await acceptSteps(ctx.sql,page.id,ctx.req.body,schema,()=>versionContent(ctx.sql,page.id,page.version),doc=>documentData(doc,space,origin,true)!.content)};
  });
  route('post',one+'/save',async ctx=>{
   const {user,space,get}=await tree(ctx),page=get(ctx.req.params.page);
   if(page.archived||!canWrite(page.role))fail(403,'Editing is restricted.');
   if(ctx.req.body?.version!==page.version)fail(409,'This page changed. Copy your edits before reloading the latest version.');
-  const data=documentData(ctx.req.body.content,space,origin);
+  const live=await snapshot(ctx.sql,page.id);
+  const together=ctx.req.body.liveSeq!==undefined;
+  if(live&&!together)fail(409,'A shared draft exists. Close your private draft and use Edit together to review it.');
+  if(together&&(!live||live.seq!==ctx.req.body.liveSeq))fail(409,'Shared draft changed. Wait for synchronization before publishing.');
+  const data=documentData(live?JSON.parse(live.content):ctx.req.body.content,space,origin);
   if(!data)fail(422,'Start the page with a level 1 heading of 1–200 characters.');
   const version=page.version+1;
   await ctx.sql.run('INSERT INTO wiki_versions(page,version,content,title,author,created) VALUES(?,?,?,?,?,?)',[page.id,version,data.content,data.title,user.name,Date.now()]);
   await ctx.sql.run('UPDATE wiki_pages SET title=?,refs=?,version=? WHERE id=?',[data.title,data.refs,version,page.id]);
-  return {body:{id:page.id,version}};
+  if(live){
+   await ctx.sql.run('DELETE FROM wiki_steps WHERE page=?',[page.id]);
+   await ctx.sql.run('DELETE FROM wiki_live WHERE page=?',[page.id]);
+  }else await clearDraft(ctx.sql,space,user.id,page.id,ctx.req.body.draftRevision);
+  if(data.mentions.size){
+   const old=schema.nodeFromJSON(await versionContent(ctx.sql,page.id,page.version));
+   old.descendants(node=>{if(node.type.name==='mention')data.mentions.delete(node.attrs.id);});
+  }
+  await notify(ctx.sql,space,page.id,user,'update',data.mentions);
+  return {body:{id:page.id,version},afterCommit:published(space,page.id,version)};
  });
  route('post',one+'/manage',async ctx=>{
   const {role,get}=await tree(ctx),page=get(ctx.req.params.page);
@@ -157,7 +333,7 @@ export function registerPages(route:Route,origin:string){
  route('post',one+'/comments',async ctx=>{
   const {user,get}=await tree(ctx),page=get(ctx.req.params.page);
   if(page.archived||page.role==='viewer')fail(403,'Commenting is restricted.');
-  const input=z.object({version:z.number().int(),body:z.string().trim().min(1).max(5000),reply:uuid.nullish(),anchor:z.object({from:z.number().int().nonnegative(),to:z.number().int().positive(),quote:z.string().min(1).max(2000)}).nullish()}).parse(ctx.req.body);
+  const input=z.object({mentions:z.array(uuid).max(30).default([]),version:z.number().int(),body:z.string().trim().min(1).max(5000),reply:uuid.nullish(),anchor:z.object({from:z.number().int().nonnegative(),to:z.number().int().positive(),quote:z.string().min(1).max(2000)}).nullish()}).parse(ctx.req.body);
   if(input.version!==page.version)fail(409,'Reload the latest version before commenting.');
   const {anchor,reply}=input;
   if(reply&&(anchor||!(await ctx.sql.all('SELECT 1 FROM wiki_comments WHERE id=? AND page=? AND reply IS NULL',[reply,page.id])).length))fail(422,'Invalid thread.');
@@ -167,6 +343,7 @@ export function registerPages(route:Route,origin:string){
   }
   const id=randomUUID();
   await ctx.sql.run('INSERT INTO wiki_comments(id,page,version,author,body,anchor,reply,created) VALUES(?,?,?,?,?,?,?,?)',[id,page.id,page.version,user.name,input.body,anchor?JSON.stringify(anchor):null,reply??null,Date.now()]);
+  await notify(ctx.sql,String(ctx.req.params.id),page.id,user,reply?'reply':'comment',new Set(input.mentions),reply??id);
   return {body:{id}};
  });
  route('post',one+'/resolve',async ctx=>{

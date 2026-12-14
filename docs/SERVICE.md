@@ -263,3 +263,19 @@ Tests exercise the real Express routes over in-memory HTTP transport and a real 
 ## Startup diagnosis
 
 The server reports successful startup only after its HTTP socket is listening. Port conflicts and permission errors exit nonzero. `service:local` avoids an occupied port and only opens the browser after `/api/mode` returns JSON with `mode: service`. An older local server or a static frontend cannot satisfy this check. The frontend reports the failing API URL/status instead of only showing a generic connection error. `EPERM` when opening a socket is an execution-environment restriction; the launcher must then be run in a terminal allowed to open local ports.
+
+## Landing page analytics
+
+Open **Admin → Analytics**, enable any combination of providers, then choose **Save analytics settings**. Settings are stored in the service database. They take effect on the next landing page load. Each switch can be turned off without clearing its IDs.
+
+| Provider | Required settings | What runs on the public landing page |
+| --- | --- | --- |
+| Microsoft Clarity | Project ID | Clarity recording and heatmap script |
+| Google Analytics 4 | Measurement ID beginning with `G-` | Google tag for page views |
+| Matomo | HTTPS installation URL and numeric Site ID | A page view sent to `matomo.php` through the [Tracking HTTP API](https://developer.matomo.org/api-reference/tracking-api) |
+
+Use only public identifiers. A Matomo installation under a subdirectory can use an address such as `https://stats.example.com/matomo/`. The integration does not need API tokens or pasted scripts.
+
+All providers are off by default. Visitors can allow or decline analytics and reopen **Analytics preferences** in the footer. The browser remembers the choice for that provider configuration. Changing an active destination asks visitors again. Leaving a tracked landing page reloads the document to keep recording scripts out of login, admin, shared links and workspace views.
+
+For verification, open the public home page in a new private window, allow analytics and inspect the network requests and the provider dashboard. An external proxy must preserve the application's Content Security Policy on the home page. Browser tracking protection may block requests.

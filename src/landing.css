@@ -192,3 +192,11 @@
  .od-fields li {font-size:12px;padding:6px 4px;overflow-wrap:anywhere}
  .od-fields p {font-size:16px}
 }
+
+.od-home footer {flex-wrap:wrap;gap:14px}
+.od-consent {position:fixed;bottom:18px;left:4%;z-index:6;width:min(420px,92vw);padding:20px;background:var(--paper);border:var(--edge);border-radius:14px 18px 12px 15px;box-shadow:4px 5px var(--ink);font-size:15px;max-height:85dvh;overflow:auto}
+.od-consent strong {font-size:19px}
+.od-consent p {margin:8px 0 16px}
+.od-consent div {display:flex;flex-wrap:wrap;gap:10px}
+.od-home .od-consent button {padding:8px 14px;border:var(--edge);border-radius:9px}
+.od-consent button:last-child {background:var(--accent)}

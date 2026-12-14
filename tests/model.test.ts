@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
-import { compileModel, childView, relationsForView, type SourceFile } from '../shared/model.ts';
+import { readWorkspace } from '../server/workspace-store.ts';
+import { compileModel, childView, relationsForView } from '../shared/model.ts';
 const source = (path: string, metadata: string, body = '# Documentation') => ({ path, content: `---\n${metadata}\n---\n${body}` });
 const project = source('workspace.md', 'id: demo\nkind: project\nname: Demo\ndescription: A test workspace\nhome: context');
 const system = source('system.md', 'id: app\nkind: system\nname: App\ndescription: Runs the application');
@@ -32,11 +32,8 @@ test('does not silently accept malformed Markdown or YAML', () => {
  assert.equal(model.errors.length, 2); assert(model.errors.some(e => e.startsWith('plain.md:'))); assert(model.errors.some(e => e.startsWith('broken.md:')));
 });
 test('loads the real demo and follows C4 and flow references', async () => {
- async function collect(directory: string): Promise<SourceFile[]> {
-  const results = await Promise.all((await readdir(directory,{withFileTypes:true})).map(async e => e.isDirectory() ? collect(`${directory}/${e.name}`) : [{path:`${directory}/${e.name}`,content:await readFile(`${directory}/${e.name}`,'utf8')}])); return results.flat();
- }
- const model = compileModel(await collect('docs/demo'));
- assert.deepEqual(model.errors, []); assert.equal(model.views.length, 12);
+ const model = compileModel(await readWorkspace('docs/demo'));
+ assert.deepEqual(model.errors, []); assert.equal(model.views.length, 13);
  assert.equal(childView(model,'commerce')?.id,'containers'); assert.equal(childView(model,'api')?.id,'api-components');
  assert.equal(childView(model,'runtime')?.id,'production-cluster');
  assert.equal(childView(model,'prod-app')?.id,'production-app');

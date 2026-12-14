@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp,mkdir,writeFile,readFile,rm,symlink } from 'node:fs/promises';
+import { mkdtemp,mkdir,writeFile,readFile,rm,rename,symlink } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { compileModel } from '../shared/model.ts';
@@ -43,6 +43,8 @@ test('server saves real Markdown with recoverable backups and rejects a stale co
 test('server rejects symlink destinations and rolls back an earlier file if a later write fails', async t => {
  const root = await temporaryWorkspace(t), outside = await mkdtemp(path.join(tmpdir(), 'omnidocs-outside-'));
  t.after(() => rm(outside, { recursive: true, force: true }));
+ // Preserve the demo entities while freeing the destination for the symlink fixture.
+ await rename(path.join(root,'studio'),path.join(root,'demo-studio'));
  await symlink(outside, path.join(root, 'studio'));
  const store = new WorkspaceStore(root), revision = workspaceRevision(await store.read());
  await assert.rejects(store.save(revision, [addPerson]), /Symbolic links/);

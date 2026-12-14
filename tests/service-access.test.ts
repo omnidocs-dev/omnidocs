@@ -1117,6 +1117,8 @@ test('nested pages enforce inherited policies, version conflicts, scoped links a
  const update={version:1,content:doc('Release','#/space/'+space+'/pages'+root)};
  assert.equal((await post(leaf+'/save',update)).status,200);
  assert.equal((await post(leaf+'/save',update)).status,409);
+ assert.match((await get(root+'/backlinks')).data[leaf.slice(1)],/Related/);
+ assert.equal((await get(leaf+'/live?base=2')).status,403);
  const page=(await get(leaf)).data;
  assert.equal(page.versions.length,2);assert.equal(page.comments.length,2);
  assert.equal(page.comments[0].resolved,1);assert.equal(page.versions[0].title,'Release');
@@ -1144,4 +1146,191 @@ test('nested pages enforce inherited policies, version conflicts, scoped links a
  assert.equal((await get(leaf)).status,404,'a child override cannot bypass a hidden parent');
  assert.equal((await post(leaf+'/comments',{version:3,body:'Hidden'},member)).status,404);
  assert.equal((await get(leaf,owner)).status,200);
+});
+
+test('analytics settings are admin-only and only enabled public identifiers are published',async t=>{
+ const credentials={username:'metrics-admin',password:'Separate-Admin-Password-123'};
+ const f=await fixture(t,credentials);
+ const path='/admin/api/analytics',read=()=>f.call('GET','/api/analytics');
+ assert.deepEqual((await read()).data,{});
+ assert.equal((await f.call('GET',path)).status,401);
+ const login=await f.call('POST','/admin/api/login',credentials);
+ const admin={cookie:login.cookie,csrf:login.data.csrf};
+ const config={clarity:{enabled:true,projectId:'abc123xyz4'},google:{enabled:true,measurementId:'g-1234567890'},
+  matomo:{enabled:true,url:'https://stats.example.com/analytics',siteId:'23'}};
+ const save=(value:unknown)=>f.call('POST',path,value,admin);
+ assert.equal((await f.call('POST',path,config,{...admin,csrf:'invalid'})).status,403);
+ assert.equal((await save({...config,clarity:{enabled:true,projectId:'<script>'}})).status,422);
+ assert.equal((await save({...config,google:{enabled:true,measurementId:''}})).status,422);
+ for(const url of ['http://example.com','https://user:pass@example.com/','https://example.com/?token=a','javascript:alert(0)']){
+  assert.equal((await save({...config,matomo:{...config.matomo,url}})).status,422);
+ }
+ assert.equal((await save(config)).status,200);
+ const result=await read();
+ assert.equal(result.headers['cache-control'],'no-store');
+ assert.deepEqual(result.data,{clarity:'abc123xyz4',google:'G-1234567890',matomo:{url:'https://stats.example.com/analytics/',siteId:'23'}});
+ assert.doesNotMatch(String(result.headers['content-security-policy']),/googletagmanager|clarity\.ms/);
+ assert.equal((await save({...config,google:{...config.google,enabled:false}})).status,200);
+ assert.equal((await read()).data.google,undefined);
+ assert.equal((await f.call('GET',path,undefined,admin)).data.google.measurementId,'G-1234567890');
+});
+
+test('private autosaves, publishing, mentions and notification access follow page permissions',async t=>{
+ const f=await fixture(t),owner=await f.user('writer@example.com'),member=await f.user('collaborator@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const invitation=await f.call('POST',`/api/resources/${project}/invitations`,{email:'collaborator@example.com',role:'editor'},owner);
+ await f.call('POST',`/api/invitations/${invitation.data.id}/accept`,{},member);
+ const base=`/api/spaces/${space}/pages`;
+ const get=async(path:string,session=owner)=>(await f.call('GET',base+path,undefined,session)).data;
+ const post=(path:string,body:unknown,session=owner)=>f.call('POST',base+path,body,session);
+ const inbox=async(session=member)=>(await f.call('GET','/api/notifications',undefined,session)).data;
+ const root='/writing/new-root';
+ const [person]=(await get(root)).members;
+ const search=async(query:string,session=member)=>(await f.call('GET','/api/spaces/'+space+'/search?q='+encodeURIComponent(query),undefined,session)).data;
+ const content={type:'doc',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:'Rollout'}]},
+  {type:'paragraph',content:[{type:'text',text:'Rollforward procedure '},{type:'mention',attrs:{id:person.id,label:person.name}}]},
+  {type:'diagram',attrs:{id:'SystemContext'}}]};
+ const payload={content,base:0,revision:null};
+ const saved=await post(root,payload);
+ assert.equal(saved.status,200,JSON.stringify(saved.data));
+ assert.equal((await get(root,member)).draft,null);
+ assert.equal((await get(root)).draft.revision,saved.data.revision);
+ assert.equal((await post(root,payload)).status,409);
+ assert.deepEqual(await inbox(),[]);
+ assert.equal((await get('')).pages.length,0);
+ assert.deepEqual(await search('Rollforward'),[]);
+ const published=await post('',{parent:null,content,draftRevision:saved.data.revision});
+ assert.equal(published.status,201);
+ const id=published.data.id,path='/'+id;
+ assert.equal((await search('rollforward'))[0].name,'Rollout');
+ assert.deepEqual((await get('')).pages[0].refs,['#/space/'+space+'/view/SystemContext']);
+ assert((await search('System context')).some((item:{kind:string})=>item.kind==='view'));
+ assert.equal((await get(root)).draft,null);
+ assert.equal((await post(root,{...payload,revision:saved.data.revision})).status,409);
+ const [notice]=await inbox();
+ assert.equal(notice.kind,'mention');assert.equal(notice.title,'Rollout');
+ await f.call('POST','/api/notifications/read',{ids:[notice.id]},owner);
+ assert.equal((await inbox())[0].seen,0);
+ await f.call('POST','/api/notifications/read',{ids:[notice.id]},member);
+ assert.equal((await inbox())[0].seen,1);
+ assert.equal((await post(path+'/watch',{enabled:true},member)).status,200);
+ const draft=await post('/writing'+path,{...payload,base:1},member);
+ assert.equal((await get(path)).versions.length,1);
+ assert.equal((await post(path+'/save',{version:1,content})).status,200);
+ assert.equal((await inbox())[0].kind,'update');
+ assert.equal((await post(path+'/save',{version:1,content,draftRevision:draft.data.revision},member)).status,409);
+ assert.equal((await get('/writing'+path,member)).draft.base,1);
+ await post(path+'/comments',{version:2,body:'Ready'},member);
+ assert.equal((await inbox(owner))[0].kind,'comment');
+ await post(path+'/manage',{action:'policy',policy:{inherit:false,rules:[]}});
+ assert.deepEqual(await inbox(),[]);
+ assert.deepEqual(await search('Rollforward'),[]);
+ assert.equal((await get('/writing'+path,member)).draft,undefined);
+ assert.equal((await post('/writing'+path,{...payload,base:2},member)).status,404);
+});
+
+test('shared editing, decision register, scoped assistant and publication webhook isolate drafts',async t=>{
+ const f=await fixture(t),owner=await f.user('author@example.com'),member=await f.user('other@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const invitation=await f.call('POST',`/api/resources/${project}/invitations`,{email:'other@example.com',role:'editor'},owner);
+ await f.call('POST',`/api/invitations/${invitation.data.id}/accept`,{},member);
+ const base='/api/spaces/'+space;
+ const get=async(path:string,session=owner)=>f.call('GET',base+path,undefined,session);
+ const post=(path:string,body:unknown,session=owner)=>f.call('POST',base+path,body,session);
+ const env={OMNIDOCS_AI_URL:'https://mock.invalid/chat',OMNIDOCS_AI_MODEL:'local',OMNIDOCS_PAGE_WEBHOOK:'https://mock.invalid/webhook'};
+ for(const [key,value] of Object.entries(env)){
+  const old=process.env[key];process.env[key]=value;
+  t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old;});
+ }
+ const calls:{url:string;body:string}[]=[];
+ t.mock.method(globalThis,'fetch',async(url:URL,options:RequestInit)=>{
+  calls.push({url:url.href,body:String(options.body)});
+  return Response.json({choices:[{message:{content:'Evidence [1]'}}]});
+ });
+ const content={type:'doc',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:'Rollout'}]},
+  {type:'reference',attrs:{category:'Accepted'}},{type:'paragraph'}]};
+ const published=await post('/pages',{parent:null,content});
+ assert.equal(published.status,201);
+ const id=published.data.id,path='/pages/'+id;
+ assert.deepEqual(JSON.parse(calls[0].body),{event:'page.published',page:id,space,version:1});
+ assert.deepEqual((await get('/library',member)).data,[{id,category:'Accepted'}]);
+ const url=path+'/live?base=1';
+ const batch={client:crypto.randomUUID(),from:0,steps:[{stepType:'replace',from:1,to:1,slice:{content:[{type:'text',text:'Secret '}]}}]};
+ const accepted=await post(url,batch);
+ assert.equal(accepted.status,200,JSON.stringify(accepted.data));
+ assert.deepEqual((await post(url,{...batch,client:crypto.randomUUID()},member)).data,accepted.data);
+ assert.equal((await get(url,member)).data.seq,1);
+ assert.equal((await post(path+'/save',{version:1,content})).status,409);
+ assert.equal((await post(path+'/save',{version:1,liveSeq:0})).status,409);
+ assert.equal(calls.length,1);
+ const prompt={query:'Rollout',question:'What is planned?'};
+ const answer=await post('/assistant',prompt,member);
+ assert.equal(answer.data.answer,'Evidence [1]');
+ assert.equal(calls[1].url,env.OMNIDOCS_AI_URL);
+ assert(!calls[1].body.includes('Secret'));
+ assert.equal((await post(path+'/save',{version:1,liveSeq:1})).status,200);
+ assert.equal((await get(path)).data.versions[0].title,'Secret Rollout');
+ assert.equal((await get(url,member)).status,409);
+ await post(path+'/manage',{action:'policy',policy:{inherit:false,rules:[]}});
+ assert.equal((await get(path+'/live?base=2',member)).status,404);
+ assert.deepEqual((await get('/library',member)).data,[]);
+ assert.equal((await post('/assistant',prompt,member)).status,404);
+ assert.equal(calls.length,3);
+});
+
+test('self-hosted Jira checks personal tokens, preserves context paths and isolates issue metadata',async t=>{
+ const credentials={username:'jira-admin',password:'Separate-Admin-Password-123'};
+ const f=await fixture(t,credentials);
+ const alice=await f.user('jira-writer@example.com'),bob=await f.user('jira-reader@example.com');
+ const login=await f.call('POST','/admin/api/login',credentials);
+ const admin={cookie:login.cookie,csrf:login.data.csrf};
+ const site='https://tracker.internal:8443/tools/jira',token='TEST-JIRA-TOKEN',path='/admin/api/jira';
+ const save=(url:string,enabled=true)=>f.call('POST',path,{enabled,site:url},admin);
+ assert.equal((await f.call('GET',path,undefined,alice)).status,401);
+ assert.equal((await f.call('GET','/api/jira',undefined,alice)).data.enabled,false);
+ for(const invalid of ['http://jira.example.org','https://user:pass@jira.example.org','https://jira.example.org/?a=b','file:///jira']){
+  assert.equal((await save(invalid)).status,422);
+ }
+ assert.equal((await save(site+'/')).status,200);
+ assert.deepEqual((await f.call('GET',path,undefined,admin)).data,{enabled:true,site});
+ const requests:string[]=[];
+ t.mock.method(globalThis,'fetch',async(url:string,options:RequestInit)=>{
+  requests.push(url);
+  assert.equal(options.redirect,'error');
+  if(new Headers(options.headers).get('authorization')!=='Bearer '+token)return new Response('',{status:401});
+  if(url.endsWith('/myself'))return Response.json({displayName:'Test user'});
+  if(url.includes('OPS-404'))return new Response('private response',{status:403});
+  return Response.json({key:'OPS-42',fields:{summary:'Restricted details',issuetype:{name:'Task'},status:{name:'In progress'},assignee:null,description:'Other details'}});
+ });
+ const connect=(value:string)=>f.call('POST','/api/jira/connect',{site,token:value},alice);
+ assert.equal((await connect('invalid')).status,401);
+ assert.deepEqual((await connect(token)).data,{name:'Test user'});
+ assert.deepEqual((await f.call('GET','/api/jira',undefined,alice)).data,{enabled:true,site,name:'Test user'});
+ const [stored]=await f.db.transaction(sql=>sql.all<{secret:string}>('SELECT secret FROM jira_accounts'));
+ assert(!stored.secret.includes(token));
+ const issue=(session:Login,key='OPS-42',host=site)=>f.call('GET','/api/jira/issues/'+key+'?site='+encodeURIComponent(host),undefined,session);
+ assert.equal((await issue(bob)).status,403);
+ assert.equal((await issue(alice,'OPS-42','https://other.invalid')).status,409);
+ assert.equal((await issue(alice,'BAD')).status,422);
+ assert.equal(requests.length,2);
+ assert.deepEqual((await issue(alice)).data,{key:'OPS-42',summary:'Restricted details',status:'In progress',type:'Task',assignee:null});
+ assert.equal(requests[0],site+'/rest/api/2/myself');
+ assert.equal(requests[2],site+'/rest/api/2/issue/OPS-42?fields=summary,status,assignee,issuetype');
+ assert.equal((await issue(alice,'OPS-404')).status,404);
+ const org=await f.create(alice,'organization'),project=await f.create(alice,'project',org),space=await f.create(alice,'space',project);
+ const content={type:'doc',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:'Rollout'}]},
+  {type:'jiraIssue',attrs:{site,key:'OPS-42',summary:'Restricted details'}}]};
+ const base='/api/spaces/'+space;
+ const created=await f.call('POST',base+'/pages',{parent:null,content},alice);
+ assert.equal(created.status,201);
+ const doc=(await f.call('GET',base+'/pages/'+created.data.id,undefined,alice)).data;
+ assert.deepEqual(doc.content.content[1].attrs,{site,key:'OPS-42'});
+ assert.equal((await f.call('GET',base+'/search?q=OPS-42',undefined,alice)).data[0].name,'Rollout');
+ assert.equal((await f.call('POST','/api/jira/disconnect',{},alice)).status,200);
+ assert.equal((await issue(alice)).status,403);
+ await connect(token);
+ await save('https://new.internal/jira');
+ assert.equal((await f.call('GET','/api/jira',undefined,alice)).data.name,undefined);
+ assert.equal((await connect(token)).status,409);
+ assert.equal((await f.db.transaction(sql=>sql.all('SELECT * FROM jira_accounts'))).length,0);
 });

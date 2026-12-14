@@ -1,3 +1,5 @@
+import {jiraSchema,jiraSettings,saveJira} from './jira.ts';
+import {analyticsInput,readAnalytics} from './analytics.ts';
 import {deliveryHistory,recordDelivery,trackMail} from './mail-delivery.ts';
 import {queueInvitation,queueMail,readSmtp,templates,type MailService} from './mail.ts';
 import {randomUUID} from 'node:crypto';
@@ -19,6 +21,7 @@ const planInput=z.object({
 }).strict();
 
 export const managementSchema=[
+ jiraSchema,
  'CREATE TABLE IF NOT EXISTS suspended_users (user_id TEXT PRIMARY KEY REFERENCES users(id))',
  'CREATE TABLE IF NOT EXISTS archived_resources (resource_id TEXT PRIMARY KEY REFERENCES resources(id))',
  'CREATE TABLE IF NOT EXISTS admin_events (id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, user_id TEXT REFERENCES users(id), resource_id TEXT REFERENCES resources(id), created_at BIGINT NOT NULL)',
@@ -114,6 +117,27 @@ export function registerManagementRoutes(route:ManagementRoute,origin:string,loc
   await sql.run('INSERT INTO admin_events(id,actor,action,user_id,resource_id,created_at) VALUES(?,?,?,?,?,?)',
    [randomUUID(),actor,action,userId,resourceId,Date.now()]);
  }
+ route('get',`${prefix}/jira`,async ctx=>{
+  await authorize(ctx);
+  return {body:await jiraSettings(ctx.sql)};
+ },false);
+ route('post',`${prefix}/jira`,async ctx=>{
+  const actor=await authorize(ctx,true);
+  await saveJira(ctx.sql,ctx.req.body);
+  await log(ctx.sql,actor,'admin.jira.save',null,null);
+  return {};
+ },false);
+ route('get',`${prefix}/analytics`,async ctx=>{
+  await authorize(ctx);
+  return {body:await readAnalytics(ctx.sql)};
+ },false);
+ route('post',`${prefix}/analytics`,async ctx=>{
+  const actor=await authorize(ctx,true);
+  const settings=analyticsInput.parse(ctx.req.body);
+  await ctx.sql.run("INSERT INTO service_settings(key,value) VALUES('analytics',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[JSON.stringify(settings)]);
+  await log(ctx.sql,actor,'admin.analytics.save',null,null);
+  return {};
+ },false);
  route('get',`${prefix}/plans`,async ctx=>{
   await authorize(ctx);
   return {body:await listPlans(ctx.sql)};

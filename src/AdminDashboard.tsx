@@ -1,14 +1,16 @@
+import type {JiraSettings} from '../shared/jira';
+import type {AnalyticsSettings} from '../shared/analytics';
 import {LinkReceipt,MailHistory,type MailReceipt} from './MailHistory';
 import type {MailSetup} from '../shared/mail';
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {kinds,initialPlans,quota,type Plan} from "../shared/plans";
-import {Envelope, Cards,ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
+import {ChartLine,Envelope, Cards,ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
 import {AdminRequestError,adminRequest} from './admin-client';
 import type {AdminActivity,AdminOverview,AdminPage,AdminResource,AdminUser,AdminUserDetails,ResourceCounts} from '../shared/admin-directory';
 import {registrationModes,type RegistrationMode,type RegistrationSettings} from '../shared/registration';
 import {AuthenticatorSettings,type AuthenticatorSession} from './AuthenticatorSettings';
 
-const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},plans:{label:'Plans',Icon:Cards},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},mail:{label:'Mail',Icon:Envelope},settings:{label:'Settings',Icon:GearSix}};
+const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},plans:{label:'Plans',Icon:Cards},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},mail:{label:'Mail',Icon:Envelope},jira:{label:'Jira',Icon:Stack},analytics:{label:'Analytics',Icon:ChartLine},settings:{label:'Settings',Icon:GearSix}};
 type Tab=keyof typeof tabs;
 type Mutation=(endpoint:string,body:unknown)=>Promise<void>;
 const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'});
@@ -16,6 +18,8 @@ const timeFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle
 const kindLabels={organization:'Organization',project:'Project',space:'Workspace'};
 const resourceIcons={organization:Buildings,project:FolderSimple,space:Stack};
 const actions:Record<string,string>={
+ 'admin.jira.save':'Updated Jira settings',
+ 'admin.analytics.save':'Updated analytics settings',
  'admin.mail.save':'Saved SMTP settings','admin.mail.test':'Requested SMTP test',
  'admin.plan.create':'Created plan','admin.plan.edit':'Edited plan','admin.user.assign_plan':'Assigned plan',
  'account.sign_in':'Signed in','resource.create':'Created resource','workspace.import':'Imported workspace','workspace.save':'Saved workspace',
@@ -91,6 +95,8 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
    {tab==='resources'&&<ResourceDirectory {...loadProps} busy={busy} mutate={mutate} onOwner={id=>navigate('users',id)}/>}
    {tab==='activity'&&<ActivityDirectory {...loadProps}/>}
    {tab==='mail'&&<MailPanel {...loadProps} busy={busy} mutate={mutate}/>}
+   {tab==='jira'&&<JiraPanel {...loadProps} busy={busy} mutate={mutate}/>}
+   {tab==='analytics'&&<AnalyticsPanel {...loadProps} busy={busy} mutate={mutate}/>}
    {tab==='settings'&&<>
     <RegistrationPanel {...loadProps} busy={busy} mutate={mutate}/>
     <section className="admin-list admin-management-card">
@@ -544,5 +550,67 @@ function MailPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;muta
     </section>
    </div>
   </>}
+ </>;
+}
+
+function AnalyticsPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;mutate:Mutation}){
+ const state=useAdminData<AnalyticsSettings>('analytics',revision,onExpired);
+ return <>
+  <DashboardTitle title="Analytics" description="Measure visits to the public landing page. Sign-in, admin, shared links and private workspaces are excluded."/>
+  <DataFeedback state={state}/>
+  {state.data&&<AnalyticsForm settings={state.data} busy={busy} mutate={mutate}/>}
+ </>;
+}
+
+function AnalyticsForm({settings,busy,mutate}:{settings:AnalyticsSettings;busy:boolean;mutate:Mutation}){
+ const [value,setValue]=useState(settings);
+ const {clarity,google,matomo}=value;
+ const providers=[
+  {key:'clarity',title:'Microsoft Clarity',description:'Session recordings and heatmaps',fields:<label>Project ID
+   <input required={clarity.enabled} placeholder="abc123xyz4" value={clarity.projectId} onChange={e=>setValue({...value,clarity:{...clarity,projectId:e.target.value}})}/>
+  </label>},
+  {key:'google',title:'Google Analytics 4',description:'Page views and visitor statistics',fields:<label>Measurement ID
+   <input required={google.enabled} placeholder="G-XXXXXXXXXX" value={google.measurementId} onChange={e=>setValue({...value,google:{...google,measurementId:e.target.value}})}/>
+  </label>},
+  {key:'matomo',title:'Matomo',description:'Page views via the tracking API',fields:<>
+   <label>Matomo URL<input type="url" required={matomo.enabled} placeholder="https://stats.example.com/" value={matomo.url} onChange={e=>setValue({...value,matomo:{...matomo,url:e.target.value}})}/></label>
+   <label>Site ID<input inputMode="numeric" required={matomo.enabled} placeholder="1" value={matomo.siteId} onChange={e=>setValue({...value,matomo:{...matomo,siteId:e.target.value}})}/></label>
+  </>},
+ ] as const;
+ return <form className="admin-analytics" onSubmit={e=>{e.preventDefault();void mutate('analytics',value).catch(()=>{});}}>
+  {providers.map(({key,title,description,fields})=><section className="admin-list admin-management-card" key={key}>
+   <div><h2>{title}</h2><p>{description}</p>
+    <label><input type="checkbox" checked={value[key].enabled} aria-label={'Enable '+title} onChange={e=>setValue({...value,[key]:{...value[key],enabled:e.target.checked}})}/> {value[key].enabled?'Enabled':'Disabled'}</label>
+   </div>
+   <div className="editor-form">{fields}</div>
+  </section>)}
+  <p>Tracking starts after visitor consent. Enter public IDs only. Changes apply on the next page load.</p>
+  <button className="button primary" disabled={busy}>{busy?'Saving…':'Save analytics settings'}</button>
+ </form>;
+}
+
+function JiraPanel({revision,onExpired,busy,mutate}:LoadProps&{busy:boolean;mutate:Mutation}){
+ const state=useAdminData<JiraSettings>('jira',revision,onExpired);
+ const settings=state.data;
+ return <>
+  <DashboardTitle title="Self-hosted Jira" description="Connect Jira Server or Data Center. Readers use their own Jira permissions."/>
+  <DataFeedback state={state}/>
+  {settings&&<form key={revision} className="admin-analytics" onSubmit={e=>{
+   e.preventDefault();
+   const form=new FormData(e.currentTarget);
+   const enabled=form.has('enabled'),site=String(form.get('site')).trim();
+   if(settings.enabled&&(!enabled||site.replace(/\/+$/,'')!==settings.site)&&!confirm('This will disconnect all linked Jira accounts. Continue?'))return;
+   void mutate('jira',{enabled,site}).catch(()=>{});
+  }}>
+   <section className="admin-list admin-management-card">
+    <div><h2>Jira REST API v2</h2><p>Use a trusted HTTPS server reachable from the OmniDocs backend.</p>
+     <label><input type="checkbox" name="enabled" defaultChecked={settings.enabled}/> Enable Jira</label>
+    </div>
+    <div className="editor-form"><label>Jira base URL<input type="url" name="site" defaultValue={settings.site} placeholder="https://jira.example.org/jira"/></label>
+    <p>Include any context path. Omit /browse and /rest. The server must support personal access tokens.</p></div>
+   </section>
+   <p>Members can test and connect their accounts in Pages → Jira. Disabling Jira or changing the site removes all stored tokens.</p>
+   <button className="button primary" disabled={busy}>Save Jira settings</button>
+  </form>}
  </>;
 }

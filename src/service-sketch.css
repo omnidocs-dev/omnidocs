@@ -295,3 +295,27 @@
 .mail-status { display: inline-grid; gap: 4px; overflow-wrap: anywhere; max-width: 32ch; }
 .mail-status[data-state=smtp],.mail-status[data-state=webhook] { color: #22623f; }
 .mail-status[data-state=retry],.mail-status[data-state=failed],.mail-status[data-state=expired] { color: #963520; }
+
+.admin-analytics {display:grid;gap:16px}
+.admin-analytics .admin-management-card {display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:20px}
+.admin-analytics p {margin:5px 0 10px;color:var(--sketch-muted)}
+.admin-analytics input[type=checkbox] {width:18px;height:18px;vertical-align:middle;accent-color:var(--accent-ink)}
+.admin-analytics .button {justify-self:start}
+@media(max-width:700px){.admin-analytics .admin-management-card {grid-template-columns:1fr}}
+
+.pg-inbox {width:min(440px,93vw);max-height:75vh;border:2px solid #34322f;border-radius:12px 18px 10px 16px;padding:20px;background:#fffef9;color:#34322f}
+.pg-inbox::backdrop {background:#29282466}
+.pg-inbox>div {display:flex;align-items:center;justify-content:space-between}
+.pg-inbox h2 {margin:0 0 10px}
+.pg-inbox>a,.pg-shell .pg-inbox>a {display:grid;gap:3px;padding:12px 14px;border-bottom:1px dashed #bbb19e;border-radius:8px;overflow-wrap:anywhere;white-space:normal;color:inherit}
+.pg-inbox>a[data-unread=true] {background:#fff1d7}
+.pg-inbox>a:hover {background:#ffe3a9}
+.pg-inbox small {color:#6e665b}
+.pg-inbox>button {margin-bottom:10px;text-decoration:underline}
+.knowledge-search {width:min(660px,94vw)}
+.knowledge-search input {width:100%;font:inherit;border:1px solid #93866e;border-radius:8px;padding:12px}
+.knowledge-search span {color:#625e57;white-space:normal}
+.pg-assistant {background:#fff3d7;border-radius:10px;padding:12px;margin-bottom:12px;overflow-wrap:anywhere}
+.pg-assistant summary {font-weight:700;cursor:pointer}
+.pg-assistant textarea {width:100%;font:inherit;border:1px solid;border-radius:6px;padding:9px}
+.pg-assistant button {padding:8px 14px;background:#ffca75;border-radius:8px;margin:6px 0}
