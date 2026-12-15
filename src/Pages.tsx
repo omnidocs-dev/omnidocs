@@ -117,18 +117,19 @@ export default function Pages({space,name,csrf,route}:Props){
     {canWrite(tree.rootRole)&&<a className="pg-primary" href={pageUrl(space,'new')}><Plus/> New page</a>}
     {pages.filter(p=>!p.parent).map(p=><a key={p.id} href={pageUrl(space,p.id)}><FileText/> {p.archived?'Archived · ':''}{p.title}</a>)}
    </main>:route[2]&&!loaded?<main className="pg-index">Opening model…</main>:creating&&allowed||current?
-    <ModelContext.Provider value={live}><Document key={route.join('/')+':'+rev} {...{url,space,csrf,links,pages,current}} parent={parent??null} target={target||undefined} initialThread={route[1]==='thread'?route[2]:undefined} refresh={()=>refresh(n=>n+1)}/></ModelContext.Provider>
+    <ModelContext.Provider value={live}><Document key={route.join('/')+':'+rev} {...{url,space,csrf,links,pages,current}} parent={parent??null} startEditing={route[1]==='edit'} target={target||undefined} initialThread={route[1]==='thread'?route[2]:undefined} refresh={()=>refresh(n=>n+1)}/></ModelContext.Provider>
     :<main className="pg-index">This page is unavailable.</main>)}
   </div>
  </div></JiraProvider>;
 }
 
-function Document({url,space,csrf,links,pages,current,parent,target,initialThread,refresh}:{
- url:string;space:string;csrf:string;links:LinkOption[];pages:PageItem[];current?:PageItem;parent:string|null;target?:LinkOption;initialThread?:string;refresh:()=>void;
+function Document({url,space,csrf,links,pages,current,parent,target,startEditing,initialThread,refresh}:{
+ url:string;space:string;csrf:string;links:LinkOption[];pages:PageItem[];current?:PageItem;parent:string|null;target?:LinkOption;startEditing:boolean;initialThread?:string;refresh:()=>void;
 }){
  const endpoint=url+(current?'/'+current.id:'');
  const connecting=!!current&&!!target&&canWrite(current.role)&&!current.archived;
- const [data,setData]=useState<PageData>(),[editing,edit]=useState(!current||connecting),[dirty,mark]=useState(connecting),[busy,setBusy]=useState(false);
+ const autoEdit=startEditing&&!!current&&canWrite(current.role)&&!current.archived;
+ const [data,setData]=useState<PageData>(),[editing,edit]=useState(!current||connecting||autoEdit),[dirty,mark]=useState(connecting),[busy,setBusy]=useState(false);
  const [inline,setInline]=useState<Anchor|null>(null);
  const [commentRevision,updateComments]=useState(0);
  const [panel,setPanel]=useState<Panel>(initialThread?'comments':null),[thread,setThread]=useState(initialThread??''),[selection,select]=useState<Anchor|null>(null);
@@ -221,6 +222,10 @@ function Document({url,space,csrf,links,pages,current,parent,target,initialThrea
     updateComments(n=>n+1);setBusy(false);return;
    }
    mark(false);
+   if(autoEdit&&action==='/save'){
+    leaving.current=true;
+    location.replace(pageUrl(space,result.id));
+   }
    if(!current||connecting&&action==='/save'){
     leaving.current=true;
     location.hash=pageUrl(space,result.id);
@@ -279,7 +284,7 @@ function Document({url,space,csrf,links,pages,current,parent,target,initialThrea
    {live.session&&live.error&&<p role="alert">{live.error} <button onClick={live.retry}>Retry sync</button></p>}
    {!live.session&&changedBase&&<p role="alert">Your private draft is based on v{saved.base}. This page is now v{version}.</p>}
    <div className="pg-paper">
-    {(!current||data)&&(!editing||writing.ready)&&<PageEditor members={writing.members} key={String(editing)+commentRevision} content={live.session?.content??draft??connectingContent??data?.content??saved?.content??initial} editing={editing} comments={data?.comments??[]} links={links}
+    {(!current||data)&&(!editing||writing.ready)&&<PageEditor focusEnd={autoEdit} members={writing.members} key={String(editing)+commentRevision} content={live.session?.content??draft??connectingContent??(autoEdit&&editing?saved?.content:undefined)??data?.content??saved?.content??initial} editing={editing} comments={data?.comments??[]} links={links}
      onReady={ed=>{live.attach(ed);setEditor(ed);}} onDirty={live.session?()=>{}:change} onSelect={select} onThread={openThread} report={report}/>}
     {active&&<InlineComments editor={editor} comments={data.comments}
      selection={!panel&&current.role!=='viewer'&&!current.archived?selection:null}

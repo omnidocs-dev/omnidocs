@@ -83,7 +83,7 @@ The service encrypts the saved SMTP password with a key stored in `.smtp-key` in
 - Access screens show direct and inherited grants. Inherited grants must be revoked at their source. Removing a parent grant does not remove independent child grants.
 - A space link is always read only. Public links require possession of the URL. Restricted links additionally require a signed-in, verified account whose exact normalized email is listed on that link. They do not create membership or allow editing.
 - Links expire after 1–365 days and can be revoked earlier. Copy a newly created link immediately; only its hash is retained, so an old URL cannot be reconstructed from the access screen.
-- Read access covers the entire space: its diagrams, Markdown sources, model properties, payload documentation, and export. Share a separate sanitized space when less information should be visible.
+- Read access covers the entire space: its diagrams, Markdown sources, model properties and payload documentation. Readers can copy visible content. Share a separate sanitized space when less information should be visible.
 
 Each request rechecks the session and effective permissions. The service does not mount the unauthenticated local APIs or the local global file-event broadcast. The editor refreshes an open service workspace periodically while not editing. Revision conflicts return HTTP 409 instead of overwriting another writer's changes. An in-flight refresh cannot overwrite an active editing session.
 
@@ -102,8 +102,14 @@ The service creates these plans once. Restarting preserves edited limits and mem
 ## Import and export a workspace
 
 - Open a project you own and select **Import workspace**. Choose an existing Markdown folder or a downloaded `.omnidocs.json` export. OmniDocs validates the documents and shows the result before creating a workspace. Imports count toward the owner's workspace limit.
-- Open a workspace in the editor and select **Export workspace**. The download contains its current published Markdown documents and relative paths, including saved diagram layouts and any Structurizr sources stored in Markdown. The existing model JSON download serves diagram model consumers.
+- Only the account that created the space can export the workspace or model JSON in hosted mode. Invitations, ownership of a parent project and share links do not grant export access. Open your workspace in the editor and select **Export workspace**. The download contains its current published Markdown documents and relative paths, including saved diagram layouts and any Structurizr sources stored in Markdown. The existing model JSON download serves diagram model consumers.
 - Import creates an independent workspace and records the imported documents as its first version. The export format carries workspace documents and metadata. Access grants, invitation links, pending drafts and earlier history are outside the exported snapshot. The transfer limit is 2,000 Markdown files and 10 MiB.
+
+## Daily activity email
+
+The service mail worker checks for a report every minute. At 08:00 Tehran time it queues one Persian email per verified creator summarizing the previous calendar day across their active spaces. It skips days without activity and suspended accounts. After downtime it considers the most recent due report. The daily checkpoint and messages are stored in the same database transaction.
+
+Each space shows counts and up to 20 recent changes, including published architecture, diagram layouts, reviews, published pages, comments and changes to access. Private drafts and comment bodies stay out of email. Configure SMTP or the email webhook for delivery. Webhook adapters should send the HTML alternative with the plain text fallback.
 
 ## Change history and review
 
@@ -209,7 +215,7 @@ npm run service
 
 Serve frontend and API under the same HTTPS origin through a reverse proxy. The default backend binding is `127.0.0.1:4174`; configure `OMNIDOCS_HOST` explicitly for container networking. Keep the storage directory outside the web root. Do not set `OMNIDOCS_DEV_MAIL` for a public deployment.
 
-The configured mail endpoint receives a JSON `POST` containing `{to, subject, text}`, with an optional Bearer authorization token. Configure it to deliver verification, reset and invitation emails through your mail provider. Return a successful HTTP status only after accepting delivery. Use HTTPS for the webhook. The transport rejects redirects and times out after 15 seconds. The service retries queued messages with backoff and deletes them after delivery or expiry. Monitor the backend events `mail.delivery_failed` and `mail.queue_failed`.
+The configured mail endpoint receives a JSON `POST` containing `{to, subject, text}` and an optional `html` alternative for daily reports, with an optional Bearer authorization token. Configure it to deliver verification, reset and invitation emails through your mail provider. Return a successful HTTP status only after accepting delivery. Use HTTPS for the webhook. The transport rejects redirects and times out after 15 seconds. The service retries queued messages with backoff and deletes them after delivery or expiry. Monitor the backend events `mail.delivery_failed` and `mail.queue_failed`.
 
 To forward security and delivery warnings, set `OMNIDOCS_SECURITY_ALERT_WEBHOOK` to an HTTPS endpoint and optionally set `OMNIDOCS_SECURITY_ALERT_TOKEN`. Each warning type sends at most once per five minutes per backend instance. Payloads include the time, event, route template, and optional status. The backend logs each event as JSON, and Compose rotates the backend logs.
 

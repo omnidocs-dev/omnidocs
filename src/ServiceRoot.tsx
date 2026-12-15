@@ -65,7 +65,7 @@ function ServiceRoot(){
  const opened=route[0]==='space'?resources.find(resource=>resource.id===route[1]&&resource.kind==='space'&&resource.role):undefined;
  const {remaining,message:limitMessage}=quota(plan,owned);
  const shared=route[0]==='share'&&!!route[1];
- const editor=useMemo<ServiceEditor|undefined>(()=>shared?{spaceId:'shared',name:'Shared space',endpoint:`/api/share/${encodeURIComponent(route[1])}/workspace`,canEdit:false,canManage:false,onExit:()=>go(),onManage:()=>{}}:opened?{spaceId:opened.id,name:opened.name,endpoint:`/api/spaces/${opened.id}/workspace`,canEdit:opened.role!=='viewer',canManage:opened.role==='owner',onExit:()=>go(),onManage:()=>setManage(opened)}:undefined,[shared,route[1],opened]);
+ const editor=useMemo<ServiceEditor|undefined>(()=>shared?{spaceId:'shared',name:'Shared space',endpoint:`/api/share/${encodeURIComponent(route[1])}/workspace`,canEdit:false,canManage:false,canExport:false,onExit:()=>go(),onManage:()=>{}}:opened?{spaceId:opened.id,name:opened.name,endpoint:`/api/spaces/${opened.id}/workspace`,canEdit:opened.role!=='viewer',canManage:opened.role==='owner',canExport:opened.canExport,onExit:()=>go(),onManage:()=>setManage(opened)}:undefined,[shared,route[1],opened]);
  if(!ready)return <div className="service-auth">Loading your account…</div>;
  if(!account&&!error&&(!route[0]||route[0]==='landing'))return <Landing/>;
  if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();if(!user||route[0]!=='space')go(user?'':'login');}}/>;

@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import type {ResourceKind} from '../shared/plans';
 import {Buildings,FolderSimple,Stack,Plus,MagnifyingGlass,CaretRight,CaretDown,ArrowUpRight,Users,ArrowsClockwise,House,LockSimple,Eye,UploadSimple} from '@phosphor-icons/react';
-export type Resource={id:string;kind:ResourceKind;parent_id:string|null;name:string;description:string;role:'owner'|'editor'|'viewer'|null;via:{id:string;name:string;role:string}[]};
+export type Resource={canExport:boolean;id:string;kind:ResourceKind;parent_id:string|null;name:string;description:string;role:'owner'|'editor'|'viewer'|null;via:{id:string;name:string;role:string}[]};
 export const resourceIcons={organization:Buildings,project:FolderSimple,space:Stack};
 export function WorkspaceBrowser({resources,busy,remaining,limitMessage,onCreate,onImport,onOpen,onAccess,onRefresh}:{resources:Resource[];busy:boolean;limitMessage:(kind:ResourceKind)=>string;remaining:Record<ResourceKind,number>;onCreate:(kind:Resource['kind'],parentId?:string)=>void;onImport:(project:Resource)=>void;onOpen:(id:string)=>void;onAccess:(resource:Resource)=>void;onRefresh:()=>void}){
  const [selectedId,setSelectedId]=useState<string|null>(null),[collapsed,setCollapsed]=useState<Set<string>>(new Set()),[query,setQuery]=useState('');

@@ -308,7 +308,7 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
   return {body:{id:page.id,version},afterCommit:published(space,page.id,version)};
  });
  route('post',one+'/manage',async ctx=>{
-  const {role,get}=await tree(ctx),page=get(ctx.req.params.page);
+  const {role,get,user}=await tree(ctx),page=get(ctx.req.params.page);
   if(role!=='owner')fail(403,'Only workspace owners can manage the page tree and access.');
   const input=z.discriminatedUnion('action',[
    z.object({action:z.literal('policy'),policy:policySchema}),
@@ -328,6 +328,9 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
    }
    await ctx.sql.run('UPDATE wiki_pages SET parent=? WHERE id=?',[input.parent,page.id]);
   }else await ctx.sql.run('UPDATE wiki_pages SET archived=? WHERE id=?',[Number(input.archived),page.id]);
+  const action=input.action==='archive'&&!input.archived?'restore':input.action;
+  await ctx.sql.run('INSERT INTO audit_events(id,user_id,action,resource_id,created_at) VALUES(?,?,?,?,?)',
+   [randomUUID(),user.id,'page.'+action,page.id,Date.now()]);
   return {};
  });
  route('post',one+'/comments',async ctx=>{

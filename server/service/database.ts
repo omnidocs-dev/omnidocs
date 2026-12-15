@@ -101,6 +101,10 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
   ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='admin_sessions' AND column_name='user_id'"
   : "SELECT 1 FROM pragma_table_info('admin_sessions') WHERE name='user_id'");
  if(!adminSessionUser)await sql.run('ALTER TABLE admin_sessions ADD COLUMN user_id TEXT REFERENCES users(id)');
+ const [htmlColumn]=await sql.all(db.kind==='postgres'
+  ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='mail_outbox' AND column_name='html'"
+  : "SELECT 1 FROM pragma_table_info('mail_outbox') WHERE name='html'");
+ if(!htmlColumn)await sql.run('ALTER TABLE mail_outbox ADD COLUMN html TEXT');
  const [expiryColumn]=await sql.all(db.kind==='postgres'
   ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='mail_outbox' AND column_name='expires_at'"
   : "SELECT 1 FROM pragma_table_info('mail_outbox') WHERE name='expires_at'");

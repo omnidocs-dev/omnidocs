@@ -1,5 +1,6 @@
 import {registerJira} from './jira.ts';
 import {contentPolicy,publicAnalytics,readAnalytics} from './analytics.ts';
+import {queueDailyReports} from './daily-report.ts';
 import {registerPages} from './pages.ts';
 import {expireMail,recordDelivery} from './mail-delivery.ts';
 import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
@@ -404,7 +405,8 @@ export async function createServiceApp(options:ServiceOptions){
    for(const parent of await ancestors(sql,node.id))visible.set(parent.id,parent);
   }
   const resources=[...visible.values()].sort((a,b)=>Number(a.created_at)-Number(b.created_at)||a.id.localeCompare(b.id));
-  return{body:{...await accountUsage(sql,account.id),resources:resources.map(({id,kind,parent_id,name,description,created_at})=>({
+  return{body:{...await accountUsage(sql,account.id),resources:resources.map(({id,kind,parent_id,name,description,created_at,owner_id})=>({
+   canExport:kind==='space'&&owner_id===account.id,
    id,kind,parent_id,name,description:rights.has(id)?description:'',created_at,...(rights.get(id)??{role:null,via:[]}),
   }))}};
  });
@@ -454,6 +456,16 @@ export async function createServiceApp(options:ServiceOptions){
  route('delete','/api/invitations/:id',async({sql,user,req})=>{const [invite]=await sql.all<{scope_id:string}>('SELECT scope_id FROM invitations WHERE id=?',[String(req.params.id)]);if(!invite)fail(404,'Invitation unavailable.');await requireAccess(sql,user,invite.scope_id,'owner');await sql.run('UPDATE invitations SET revoked=1 WHERE id=?',[String(req.params.id)]);return{};});
  route('delete','/api/memberships/:id',async({sql,user,req})=>{const [grant]=await sql.all<{scope_id:string}>('SELECT scope_id FROM memberships WHERE id=?',[String(req.params.id)]);if(!grant)fail(404,'Membership unavailable.');await requireAccess(sql,user,grant.scope_id,'owner');await sql.run('DELETE FROM memberships WHERE id=?',[String(req.params.id)]);await audit(sql,user,'membership.revoke',grant.scope_id);return{};});
  async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
+ route('get','/api/spaces/:id/workspace/export',async({sql,user,req})=>{
+  const id=String(req.params.id);
+  const account=verified(user);
+  await requireAccess(sql,account,id);
+  const [space]=await sql.all<Resource>("SELECT * FROM resources WHERE id=? AND kind='space'",[id]);
+  if(!space||space.owner_id!==account.id)fail(403,'Only the space creator can export this workspace.');
+  if(req.method==='HEAD')return {};
+  const files=await publishedFiles(sql,id,()=>store(id).read());
+  return {body:{name:space.name,description:space.description,files}};
+ });
  route('get','/api/spaces/:id/workspace',async({sql,user,session,req})=>{const data=await workspace(sql,user,String(req.params.id));return{body:{...data,editToken:data.writable?session?.csrf:undefined}};});
  registerJira(route,db,root,secure||local);
  registerPages(route,origin,(sql,space)=>publishedFiles(sql,space,()=>store(space).read()));
@@ -486,7 +498,7 @@ export async function createServiceApp(options:ServiceOptions){
   const tooLarge=type==='entity.too.large';
   res.status(tooLarge?413:400).json({error:tooLarge?'The upload exceeds the request size limit.':'Invalid request body.'});
  });
- let draining=false;
+ let draining=false,nextReportCheck=0;
  async function drainMail(){
   if(draining)return;
   draining=true;
@@ -498,19 +510,25 @@ export async function createServiceApp(options:ServiceOptions){
     await sql.run('DELETE FROM captcha_challenges WHERE expires<=?',[stamp()]);
     await sql.run('DELETE FROM admin_mfa_pending WHERE expires<=?',[stamp()]);
    },'independent');
+   if(stamp()>=nextReportCheck){
+    nextReportCheck=stamp()+60_000;
+    await db.transaction(async sql=>{
+     if(await mail.available(sql))await queueDailyReports(sql,origin,stamp());
+    },'independent').catch(()=>logSecurity('mail.report_failed','mail_outbox'));
+   }
    for(let i=0;i<20;i++){
     const job=await db.transaction(async sql=>{
      const now=stamp();
-     const [mail]=await sql.all<{id:string;recipient:string;subject:string;body:string;attempts:number}>(
+     const [mail]=await sql.all<{id:string;recipient:string;subject:string;body:string;html:string|null;attempts:number}>(
       `UPDATE mail_outbox SET delivered=2,attempts=attempts+1,next_at=?
        WHERE id=(SELECT id FROM mail_outbox WHERE delivered<>1 AND next_at<=? AND expires_at>? ORDER BY next_at,id LIMIT 1)
-        AND next_at<=? AND expires_at>? RETURNING id,recipient,subject,body,attempts`,[now+60_000,now,now,now,now]);
+        AND next_at<=? AND expires_at>? RETURNING id,recipient,subject,body,html,attempts`,[now+60_000,now,now,now,now]);
      return mail;
     },'independent');
     if(!job)break;
     let channel: 'smtp'|'webhook'|'local',messageId:string|undefined;
     try{
-     const message={to:job.recipient,subject:job.subject,text:job.body};
+     const message={to:job.recipient,subject:job.subject,text:job.body,...(job.html?{html:job.html}:{})};
      const smtp=await db.transaction(readSmtp,'read');
      if(smtp?.enabled){channel='smtp';messageId=await mail.send(smtp,message);}
      else if(options.mail&&!options.devMail){channel='webhook';await options.mail(message);}

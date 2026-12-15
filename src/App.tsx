@@ -1,6 +1,7 @@
 import {KnowledgeSearch} from './KnowledgeSearch';
-import {PageLinks} from './PageLinks';
-import {pageBase} from '../shared/pages';
+import {PageLinks,PagePicker} from './PageLinks';
+import {createLinkedPage,linkExistingPage,type CanvasTarget,type PageAction} from './canvas-pages';
+import {pageBase,type PageItem} from '../shared/pages';
 import {abstractionLevel} from '../shared/ownership-frames';
 import {SpaceHistory, type HistoryPreview} from './SpaceHistory';
 import {ExplorerViews} from './ExplorerViews';
@@ -32,7 +33,7 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
  useEffect(() => { ref.current?.showModal(); ref.current?.querySelector<HTMLInputElement>('input')?.focus(); }, []);
  return <dialog ref={ref} className="modal" onCancel={onClose} onClick={event => { if (event.target === ref.current) onClose(); }}><div className="modal-header"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={19}/></button></div>{children}</dialog>;
 }
-export type ServiceEditor={spaceId:string;name:string;endpoint:string;canEdit:boolean;canManage:boolean;onExit:()=>void;onManage:()=>void};
+export type ServiceEditor={spaceId:string;name:string;endpoint:string;canEdit:boolean;canManage:boolean;canExport:boolean;onExit:()=>void;onManage:()=>void};
 export default function App({service,destination}:{service?:ServiceEditor;destination?:string}={}) {
  const [liveModel, setModel] = useState<Model | null>(null), [viewId, setViewId] = useState('');
  const [exportingWorkspace,setExportingWorkspace]=useState(false);
@@ -49,6 +50,8 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
  const [selection, setSelection] = useState<string | null>(null), [tab, setTab] = useState<'docs' | 'source' | 'relations' | 'code'>('docs');
  const [error, setError] = useState(''), [diagnostics, setDiagnostics] = useState<string[]>([]);
  const [modal, setModal] = useState<'search' | 'help' | 'errors' | 'files' | 'raw' | 'document' | 'spaces' | null>(null), [query, setQuery] = useState('');
+ const [pageTarget,setPageTarget]=useState<CanvasTarget|null>(null);
+ const [linkError,setLinkError]=useState(''),[pageBusy,setPageBusy]=useState(false),[pageRevision,refreshPages]=useState(0);
  const [rawFile, setRawFile] = useState<SourceFile | null>(null);
  const [folderName, setFolderName] = useState('demo'), [isDemo, setIsDemo] = useState(true), [imported, setImported] = useState(false), [live, setLive] = useState(false);
  const [sidebar, setSidebar] = useState(() => window.innerWidth > 700), [inspector, setInspector] = useState(() => window.innerWidth > 1050), [showModel, setShowModel] = useState(true);
@@ -236,16 +239,22 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   setDirectoryHandle(null); activeSpace.current = space.id; setSpaceId(space.id); setApiToken(data.editToken); mode.current = false; setImported(false); setIsDemo(false); setEditing(false); setConnecting(false); setConnectionRequest(null);
   try { localStorage.setItem('omnidocs.space', space.id); } catch { /* storage optional */ }
  }
- function exportModel() {
-  if (!model) return;
+ async function exportModel() {
+  if(!model||service&&!service.canExport)return;
+  if(service){
+   try{
+    const response=await fetch(service.endpoint+'/export',{method:'HEAD'});
+    if(!response.ok)throw Error('Export unavailable.');
+   }catch{setError('Unable to verify export access.');return;}
+  }
   const url = URL.createObjectURL(new Blob([JSON.stringify(model, null, 2)], { type: 'application/json' }));
   const link = window.document.createElement('a'); link.href = url; link.download = `${model.project.id}-model.json`; link.click(); URL.revokeObjectURL(url); setNotice('Application model exported');
  }
  async function exportWorkspace() {
-  if(!service||!liveModel||exportingWorkspace)return;
+  if(!service?.canExport||!liveModel||exportingWorkspace)return;
   setExportingWorkspace(true);
   try{
-   const response=await fetch(service.endpoint);
+   const response=await fetch(service.endpoint+'/export');
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'Unable to export this workspace.');
    const bundle=workspaceBundleSchema.parse({
@@ -274,6 +283,22 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
  const breadcrumbs: View[] = [];
  if (view && model) { let parent = view.parentView; const seen = new Set<string>(); while (parent && !seen.has(parent)) { seen.add(parent); const item = model.views.find(v => v.id === parent); if (!item) break; breadcrumbs.unshift(item); parent = item.parentView; } }
  const searchResults = model?.entities.filter(e => `${e.name} ${e.description} ${e.technology ?? ''}`.toLowerCase().includes(query.toLowerCase())) ?? [];
+ async function connectPage(target:CanvasTarget,action:PageAction,page?:PageItem){
+  if(!service||!apiToken||readOnlyReason||pageBusy)return;
+  setLinkError('');
+  if(action==='link'&&!page){setPageTarget(target);return;}
+  setPageBusy(true);
+  try{
+   if(page)await linkExistingPage(service.spaceId,apiToken,target,page);
+   else await createLinkedPage(service.spaceId,apiToken,target);
+   refreshPages(value=>value+1);
+   setPageTarget(null);
+   setNotice(page?'Linked '+page.title:'Linked page created');
+  }catch(error){
+   const message=error instanceof Error?error.message:'Unable to link page.';
+   if(page)setLinkError(message);else setError(message);
+  }finally{setPageBusy(false);}
+ }
  function locateEntity(id: string) {
   const containing = model?.views.find(v => ['context','container','component','code'].includes(v.type) && v.nodes.includes(id));
   if (containing) navigate(containing.id);
@@ -284,7 +309,7 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   <header className="app-header"><a href="#" className="brand" onClick={event => { event.preventDefault(); if (model) navigate(model.project.home); }}><span className="brand-mark"><img src={brandMarkUrl} alt="" width="36" height="36"/></span><strong>omnidocs<span className="brand-dot">.</span></strong><span className="studio-label">studio</span></a>
    <div className="header-project"><span className="header-divider"/><Cube size={17}/><span>{model?.project.name ?? 'Document workspace'}</span><span className="demo-label">{service?'Service':imported ? 'Local folder' : isDemo ? 'Demo workspace' : 'Local workspace'}</span></div>
    <div className="header-actions">{historyAvailable&&<button className="button secondary" disabled={editing||processDirty} onClick={()=>location.hash=pageBase(service.spaceId)}><BookOpen size={17}/>Pages</button>}{historyAvailable && <button type="button" className="button secondary" aria-pressed={historyOpen} disabled={editing}
-    onClick={()=>historyOpen?closeHistory():openHistory()}><ClockCounterClockwise size={17}/>History</button>}{service?.canManage&&<button className="button secondary" onClick={service.onManage} disabled={editing}>Access</button>}<button className="button secondary" disabled={editing || folderBusy} onClick={() => service?service.onExit():setModal('spaces')}><Stack size={17}/>{service?'Projects':'Spaces'}</button><span className="sync-status"><span className={`status-dot ${directoryHandle || live && !imported ? 'online' : ''}`}/>{service?(readOnlyReason ?? 'Authenticated workspace'):directoryHandle ? `Connected · ${directoryHandle.name}` : imported ? 'Folder snapshot' : live ? 'Live from Markdown' : 'Connecting…'}</span><button hidden={!!service} className="button secondary" disabled={editing || folderBusy} onClick={() => void openFolder()}><FolderOpen size={17}/>{folderBusy ? 'Opening…' : directoryHandle ? 'Change folder' : 'Open folder'}</button>{service&&<button type="button" className="button secondary workspace-export" disabled={!liveModel||exportingWorkspace} title="Export workspace" aria-label="Export workspace" onClick={()=>void exportWorkspace()}><DownloadSimple size={17}/><span>{exportingWorkspace?'Exporting…':'Export workspace'}</span></button>}<button className="icon-button export" title="Export model as JSON" aria-label="Export model as JSON" onClick={exportModel} disabled={!model}><DownloadSimple size={20}/></button></div>
+    onClick={()=>historyOpen?closeHistory():openHistory()}><ClockCounterClockwise size={17}/>History</button>}{service?.canManage&&<button className="button secondary" onClick={service.onManage} disabled={editing}>Access</button>}<button className="button secondary" disabled={editing || folderBusy} onClick={() => service?service.onExit():setModal('spaces')}><Stack size={17}/>{service?'Projects':'Spaces'}</button><span className="sync-status"><span className={`status-dot ${directoryHandle || live && !imported ? 'online' : ''}`}/>{service?(readOnlyReason ?? 'Authenticated workspace'):directoryHandle ? `Connected · ${directoryHandle.name}` : imported ? 'Folder snapshot' : live ? 'Live from Markdown' : 'Connecting…'}</span><button hidden={!!service} className="button secondary" disabled={editing || folderBusy} onClick={() => void openFolder()}><FolderOpen size={17}/>{folderBusy ? 'Opening…' : directoryHandle ? 'Change folder' : 'Open folder'}</button>{service?.canExport&&<button type="button" className="button secondary workspace-export" disabled={!liveModel||exportingWorkspace} title="Export workspace" aria-label="Export workspace" onClick={()=>void exportWorkspace()}><DownloadSimple size={17}/><span>{exportingWorkspace?'Exporting…':'Export workspace'}</span></button>}{(!service||service.canExport)&&<button className="icon-button export" title="Export model as JSON" aria-label="Export model as JSON" onClick={exportModel} disabled={!model}><DownloadSimple size={20}/></button>}</div>
   </header>
   <nav className="rail" aria-label="Studio tools"><button className={`rail-button ${modal !== 'files' ? 'active' : ''}`} aria-label="Show architecture explorer" title="Architecture explorer" onClick={() => { setModal(null); setSidebar(true); }}><Stack size={23}/></button><button className={`rail-button ${modal === 'files' ? 'active' : ''}`} aria-label="Browse Markdown files" title="Markdown files" onClick={() => setModal('files')}><Files size={23}/></button><button className="rail-button" aria-label="Search model" title="Search model" onClick={() => setModal('search')}><MagnifyingGlass size={22}/></button><div className="rail-bottom"><button className="rail-button" aria-label="Open studio guide" title="Studio guide" onClick={() => setModal('help')}><BookOpen size={22}/></button><span className="avatar" aria-label="OmniDocs"><img src={brandMarkUrl} alt="" width="28" height="28"/></span></div></nav>
   {sidebar && <aside className="sidebar"><div className="workspace-label">Workspace</div><button className="project-switch" disabled={editing || folderBusy} onClick={() => service?service.onExit():setModal('spaces')}><span className="project-icon"><Cube size={21}/></span><span><strong>{model?.project.name ?? 'Your application'}</strong><small>{model?.fileCount ?? 0} Markdown documents</small></span><CaretDown size={14}/></button>
@@ -302,7 +327,7 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
    {error && <div className="error-banner"><WarningCircle size={17}/><span>{error}</span>{diagnostics.length > 0 && <button onClick={() => setModal('errors')}>View {diagnostics.length} issues</button>}</div>}
    {model && view ? <>{model.importInfo && <details className="model-import-status"><summary><span>Structurizr JSON</span><span>{model.importInfo.integrity === 'verified' ? 'DSL snapshot verified' : 'Snapshot freshness unverified'}</span><span>{model.views.length} available views</span>{model.importInfo.notes.length > 0 && <span>Source inspection notes</span>}</summary><div><p>Model: {model.importInfo.source}{model.importInfo.authoritativeSource && ` · Source: ${model.importInfo.authoritativeSource}`}</p>{model.importInfo.notes.map((note, index) => <p key={index}>{note}</p>)}<button className="text-button" onClick={() => setModal('files')}>Browse source documents</button></div></details>}<div className="view-header"><div><div className="view-eyebrow"><span className="view-type-icon"><TreeStructure size={14}/></span>{viewLabels[view.type]}{view.scope && <><span>/</span>{model.entities.find(e => e.id === view.scope)?.name}</>}</div><h1><span className="view-title-text" dir="auto">{view.name}</span><span className="view-badge">{view.type === 'bpmn' ? 'BPMN 2.0' : ['context','container','component','code'].includes(view.type) ? `C4 · Level ${{context:1,container:2,component:3,code:4}[view.type as 'context'|'container'|'component'|'code']}` : view.type === 'deployment' ? 'Infrastructure' : 'Request journey'}</span></h1><p dir="auto">{view.description}</p></div><div className="view-stats"><span><Cube size={15}/>{view.type === 'bpmn' ? Object.keys(view.bindings).length : view.nodes.length} {view.type === 'bpmn' ? 'linked tasks' : 'elements'}</span>{view.type !== 'bpmn' && <span><GitBranch size={15}/>{relationsForView(model,view).length} relationships</span>}<button className="icon-button" aria-label="View diagram documentation" title="Diagram documentation" onClick={() => { setSelection(null); setInspector(true); setTab('docs'); }}><Info size={19}/></button></div></div>
    <WorkspaceEditor processDirty={processDirty} onProcessDirty={setProcessDirty} onEntity={selectEntity} reviewRequired={requiresReview} onSubmitted={historyAvailable?openHistory:undefined} toolboxTarget={toolboxTarget} readOnlyReason={readOnlyReason} layoutRequest={layoutRequest} onLayoutError={message=>setError(`Layout not saved: ${message}`)} key={workspaceGeneration} files={files} model={model} view={view} selection={selection} editing={editing} connecting={connecting} onConnecting={setConnecting} request={editorRequest} directoryHandle={directoryHandle} onConnectFolder={() => void openFolder(true)} spaceId={imported ? null : spaceId} onViewCreated={id => { setViewId(id); setNavigationRevision(value => value + 1); setSelection(null); }} apiToken={imported ? null : apiToken} connection={connectionRequest} onEditing={value => { setEditing(value); setConnecting(false); if (!value && !imported) { editingRef.current = false; void loadLocal(); } }} onPreview={sources => { accept(sources, folderName, false); }} onSaved={(sources, message, keepEditing,presentationOnly) => { accept(sources, folderName, false,presentationOnly); if(!presentationOnly){setEditing(!!keepEditing); setConnecting(false);} setNotice(message); }}/>
-   <div className={`canvas-wrapper ${editing?'has-edit-tools':''}`}><div className="canvas-toolbox-host nodrag nopan" ref={setToolboxTarget}/><button className="canvas-expand-toggle nodrag nopan" aria-label={canvasExpanded?'Exit canvas fullscreen':'Enter canvas fullscreen'} title={canvasExpanded?'Exit full canvas · Esc':'Full canvas'} aria-pressed={canvasExpanded} onClick={()=>setCanvasExpanded(value=>!value)}>{canvasExpanded?<CornersIn size={21}/>:<CornersOut size={21}/>}</button><LayerSwitcher model={model} view={view} selection={selection} onNavigate={navigate}/><DiagramCanvas historyChanges={historyPreview?.changes} key={historyPreview?.key ?? workspaceGeneration} readOnly={!!readOnlyReason} fullscreen={canvasExpanded} connectionPorts={presentation.connections} onLayoutSave={command=>{if(readOnlyReason)return;if (imported && !directoryHandle) {
+   <div className={`canvas-wrapper ${editing?'has-edit-tools':''}`}><div className="canvas-toolbox-host nodrag nopan" ref={setToolboxTarget}/><button className="canvas-expand-toggle nodrag nopan" aria-label={canvasExpanded?'Exit canvas fullscreen':'Enter canvas fullscreen'} title={canvasExpanded?'Exit full canvas · Esc':'Full canvas'} aria-pressed={canvasExpanded} onClick={()=>setCanvasExpanded(value=>!value)}>{canvasExpanded?<CornersIn size={21}/>:<CornersOut size={21}/>}</button><LayerSwitcher model={model} view={view} selection={selection} onNavigate={navigate}/><DiagramCanvas onPage={historyAvailable&&!readOnlyReason&&!pageBusy?connectPage:undefined} historyChanges={historyPreview?.changes} key={historyPreview?.key ?? workspaceGeneration} readOnly={!!readOnlyReason} fullscreen={canvasExpanded} connectionPorts={presentation.connections} onLayoutSave={command=>{if(readOnlyReason)return;if (imported && !directoryHandle) {
     try {
      const key = browserLayoutKey.current;
      const cached = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -323,12 +348,16 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
    <div className="inspector-content">
     {tab === 'code' && model && <CodeMappings project={model.project} entity={selectedEntity}/>}
     {tab === 'source' && <><div className="source-filename"><FileMd size={16}/>{selectedRelation?.file ?? document?.source}</div><pre className="source-code"><code>{selectedRelation ? model?.entities.find(e => e.id === selectedRelation.source)?.raw : document?.raw}</code></pre></>}
+    {tab==='docs'&&historyAvailable&&view&&!editing&&<PageLinks key={pageRevision} space={service.spaceId}
+     entity={selectedEntity?.id} relation={selectedRelation?.id} view={view.id} onPage={(kind,action)=>{
+      const item=kind==='relation'?selectedRelation:kind==='entity'?selectedEntity:view;
+      if(item)void connectPage({kind,id:item.id,label:'label' in item?item.label||item.id:item.name},action);
+     }}/>}
     {tab === 'docs' && selectedRelation && <><div className="relation-path"><button onClick={() => selectEntity(selectedRelation.source)}><Cube size={17}/>{model?.entities.find(e => e.id === selectedRelation.source)?.name}</button><ArrowDown size={20}/><button onClick={() => selectEntity(selectedRelation.target)}><Cube size={17}/>{model?.entities.find(e => e.id === selectedRelation.target)?.name}</button></div><dl className="properties"><div><dt>Protocol</dt><dd>{communicationText(selectedRelation) || 'Not specified at this level'}</dd></div><div><dt>Link mode</dt><dd>{resolveCommunication(selectedRelation, model?.entities).mode === 'logical' ? 'Logical notification · transport not inferred' : resolveCommunication(selectedRelation, model?.entities).mode === 'brokered' ? 'Via message broker' : 'Direct'}</dd></div><div><dt>Relationship ID</dt><dd><code>{selectedRelation.id}</code></dd></div></dl><ModelProperties properties={selectedRelation.properties}/><h3 className="detail-section-title">Documented payload</h3>{selectedRelation.payload.length ? <div className="payload">{selectedRelation.payload.map(field => <code key={field}>{field}</code>)}</div> : <p className="muted">Payload fields are not defined for this relationship.</p>}<p className="flow-note"><Info size={16}/>Arrows describe documented interactions. They do not represent live application traffic.</p></>}
     {tab === 'docs' && !selectedRelation && document && <>
      {selectedEntity && <><dl className="properties">{selectedEntity.technology && <div><dt>Technology</dt><dd>{selectedEntity.technology}</dd></div>}{selectedEntity.owner && <div><dt>Owner</dt><dd>{selectedEntity.owner}</dd></div>}<div><dt>Model ID</dt><dd><code>{selectedEntity.id}</code></dd></div></dl>{model && childView(model, selectedEntity.id) && <button className="button primary explore-button" onClick={() => navigate(childView(model,selectedEntity.id)!.id)}><Stack size={17}/>Explore {viewLabels[childView(model,selectedEntity.id)!.type].toLowerCase()}<ArrowRight size={16}/></button>}</>}
      {originalView&&selectedEntity&&<button className="button secondary explore-button" onClick={()=>{navigate(originalView.id);selectEntity(selectedEntity.id);}}><ArrowUpRight size={16}/>Open in C4 model</button>}
      {selectedEntity && selectedEntity.code.length > 0 && <button className="code-mapping-teaser" onClick={() => setTab('code')}><Code size={17}/><span><strong>Linked code</strong><small>{selectedEntity.code.length} mappings · repositories and symbols</small></span><ArrowRight size={15}/></button>}
-     {historyAvailable&&view&&!editing&&<PageLinks space={service.spaceId} entity={selectedEntity?.id} view={view.id}/>}
      <ModelProperties properties={selectedEntity?.properties}/>
      <article className="markdown" dir="auto"><ReactMarkdown remarkPlugins={[remarkGfm]}>{document.body.replace(/```bpmn[\s\S]*?```/g, '')}</ReactMarkdown></article>
      {relatedViews.length > 0 && <div className="related-views"><h3 className="detail-section-title">Explore connected views</h3>{relatedViews.map(v => <button key={v.id} onClick={() => navigate(v.id)}><span><GitBranch size={16}/>{v.name}</span><ArrowUpRight size={15}/></button>)}</div>}
@@ -341,6 +370,9 @@ export default function App({service,destination}:{service?:ServiceEditor;destin
   {folderReview && <FolderSetup folder={folderReview} onClose={() => setFolderReview(null)} onCreated={sources => { if (!folderReview.handle) return; connectFolder(folderReview.handle,sources,folderReview.startEditing); setFolderReview({...folderReview,sources,empty:false,inspection:inspectWorkspace(sources)}); }}/>}
   {modal === 'spaces' && <SpaceManager active={spaceId} onOpen={openSpace} onClose={() => setModal(null)}/>}
   {modal==='search'&&historyAvailable&&!editing&&!historyOpen&&<KnowledgeSearch space={{id:service.spaceId,name:service.name}} trigger={false} close={()=>setModal(null)}/>}
+  {service&&pageTarget&&<Modal title="Link existing page" onClose={()=>{if(!pageBusy)setPageTarget(null);}}>
+   <PagePicker space={service.spaceId} target={pageTarget} busy={pageBusy} error={linkError} onLink={page=>void connectPage(pageTarget,'link',page)}/>
+  </Modal>}
   {modal === 'search' && (!historyAvailable||editing||historyOpen)&& <Modal title="Find in your application" onClose={() => setModal(null)}><div className="modal-search"><MagnifyingGlass size={20}/><input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Search elements, responsibilities, or technology…" aria-label="Search application model"/></div><div className="search-results">{searchResults.map(e => { const Icon = appearanceIcons[entityAppearance(e)]; return <button key={e.id} onClick={() => locateEntity(e.id)}><Icon size={21}/><span><strong>{e.name}</strong><small>{entityLabels[e.kind]}{e.technology ? ` / ${e.technology}` : ''}</small></span><ArrowUpRight size={16}/></button>; })}{!searchResults.length && <p className="muted">No matching elements. Try a name or technology.</p>}</div></Modal>}
   {modal === 'files' && <Modal title="Workspace documents" onClose={() => setModal(null)}><p className="modal-description">{files.length} documents in {folderName}/. Select a document to read it or inspect its source.</p><div className="file-list">{files.map(file => <button key={file.path} onClick={() => { setRawFile(file); setModal('document'); }}><FileMd size={18}/><span>{file.path}</span><ArrowUpRight size={14}/></button>)}</div></Modal>}
   {modal === 'document' && rawFile && <Modal title={rawFile.path} onClose={() => setModal(null)}><div className="document-actions"><button className="text-button" onClick={() => setModal('files')}>All documents</button><button className="text-button" onClick={() => setModal('raw')}>Raw Markdown</button></div><DocumentReader file={rawFile} files={files} onOpen={file => { setRawFile(file); setModal('document'); }} onMissing={path => setNotice(`Document not found: ${path}`)}/></Modal>}

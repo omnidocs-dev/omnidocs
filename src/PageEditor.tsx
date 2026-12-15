@@ -1,3 +1,4 @@
+import {PageDirection} from './pageDirection';
 import {LiveIssue,InsertIssue} from './Jira';
 import {LiveDiagram} from './LiveDiagram';
 import {PageTemplates} from './PageTemplates';
@@ -114,21 +115,21 @@ function Toolbar({members,editor,links,report}:{members:PageMember[];editor:Edit
  </div>;
 }
 
-export function PageEditor({members,content,editing,links,comments,onReady,onDirty,onSelect,onThread,report}:{
- members:PageMember[];content:JSONContent;editing:boolean;links:LinkOption[];comments:PageComment[];
+export function PageEditor({focusEnd,members,content,editing,links,comments,onReady,onDirty,onSelect,onThread,report}:{
+ focusEnd?:boolean;members:PageMember[];content:JSONContent;editing:boolean;links:LinkOption[];comments:PageComment[];
  onReady:(editor:Editor)=>void;onDirty:()=>void;onSelect:(anchor:Anchor|null)=>void;onThread:(id:string)=>void;report:(message:string)=>void;
 }){
  const editor=useEditor({
-  extensions:[...pageExtensions(LiveDiagram,LiveIssue),Placeholder.configure({placeholder:({node})=>node.type.name==='heading'?'Page title':'Start writing…'}),...editing?[]:[highlights(comments)]],
+  extensions:[PageDirection,...pageExtensions(LiveDiagram,LiveIssue),Placeholder.configure({placeholder:({node})=>node.type.name==='heading'?'Page title':'Start writing…'}),...editing?[]:[highlights(comments)]],
   content,editable:editing,shouldRerenderOnTransaction:editing,
-  onCreate:({editor})=>{onReady(editor);if(editing)editor.commands.focus('start');},
+  onCreate:({editor})=>{onReady(editor);if(editing)editor.commands.focus(focusEnd?'end':'start');},
   onUpdate:()=>{if(editing)onDirty();},
   onSelectionUpdate:({editor})=>{
    if(editing)return;
    const {from,to}=editor.state.selection,quote=editor.state.doc.textBetween(from,to,'\n');
    onSelect(quote?{from,to,quote}:null);
   },
-  editorProps:{attributes:{dir:'auto','aria-label':'Page content'},handleClick:(_view,_pos,event)=>{
+  editorProps:{attributes:{dir:'ltr','aria-label':'Page content'},handleClick:(_view,_pos,event)=>{
    const el=event.target as HTMLElement;
    const anchor=el.closest('a');
    if(anchor){

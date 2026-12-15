@@ -1,3 +1,4 @@
+import {queueDailyReports} from '../server/service/daily-report.ts';
 import test from 'node:test';
 import {createHash,createHmac,generateKeyPairSync,sign} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
@@ -37,7 +38,7 @@ async function request(app:Express,method:string,url:string,body?:unknown,sessio
  if(compress)req.headers['content-encoding']='gzip';
  const res=new ServerResponse(req);res.assignSocket(socket as Socket);
  await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(`${url}: request timed out`)),10000);res.on('finish',()=>{clearTimeout(timer);resolve();});res.on('error',reject);app(req,res);if(wireBody)req.push(wireBody);req.push(null);});socket.destroy();
- return{status:res.statusCode,data:String(res.getHeader('content-type')).includes('application/json')?JSON.parse(output.split('\r\n\r\n').slice(1).join('\r\n\r\n')):undefined,cookie:String(res.getHeader('set-cookie')??'').split(';')[0],setCookie:String(res.getHeader('set-cookie')??''),headers:res.getHeaders()};
+ return{status:res.statusCode,data:String(res.getHeader('content-type')).includes('application/json')?method==='HEAD'?undefined:JSON.parse(output.split('\r\n\r\n').slice(1).join('\r\n\r\n')):undefined,cookie:String(res.getHeader('set-cookie')??'').split(';')[0],setCookie:String(res.getHeader('set-cookie')??''),headers:res.getHeaders()};
 }
 async function fixture(t:{after:(fn:()=>Promise<void>)=>void},admin?:ServiceOptions['admin']){const root=await mkdtemp(path.join(tmpdir(),'omnidocs-service-')),mail:Mail[]=[];const service=await createServiceApp({root,origin,admin,mail:async message=>{mail.push(message);}});t.after(async()=>{await service.close();await rm(root,{recursive:true,force:true});});
  const call=(method:string,url:string,body?:unknown,session?:Login)=>request(service.app,method,url,body,session);
@@ -1333,4 +1334,94 @@ test('self-hosted Jira checks personal tokens, preserves context paths and isola
  assert.equal((await f.call('GET','/api/jira',undefined,alice)).data.name,undefined);
  assert.equal((await connect(token)).status,409);
  assert.equal((await f.db.transaction(sql=>sql.all('SELECT * FROM jira_accounts'))).length,0);
+});
+
+test('only the creator can export a hosted workspace or model, including with inherited owner access',async t=>{
+ const f=await fixture(t),owner=await f.user('owner@example.com'),member=await f.user('member@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const url='/api/spaces/'+space+'/workspace/export';
+ const canExport=async(login:Login)=>(await f.call('GET','/api/tree',undefined,login)).data.resources.find((r:{id:string})=>r.id===space).canExport;
+ assert.equal(await canExport(owner),true);
+ assert.equal((await f.call('GET',url)).status,401);
+ assert.ok((await f.call('GET',url,undefined,owner)).data.files.length);
+ assert.equal((await f.call('HEAD',url,undefined,owner)).status,200);
+ const invite=await f.call('POST','/api/resources/'+project+'/invitations',{email:'member@example.com',role:'editor'},owner);
+ await f.call('POST','/api/invitations/'+invite.data.id+'/accept',{},member);
+ assert.equal(await canExport(member),false);
+ assert.equal((await f.call('GET',url,undefined,member)).status,403);
+ assert.equal((await f.call('HEAD',url,undefined,member)).status,403);
+ await f.db.transaction(sql=>sql.run("UPDATE resources SET owner_id=(SELECT id FROM users WHERE email='member@example.com') WHERE id=?",[project]));
+ assert.equal((await f.call('GET','/api/spaces/'+space+'/workspace',undefined,member)).data.permission,'owner');
+ assert.equal(await canExport(member),false);
+ assert.equal((await f.call('GET',url,undefined,member)).status,403);
+});
+
+test('one HTML digest per creator at 08:00 Tehran includes only the previous local day and escapes titles',async t=>{
+ const f=await fixture(t),owner=await f.user('creator@example.com'),editor=await f.user('writer@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org);
+ const invite=await f.call('POST','/api/resources/'+project+'/invitations',{email:'writer@example.com',role:'editor'},owner);
+ await f.call('POST','/api/invitations/'+invite.data.id+'/accept',{},editor);
+ const first=await f.create(owner,'space',project),second=await f.create(owner,'space',project);
+ const due=Date.parse('2040-01-03T08:00:00+03:30'),midnight=due-8*3600_000;
+ async function page(space:string,title:string,at:number){
+  const content={type:'doc',content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:title}]}]};
+  const result=await f.call('POST','/api/spaces/'+space+'/pages',{parent:null,content},editor);
+  assert.equal(result.status,201);
+  await f.db.transaction(sql=>sql.run('UPDATE wiki_versions SET created=? WHERE page=?',[at,result.data.id]));
+  return result.data.id;
+ }
+ const id=await page(first,'API <script> & تست',midnight-1);
+ await page(second,'Release notes',midnight-86400_000);
+ await page(first,'Tomorrow',midnight);
+ const run=(time:number)=>f.db.transaction(sql=>queueDailyReports(sql,origin,time));
+ await run(due-1);
+ await f.drainMail();
+ assert.equal(f.mail.filter(m=>m.html).length,0);
+ await run(due);
+ await run(due+60_000);
+ await f.drainMail();
+ const reports=f.mail.filter(m=>m.html);
+ assert.equal(reports.length,1);
+ assert.equal(reports[0].to,'creator@example.com');
+ assert.ok(reports[0].html!.includes('#/space/'+first+'/pages/'+id));
+ assert.match(reports[0].html!,/API &lt;script&gt; &amp; تست/);
+ assert.match(reports[0].html!,/Release notes/);
+ assert.match(reports[0].text,/writer/);
+ assert.doesNotMatch(reports[0].text,/Tomorrow/);
+ assert.doesNotMatch(reports[0].html!,/<script>/);
+ await run(due+2*86400_000);
+ await f.drainMail();
+ assert.equal(f.mail.filter(m=>m.html).length,1);
+});
+
+test('canvas creates a linked page immediately and appends other C4 targets without losing drafts or existing content',async t=>{
+ const {linkedContent}=await import('../src/canvas-pages.ts');
+ const {modelUrl}=await import('../shared/pages.ts');
+ const f=await fixture(t),owner=await f.user('canvas@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const base='/api/spaces/'+space+'/pages';
+ const post=(path:string,body:unknown)=>f.call('POST',base+path,body,owner);
+ const get=(path:string)=>f.call('GET',base+path,undefined,owner);
+ const entity={kind:'entity',id:'code/Order#1',label:'Order Handler'} as const;
+ const content=linkedContent(space,entity);
+ assert.equal((await post('/writing/new-root',{base:0,revision:null,content})).status,200);
+ const created=await post('',{parent:null,content});
+ assert.equal(created.status,201);
+ const path='/'+created.data.id;
+ const page=(await get(path)).data;
+ assert.equal(page.content.content[0].content[0].text,entity.label);
+ assert.equal(page.content.content.at(-1).type,'paragraph');
+ assert.ok((await get('/writing/new-root')).data.draft);
+ const links=[modelUrl(space,entity.kind,entity.id)];
+ assert.deepEqual((await get('')).data.pages[0].refs,links);
+ for(const kind of ['relation','view'] as const){
+  const before=(await get(path)).data;
+  const appended=linkedContent(space,{kind,id:kind+'.test',label:'Test'},before.content);
+  const change={version:before.versions[0].version,content:appended};
+  assert.equal((await post(path+'/save',change)).status,200);
+  assert.equal((await post(path+'/save',change)).status,409);
+  links.push(modelUrl(space,kind,kind+'.test'));
+  assert.deepEqual((await get('')).data.pages[0].refs,links);
+  assert.deepEqual((await get(path)).data.content.content.slice(0,-1),before.content.content);
+ }
 });

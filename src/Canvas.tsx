@@ -24,6 +24,7 @@ import { parallelChannel } from '../shared/edge-routing';
 import { routeConnections, orthogonalPath, type ConnectionRoute } from '../shared/connection-layout';
 import { entityAppearance, appearanceIcons } from './entity-appearance';
 import { graphFocus, type FocusTarget } from '../shared/graph-focus';
+import type {CanvasTarget,PageAction} from './canvas-pages';
 import { CanvasContextMenu, type ContextAction } from './CanvasContextMenu';
 import { childView } from '../shared/model';
 import type { EditorRequest, ConnectionRequest } from './WorkspaceEditor';
@@ -198,9 +199,10 @@ function ResponsiveViewport({ layoutKey, revision, positions, animate }: {
  }, [initialized, nodes, width, height, layoutKey, revision, positions, animate, fitView, setViewport,getViewport]);
  return null;
 }
-export function DiagramCanvas({ historyChanges,readOnly=false,fullscreen=false, model, view, selection, onEntity, onRelation, positions, navigationRevision, editing = false, connecting = false, onConnecting, onConnection, onAction, onNavigate,connectionPorts,onLayoutSave }: {
+export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=false, model, view, selection, onEntity, onRelation, positions, navigationRevision, editing = false, connecting = false, onConnecting, onConnection, onAction, onNavigate,connectionPorts,onLayoutSave }: {
  historyChanges?:CanvasChanges;readOnly?:boolean;fullscreen?:boolean; model: Model; view: View; navigationRevision: number; selection: string | null; onEntity: (id: string) => void; onRelation: (r: Relation) => void; positions: Map<string, CanvasPosition>;
  connectionPorts:Record<string,{sourceHandle:string;targetHandle:string}>;onLayoutSave:(command:Extract<EditCommand,{op:'layout.save'}>)=>void;
+ onPage?:(target:CanvasTarget,action:PageAction)=>void;
  onAction?: (request:Omit<EditorRequest,'nonce'>)=>void; onNavigate?: (id:string)=>void;
  editing?: boolean; connecting?: boolean; onConnecting?: (value: boolean) => void; onConnection?: (request: ConnectionRequest) => void;
 }) {
@@ -404,6 +406,14 @@ export function DiagramCanvas({ historyChanges,readOnly=false,fullscreen=false, 
  }else if(contextRelation)actions.push({label:'View relationship',run:()=>onRelation(contextRelation)},{label:'Edit connection',run:()=>request('edit',contextRelation.id)},{label:view.type==='dataflow'?'Remove connection from flow':'Delete connection',danger:true,run:()=>request('delete',contextRelation.id)});
  else actions.push({label:'Add existing item',run:()=>request('include')},{label:'Add item',run:()=>request('add')},{label:'Draw connection',run:()=>request('connect')},{label:'Fit diagram',run:()=>void instance.current?.fitView({padding:0.12,maxZoom:1,minZoom:0.05})},{label:'Clear focus',run:()=>setFocusChoice(null)});
  if(readOnly||model.importInfo&&(!model.importInfo.authoritativeSource||model.importInfo.integrity!=='verified')) for(const action of actions)if(!['View documentation','View relationship','Open next level','Expand details here','Collapse details','Fit diagram','Clear focus'].includes(action.label)){action.disabled=true;action.title=readOnly?'Read-only access.':'View only: connect a verified editable model.';}
+ if(onPage&&context&&!readOnly){
+  const target:CanvasTarget=contextEntity?{kind:'entity',id:contextEntity.id,label:contextEntity.name}
+   :contextRelation?{kind:'relation',id:contextRelation.id,label:contextRelation.label||contextRelation.id}
+   :{kind:'view',id:context.viewId,label:model.views.find(v=>v.id===context.viewId)?.name??view.name};
+  actions.splice(1,0,
+   {label:'New linked page ↗',title:'Create and edit in a new tab',run:()=>onPage(target,'create')},
+   {label:'Link existing page…',run:()=>onPage(target,'link')});
+ }
  if (view.type === 'bpmn') return editing?null:<BpmnCanvas view={view} onEntity={onEntity}/>;
  return <div className="diagram-canvas" ref={container} data-deployment-view={deploymentView||undefined} data-isometric={isometric||undefined} data-editing={editing} data-connecting={editing && (connecting||drawing)} data-transition={animating ? 'expanding' : 'idle'} aria-busy={loading}>
   {context&&<CanvasContextMenu x={context.x} y={context.y} title={contextEntity?.name??contextRelation?.label??'Canvas'} actions={actions} onClose={()=>setContext(null)}/>}
@@ -413,7 +423,7 @@ export function DiagramCanvas({ historyChanges,readOnly=false,fullscreen=false, 
    onInit={flow => { instance.current = flow; }}
    onNodeClick={(event, node) => { event.stopPropagation(); if (loadingRef.current || node.type !== 'entity') return; promote(node.id); if(event.shiftKey||event.metaKey||event.ctrlKey){setFocusChoice(null);return;} focusOn({ kind: 'node', id: node.id }); onEntity(node.data.entity.id); }}
    onNodeDoubleClick={(event, node) => { event.stopPropagation(); if (loadingRef.current || node.type !== 'entity' || view.layout==='levels' || node.data.expanded || !node.data.drill) return; toggle(node.id); }}
-   onNodeContextMenu={(event,node)=>{event.preventDefault();event.stopPropagation();if(node.type!=='entity'){setContext({x:event.clientX,y:event.clientY,viewId:view.id});return;}promote(node.id);onEntity(node.data.entity.id);setContext({x:event.clientX,y:event.clientY,entityId:node.data.entity.id,nodeId:node.id,viewId:node.data.viewId});}}
+   onNodeContextMenu={(event,node)=>{event.preventDefault();event.stopPropagation();if(node.type!=='entity'){setContext({x:event.clientX,y:event.clientY,viewId:String(node.data.viewId??view.id)});return;}promote(node.id);onEntity(node.data.entity.id);setContext({x:event.clientX,y:event.clientY,entityId:node.data.entity.id,nodeId:node.id,viewId:node.data.viewId});}}
    onEdgeContextMenu={(event,edge)=>{event.preventDefault();event.stopPropagation();const relation=model.relations.find(relation=>relation.id===edge.data?.relationId);if(relation){onRelation(relation);setContext({x:event.clientX,y:event.clientY,relationId:relation.id,viewId:view.id});}}}
    onPaneContextMenu={event=>{event.preventDefault();setContext({x:event.clientX,y:event.clientY,viewId:view.id});}}
    onPaneClick={() => {setContext(null);setFocusChoice(null);}}

@@ -9,7 +9,7 @@ import type {MailSetup,SmtpSettings} from '../../shared/mail.ts';
 import type {SQL} from './database.ts';
 import {fail} from './security.ts';
 
-export type Mail={to:string;subject:string;text:string};
+export type Mail={to:string;subject:string;text:string;html?:string};
 type Stored=SmtpSettings&{secret:string};
 const line=z.string().trim().min(1).max(160).regex(/^[^\r\n\0]+$/);
 const input=z.object({
@@ -36,11 +36,11 @@ export function templates(origin:string,url=origin+'/#/login',resource='Example 
   test:{event:'SMTP test',subject:'OmniDocs SMTP test',text:'This is a test message from your OmniDocs mail settings.'},
  };
 }
-export async function queueMail(sql:SQL,to:string,message:Pick<Mail,'subject'|'text'>,expires=Date.now()+86400_000){
+export async function queueMail(sql:SQL,to:string,message:Pick<Mail,'subject'|'text'|'html'>,expires=Date.now()+86400_000){
  const id=randomUUID();
  await trackMail(sql,id,to,message.subject);
- await sql.run('INSERT INTO mail_outbox(id,recipient,subject,body,next_at,expires_at) VALUES(?,?,?,?,?,?)',
-  [id,to,message.subject,message.text,Date.now(),expires]);
+ await sql.run('INSERT INTO mail_outbox(id,recipient,subject,body,html,next_at,expires_at) VALUES(?,?,?,?,?,?,?)',
+  [id,to,message.subject,message.text,message.html??null,Date.now(),expires]);
  return id;
 }
 export async function readSmtp(sql:SQL):Promise<Stored|null>{

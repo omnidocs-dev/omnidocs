@@ -23,7 +23,10 @@ export function PageTemplates({editor,report}:{editor:Editor;report:(message:str
  function insert(title:string,blocks:JSONContent[],kind?:string){
   if(editor.isDestroyed)return;
   const doc=editor.state.doc;
-  if(!doc.firstChild?.textContent&&doc.childCount===2&&doc.lastChild?.type.name==='paragraph'&&!doc.lastChild.content.size){
+  const blank=doc.firstChild?.type.name==='heading'&&!doc.firstChild.content.size&&
+   doc.childCount===(doc.maybeChild(1)?.type.name==='reference'?3:2)&&
+   doc.lastChild?.type.name==='paragraph'&&!doc.lastChild.content.size;
+  if(blank){
    editor.commands.setContent({type:'doc',content:[heading(title,1),...blocks]});
    editor.commands.focus('start');
   }else editor.chain().focus().insertContentAt(doc.content.size,blocks).run();
@@ -34,13 +37,14 @@ export function PageTemplates({editor,report}:{editor:Editor;report:(message:str
   <option value="">Standard page</option>
   {categories.map(c=><option key={c} value={c}>{c==='API reference'?c:'ADR · '+c}</option>)}
  </select>
- <button onClick={()=>upload.current?.click()} title="Append an OpenAPI or Swagger file">OpenAPI ↑</button>
- <input hidden ref={upload} type="file" aria-label="Import OpenAPI" accept=".json,.yaml,.yml" onChange={async event=>{
+ <button onClick={()=>upload.current?.click()} title="Import JSON or YAML into a blank page or append to this page">Import Swagger / OpenAPI</button>
+ <input hidden ref={upload} type="file" aria-label="Import Swagger or OpenAPI file" accept=".json,.yaml,.yml,application/json" onChange={async event=>{
   const file=event.target.files?.[0];event.target.value='';
   if(!file)return;
   if(file.size>500000)return report('Use an OpenAPI file under 500 KB.');
   try{
    const {title,blocks}=importSpec(await file.text());
+   report('');
    insert(title,blocks.slice(1),'API reference');
   }catch{report('Cannot import this definition. Use OpenAPI 3 or Swagger 2 with 1–300 HTTP operations and no YAML aliases.');}
  }}/>

@@ -1,3 +1,4 @@
+import {PageDirection} from './pageDirection';
 import {useEffect,useState} from 'react';
 import {diffWordsWithSpace} from 'diff';
 import type {JSONContent} from '@tiptap/core';
@@ -84,7 +85,7 @@ function changes(a:JSONContent,b:JSONContent){
  return diff.map((part,i)=>part.added?<ins key={i}>{part.value}</ins>:part.removed?<del key={i}>{part.value}</del>:part.value);
 }
 function Snapshot({content}:{content:JSONContent}){
- const editor=useEditor({extensions:pageExtensions(),content,editable:false});
+ const editor=useEditor({extensions:[PageDirection,...pageExtensions()],content,editable:false});
  return <EditorContent editor={editor} className="pg-content pg-snapshot"/>;
 }
 
