@@ -69,6 +69,7 @@ export function KnowledgeSearch({space,trigger=true,close}:{space?:Scope;trigger
 
 function Assistant({space,term,close}:{space:string;term:string;close:()=>void}){
  const url='/api/spaces/'+space+'/assistant';
+ const [depth,setDepth]=useState(1);
  const [provider,configure]=useState<{host?:string;model?:string}>();
  const [question,type]=useState(''),[busy,wait]=useState(false),[error,report]=useState('');
  const [result,display]=useState<{answer:string;sources:KnowledgeItem[]}>();
@@ -77,18 +78,20 @@ function Assistant({space,term,close}:{space:string;term:string;close:()=>void})
   wait(true);report('');display(undefined);
   try{
    const {csrf}=await pageRequest<{csrf:string}>('/api/auth/me');
-   display(await pageRequest<{answer:string;sources:KnowledgeItem[]}>(url,csrf,{question,query:term}));
+   display(await pageRequest<{answer:string;sources:KnowledgeItem[]}>(url,csrf,{question,query:term,depth}));
   }catch(e){report((e as Error).message);}
   finally{wait(false);}
  }
  return <details className="pg-assistant">
   <summary>Ask about these results</summary>
-  {provider?.model?<><p>Send your question and up to six matching titles and excerpts to {provider.model} at {provider.host}. Verify answers against the sources.</p>
-   <textarea aria-label="Question" rows={2} placeholder="What does this service do?" value={question} maxLength={800} onChange={event=>type(event.target.value)}/>
+  {provider?.model?<><p>Send your question and up to six matching or connected titles and excerpts to {provider.model} at {provider.host}. Restricted pages are excluded. Do not send secrets. Verify answers against the sources.</p>
+   <label>Evidence scope <select value={depth} onChange={e=>setDepth(Number(e.target.value))}><option value={1}>Direct connections</option><option value={2}>Up to two links away</option><option value={3}>Up to three links away</option></select></label>
+   <div>{['Identify architectural risks and suggest concrete fixes.','Which callers would a breaking change affect?','What evidence is missing for a release?'].map(q=><button type="button" key={q} onClick={()=>{type(q);setDepth(3);}}>{q}</button>)}</div>
+   <textarea aria-label="Question"   rows={2} placeholder="What does this service do?" value={question} maxLength={800} onChange={event=>type(event.target.value)}/>
    <button disabled={busy||question.trim().length<2} onClick={ask}>{busy?'Waiting for model…':'Send question'}</button>
   </>:provider?<p>Ask your administrator to configure a model to enable answers. Search remains local.</p>:null}
   {error&&<p role="alert">{error}</p>}
   {result&&<><p dir="auto" style={{whiteSpace:'pre-wrap'}}>{result.answer}</p>
-   {result.sources.map((s,i)=><a href={s.url} key={s.url} onClick={close}>[{i+1}] {s.name}</a>)}</>}
+   {result.sources.map((s,i)=><a href={s.url} key={s.url} onClick={close}>[{i+1}] {s.name}<small dir="auto">{s.detail}</small></a>)}</>}
  </details>;
 }

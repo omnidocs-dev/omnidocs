@@ -127,7 +127,7 @@ export async function layoutCanvas(model: Model, view: View, expanded: ReadonlyS
   const open = expanded.has(id) && child && !stack.has(child.id);
   const inner = open ? await layoutCanvas(model, child, expanded, id, stack, occurrences, options, symbols) : undefined;
   const node: LayoutNode = { id, entity, view, child: child && !stack.has(child.id) ? child : undefined, parentId,
-   expanded: !!inner, position: { x: 0, y: 0 }, width: inner ? Math.max(390, inner.width) : symbols ? 196 : 274, height: inner ? Math.max(230, inner.height + 100) : symbols ? 176+(elementTypeLabel(entity).length>18?25:0)+(entity.name.length>22?23:0) : (view.entryPoints.some(entry => entry.node === entityId) ? 276 : 246) + (entity.name.length > 24 ? 24 : 0) + (entity.description.length > 110 ? 22 : 0) };
+   expanded: !!inner, position: { x: 0, y: 0 }, width: inner ? Math.max(390, inner.width) : entity.implementation ? 336 : symbols ? 196 : 274, height: inner ? Math.max(230, inner.height + 100) : entity.implementation ? 246+22*(Math.min(5,entity.implementation.fields?.length??0)+Math.min(5,entity.implementation.methods?.length??0)) : symbols ? 176+(elementTypeLabel(entity).length>18?25:0)+(entity.name.length>22?23:0) : (view.entryPoints.some(entry => entry.node === entityId) ? 276 : 246) + (entity.name.length > 24 ? 24 : 0) + (entity.description.length > 110 ? 22 : 0) };
   return { node, inner };
  }));
  const items = prepared.filter((item): item is NonNullable<typeof item> => !!item);

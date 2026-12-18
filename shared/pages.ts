@@ -10,10 +10,11 @@ export type PageComment={id:string;author:string;created:number;version:number;b
 export type PageData={watching:boolean;content:JSONContent;versions:PageVersion[];comments:PageComment[]};
 export const pageBase=(space:string)=>'#/space/'+space+'/pages';
 export const pageUrl=(space:string,id:string)=>pageBase(space)+'/'+id;
+export const operationUrl=(space:string,id:string,heading:string,index:number,row?:number)=>pageUrl(space,id)+'/operation/'+encodeURIComponent(heading)+'/'+index+(row===undefined?'':'/'+row);
 export const modelUrl=(space:string,kind:'entity'|'view'|'relation',id:string)=>'#/space/'+space+'/'+kind+'/'+encodeURIComponent(id);
 export const canWrite=(role:PageRole)=>role==='owner'||role==='editor';
 
 export type PageMember={id:string;name:string};
 export type PageDraft={revision:string;base:number;updated:number;content:JSONContent};
-export type PageNotice={id:string;space:string;page:string;title:string;actor:string;kind:'mention'|'comment'|'update'|'reply';created:number;seen:number;thread:string|null};
+export type PageNotice={id:string;space:string;page:string;title:string;actor:string;kind:'code'|'review'|'due'|'changes'|'approved'|'mention'|'comment'|'update'|'reply';created:number;seen:number;thread:string|null};
 export const draftKey=(page?:string,parent?:string|null)=>page??'new-'+(parent??'root');

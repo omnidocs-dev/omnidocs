@@ -11,7 +11,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createRequire} from 'node:module';
 import {mkdir,chmod,lstat,realpath} from 'node:fs/promises';
 import path from 'node:path';
-export interface SQL {all<T=Record<string,unknown>>(sql:string,params?:unknown[]):Promise<T[]>;run(sql:string,params?:unknown[]):Promise<void>}
+export interface SQL {vault?:import('./secret-storage.ts').Vault;all<T=Record<string,unknown>>(sql:string,params?:unknown[]):Promise<T[]>;run(sql:string,params?:unknown[]):Promise<void>}
 export type TransactionMode = 'global' | 'read' | 'independent' | {space:string};
 export interface Database {kind:'postgres'|'sqlite';transaction<T>(fn:(sql:SQL)=>Promise<T>,mode?:TransactionMode):Promise<T>;close():Promise<void>}
 type PostgresTransaction={unsafe<T>(statement:string,params?:unknown[]):Promise<T[]>};
@@ -40,10 +40,10 @@ export async function resolveServiceDataRoot(directory:string){
  return realpath(directory);
 }
 
-export async function connectDatabase(filename:string,url?:string):Promise<Database>{
+export async function connectDatabase(filename:string,url?:string,socket?:string):Promise<Database>{
  if(url){
   const postgres=createRequire(import.meta.url)('postgres') as (url:string,options:{max:number;connect_timeout:number})=>PostgresClient;
-  const pool=postgres(url,{max:8,connect_timeout:5});
+  const pool=postgres(url,{max:8,connect_timeout:5,...(socket?{path:socket,onnotice:()=>{}}:{})});
   function statement(sql:string){
    let index=0;
    return sql.replace(/\?/g,()=>`$${++index}`);
@@ -74,12 +74,41 @@ export async function connectDatabase(filename:string,url?:string):Promise<Datab
  const sql:SQL={all:async(text,args=[])=>db.prepare(text).all(...args as (string|number|null)[]) as never,run:async(text,args=[])=>{db.prepare(text).run(...args as (string|number|null)[]);}};
  return{kind:'sqlite',transaction(fn){const operation=queue.catch(()=>{}).then(async()=>{db.exec('BEGIN IMMEDIATE');try{const value=await fn(sql);db.exec('COMMIT');return value;}catch(error){db.exec('ROLLBACK');throw error;}});queue=operation;return operation;},async close(){await queue.catch(()=>{});db.close();}};
 }
-export async function migrate(db:Database){await db.transaction(async sql=>{
+// Keep the original bootstrap idempotent. Append new transactional migrations
+// here in order. Never rename or reuse an applied entry.
+export const migrations = [
+ {id:1,name:'baseline-fda3691',apply:async (_sql:SQL)=>{}},
+ {id:2,name:'engineering-catalog',apply:async(sql:SQL)=>{
+  await sql.run('CREATE TABLE IF NOT EXISTS engineering_records (space TEXT NOT NULL REFERENCES resources(id),id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(space,id))');
+  await sql.run('CREATE TABLE IF NOT EXISTS engineering_personal (space TEXT NOT NULL REFERENCES resources(id),member TEXT NOT NULL REFERENCES users(id),target TEXT NOT NULL,action TEXT NOT NULL,PRIMARY KEY(space,member,target,action))');
+ }},
+ {id:3,name:'release-content',apply:async(sql:SQL)=>{
+  await sql.run('CREATE TABLE IF NOT EXISTS engineering_snapshots (space TEXT NOT NULL,id TEXT NOT NULL,content TEXT NOT NULL,PRIMARY KEY(space,id),FOREIGN KEY(space,id) REFERENCES engineering_records(space,id))');
+ }},
+] as const;
+export async function migrationLevel(sql:SQL){
+ const rows=await sql.all<{id:number;name:string}>('SELECT id,name FROM omnidocs_migrations ORDER BY id');
+ for(const [index,row] of rows.entries()){
+  const expected=migrations[index];
+  if(!expected||expected.id!==row.id||expected.name!==row.name)
+   throw new Error('Unknown or out-of-order database migration. Use a compatible release.');
+ }
+ return rows.length;
+}
+export async function migrate(db:Database){
+ await db.transaction(sql=>applyMigrations(sql,db.kind));
+}
+export async function applyMigrations(sql:SQL,kind:Database['kind']){
+ await sql.run('CREATE TABLE IF NOT EXISTS omnidocs_migrations (id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE,applied_at BIGINT NOT NULL)');
+ const level=await migrationLevel(sql);
  const statements=[
  'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,password TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0,created_at BIGINT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),csrf TEXT NOT NULL,expires BIGINT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS auth_tokens (hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),purpose TEXT NOT NULL,expires BIGINT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS resources (id TEXT PRIMARY KEY,kind TEXT NOT NULL,parent_id TEXT REFERENCES resources(id),owner_id TEXT NOT NULL REFERENCES users(id),name TEXT NOT NULL,description TEXT NOT NULL,created_at BIGINT NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS git_indexes (id TEXT PRIMARY KEY,space TEXT NOT NULL REFERENCES resources(id) ON DELETE CASCADE,server TEXT NOT NULL,project_id BIGINT NOT NULL,project TEXT NOT NULL,revision TEXT NOT NULL,secret TEXT NOT NULL,rules TEXT NOT NULL,hook TEXT,latest TEXT,baseline TEXT,history TEXT NOT NULL,changed INTEGER NOT NULL DEFAULT 0,checked BIGINT NOT NULL DEFAULT 0,due BIGINT NOT NULL DEFAULT 0,lease BIGINT NOT NULL DEFAULT 0,failure TEXT,UNIQUE(space,server,project_id,revision))',
+ 'CREATE TABLE IF NOT EXISTS git_notices (id TEXT PRIMARY KEY,repo TEXT NOT NULL UNIQUE REFERENCES git_indexes(id) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(id),created BIGINT NOT NULL,seen INTEGER NOT NULL DEFAULT 0)',
+ 'CREATE INDEX IF NOT EXISTS git_due ON git_indexes(due)',
  'CREATE TABLE IF NOT EXISTS memberships (id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES resources(id),email TEXT NOT NULL,role TEXT NOT NULL,UNIQUE(scope_id,email))',
  'CREATE TABLE IF NOT EXISTS invitations (id TEXT PRIMARY KEY,scope_id TEXT NOT NULL REFERENCES resources(id),email TEXT NOT NULL,role TEXT NOT NULL,expires BIGINT NOT NULL,accepted INTEGER NOT NULL DEFAULT 0,revoked INTEGER NOT NULL DEFAULT 0)',
  'CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY,hash TEXT UNIQUE NOT NULL,space_id TEXT NOT NULL REFERENCES resources(id),mode TEXT NOT NULL,emails TEXT NOT NULL,expires BIGINT NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,created_at BIGINT NOT NULL)',
@@ -90,22 +119,22 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
  for(const statement of [...statements,adminSessionSchema,...adminOtpSchema,...historySchema,...pageSchema,...managementSchema,...deliverySchema,...registrationSchema,...captchaSchema,...zitadelSchema])await sql.run(statement);
  await migratePlans(sql);
  for(const [name,definition] of Object.entries({platform_role:"TEXT NOT NULL DEFAULT 'member'",login_name:'TEXT'})){
-  const [column]=await sql.all(db.kind==='postgres'
+  const [column]=await sql.all(kind==='postgres'
    ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='users' AND column_name=?"
    : "SELECT 1 FROM pragma_table_info('users') WHERE name=?",[name]);
   if(!column)await sql.run(`ALTER TABLE users ADD COLUMN ${name} ${definition}`);
  }
  await sql.run('CREATE UNIQUE INDEX IF NOT EXISTS users_login_name ON users(login_name)');
  await sql.run("CREATE UNIQUE INDEX IF NOT EXISTS users_single_site_admin ON users(platform_role) WHERE platform_role='admin'");
- const [adminSessionUser]=await sql.all(db.kind==='postgres'
+ const [adminSessionUser]=await sql.all(kind==='postgres'
   ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='admin_sessions' AND column_name='user_id'"
   : "SELECT 1 FROM pragma_table_info('admin_sessions') WHERE name='user_id'");
  if(!adminSessionUser)await sql.run('ALTER TABLE admin_sessions ADD COLUMN user_id TEXT REFERENCES users(id)');
- const [htmlColumn]=await sql.all(db.kind==='postgres'
+ const [htmlColumn]=await sql.all(kind==='postgres'
   ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='mail_outbox' AND column_name='html'"
   : "SELECT 1 FROM pragma_table_info('mail_outbox') WHERE name='html'");
  if(!htmlColumn)await sql.run('ALTER TABLE mail_outbox ADD COLUMN html TEXT');
- const [expiryColumn]=await sql.all(db.kind==='postgres'
+ const [expiryColumn]=await sql.all(kind==='postgres'
   ? "SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='mail_outbox' AND column_name='expires_at'"
   : "SELECT 1 FROM pragma_table_info('mail_outbox') WHERE name='expires_at'");
  if(!expiryColumn){
@@ -123,4 +152,8 @@ export async function migrate(db:Database){await db.transaction(async sql=>{
  await sql.run('CREATE INDEX IF NOT EXISTS mail_outbox_expiry ON mail_outbox(expires_at)');
  await sql.run('CREATE INDEX IF NOT EXISTS rate_limit_expiry ON rate_limits(expires)');
  await sql.run('CREATE INDEX IF NOT EXISTS auth_token_expiry ON auth_tokens(expires)');
-});}
+ for(const step of migrations.slice(level)){
+  await step.apply(sql);
+  await sql.run('INSERT INTO omnidocs_migrations(id,name,applied_at) VALUES(?,?,?)',[step.id,step.name,Date.now()]);
+ }
+}

@@ -1,4 +1,7 @@
+import {readSecretFiles} from './service/secret-files.ts';
+readSecretFiles(process.env);
 import {readFileSync} from 'node:fs';
+import {protectStorage} from './service/secret-storage.ts';
 import path from 'node:path';
 import {connectDatabase,migrate,serviceDatabaseURL} from './service/database.ts';
 import {readAdminAccount,resetAdminAuthenticator,resetAdminPassword} from './service/admin.ts';
@@ -12,6 +15,11 @@ try{
    else console.log(`Administrator: ${admin.username}`);
    break;
   }
+  case 'rotate-keys':
+   await migrate(db);
+   await protectStorage(db,process.env.OMNIDOCS_SERVICE_DATA??'.service-data',true);
+   console.log('Protected data re-encrypted. Retain the updated keyring.');
+   break;
   case 'rotate-password': {
    await migrate(db);
    const username=await resetAdminPassword(db,process.env.OMNIDOCS_ADMIN_USERNAME||'admin',readFileSync(0,'utf8'));
@@ -20,7 +28,8 @@ try{
   }
   case 'rotate-otp': {
    await migrate(db);
-   const key=await resetAdminAuthenticator(db);
+   const secured=await protectStorage(db,process.env.OMNIDOCS_SERVICE_DATA??'.service-data');
+   const key=await resetAdminAuthenticator(secured);
    console.log('Save the new authenticator setup key now. Existing sessions were revoked.');
    console.log(key);
    break;

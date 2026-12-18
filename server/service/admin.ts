@@ -1,3 +1,4 @@
+import {vault} from './secret-storage.ts';
 import type {MailService} from './mail.ts';
 import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import type {Request} from 'express';
@@ -67,8 +68,8 @@ export async function bootstrapAdmin(db:Database,input?:AdminCredentials){
   }
   if(admin&&config.totpSecret){
    await sql.run("UPDATE admin_mfa SET environment_id='', secret=CASE WHEN environment_id=? THEN secret ELSE ? END WHERE id=1 AND environment_id<>''",
-    [digest(config.totpSecret),config.totpSecret]);
-   await sql.run("INSERT INTO admin_mfa(id,environment_id,secret) VALUES(1,'',?) ON CONFLICT(id) DO NOTHING",[config.totpSecret]);
+    [digest(config.totpSecret),vault(sql).seal('admin_mfa:1',config.totpSecret)]);
+   await sql.run("INSERT INTO admin_mfa(id,environment_id,secret) VALUES(1,'',?) ON CONFLICT(id) DO NOTHING",[vault(sql).seal('admin_mfa:1',config.totpSecret)]);
   }
  });
 }
@@ -89,7 +90,7 @@ export async function resetAdminAuthenticator(db:Database){
  return db.transaction(async sql=>{
   if(!await readAdminAccount(sql))fail(409,'Create an administrator before resetting the authenticator.');
   const key=generateTotpSecret();
-  await sql.run("INSERT INTO admin_mfa(id,environment_id,secret) VALUES(1,'',?) ON CONFLICT(id) DO UPDATE SET environment_id=excluded.environment_id,secret=excluded.secret",[key]);
+  await sql.run("INSERT INTO admin_mfa(id,environment_id,secret) VALUES(1,'',?) ON CONFLICT(id) DO UPDATE SET environment_id=excluded.environment_id,secret=excluded.secret",[vault(sql).seal('admin_mfa:1',key)]);
   await sql.run('DELETE FROM admin_sessions');
   await sql.run('DELETE FROM admin_otp_steps');
   return key;
@@ -138,7 +139,7 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   const [stored]=await sql.all<{secret:string}>('SELECT secret FROM admin_mfa WHERE id=1');
   const value=stored?.secret;
   if(!value)return undefined;
-  const key=decodeBase32(value);
+  const key=decodeBase32(vault(sql).open('admin_mfa:1',value));
   return {key,id:digest(key.toString('hex'))};
  }
  type Authenticator=NonNullable<Awaited<ReturnType<typeof authenticator>>>;
@@ -214,7 +215,7 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   const key=generateTotpSecret(),expires=Date.now()+enrollmentTtl*1000;
   await sql.run('DELETE FROM admin_mfa_pending WHERE expires<=?',[Date.now()]);
   await sql.run(`INSERT INTO admin_mfa_pending(session_hash,secret,expires) VALUES(?,?,?)
-   ON CONFLICT(session_hash) DO UPDATE SET secret=excluded.secret, expires=excluded.expires`,[current.hash,key,expires]);
+   ON CONFLICT(session_hash) DO UPDATE SET secret=excluded.secret, expires=excluded.expires`,[current.hash,vault(sql).seal('admin_mfa_pending:'+current.hash,key),expires]);
   return {body:{key,expires}};
  },false);
  route('post',`${prefix}/mfa/confirm`,async({sql,req})=>{
@@ -222,10 +223,11 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   const {code}=z.object({code:codeInput}).strict().parse(req.body);
   const [pending]=await sql.all<{secret:string}>('SELECT secret FROM admin_mfa_pending WHERE session_hash=? AND expires>?',[current.hash,Date.now()]);
   if(!pending)fail(409,'Start authenticator setup again. The previous key expired.');
-  const key=decodeBase32(pending.secret),keyId=digest(key.toString('hex'));
+  const setup=vault(sql).open('admin_mfa_pending:'+current.hash,pending.secret);
+  const key=decodeBase32(setup),keyId=digest(key.toString('hex'));
   await consumeCode(sql,{key,id:keyId},code);
   await sql.run(`INSERT INTO admin_mfa(id,environment_id,secret) VALUES(1,'',?)
-   ON CONFLICT(id) DO UPDATE SET environment_id=excluded.environment_id, secret=excluded.secret`,[pending.secret]);
+   ON CONFLICT(id) DO UPDATE SET environment_id=excluded.environment_id, secret=excluded.secret`,[vault(sql).seal('admin_mfa:1',setup)]);
   await sql.run('DELETE FROM admin_sessions');
   await sql.run('DELETE FROM admin_otp_steps WHERE key_id<>?',[keyId]);
   return newSession(sql,admin!,keyId);

@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {access,ancestors,fail,type Role,type User} from './security.ts';
 import type {SQL} from './database.ts';
+import {disabled} from './engineering-settings.ts';
 import type {PageMember,PagePolicy,PageRole,PageNotice} from '../../shared/pages.ts';
 
 export const collaborationSchema=[
@@ -16,7 +17,7 @@ export function inheritedRole(policy:PagePolicy,role:PageRole,email:string):Page
  return policy.rules.find(item=>item.email===email)?.role??(policy.inherit?role:'none');
 }
 
-async function policies(sql:SQL,page:string){
+export async function policies(sql:SQL,page:string){
  const rows=await sql.all<{policy:string;archived:number}>(`WITH RECURSIVE branch(id,parent,policy,archived) AS (
   SELECT id,parent,policy,archived FROM wiki_pages WHERE id=?
   UNION ALL SELECT p.id,p.parent,p.policy,p.archived FROM wiki_pages p JOIN branch b ON b.parent=p.id
@@ -68,7 +69,14 @@ export async function inbox(sql:SQL,user?:User){
   if(!allowed.has(item.page))allowed.set(item.page,visible(await policies(sql,item.page),user.email,role==='owner'));
   if(allowed.get(item.page))result.push(item);
  }
- return result;
+ if(!disabled('repo')){
+  const updates=await sql.all<{id:string;space:string;title:string;created:number;seen:number;repo:string}>(`SELECT n.id,n.repo,n.created,n.seen,g.space,r.name AS title
+   FROM git_notices n JOIN git_indexes g ON g.id=n.repo JOIN resources r ON r.id=g.space
+   WHERE n.recipient=? AND r.owner_id=? ORDER BY n.created DESC LIMIT 100`,[user.id,user.id]);
+  for(const u of updates)if((await access(sql,user,u.space)).role==='owner')
+   result.push({...u,page:'',actor:'GitLab',kind:'code',thread:u.repo});
+ }
+ return result.sort((a,b)=>Number(b.created)-Number(a.created)).slice(0,100);
 }
 
 export async function clearDraft(sql:SQL,space:string,writer:string,target:string,revision:unknown){

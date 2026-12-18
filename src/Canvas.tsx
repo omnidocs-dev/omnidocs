@@ -1,3 +1,4 @@
+import {IndexBadge} from './CodeIntelligence';
 import {DeploymentPlane} from './DeploymentPlane';
 import {DeploymentGlyph} from './DeploymentGlyph';
 import {deploymentTypes} from '../shared/deployment-types';
@@ -8,7 +9,7 @@ import {abstractionLevel} from '../shared/ownership-frames';
 import { createContext, useContext, useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { ReactFlow, getViewportForBounds, ConnectionMode, SelectionMode, applyNodeChanges, type NodeChange, Background, Controls, MiniMap, Handle, Position, MarkerType, BaseEdge, getSmoothStepPath, useNodesState, useEdgesState, useNodesInitialized, useNodes, useReactFlow, useStore, useUpdateNodeInternals, type Node, type Edge, type EdgeProps, type NodeProps, type Viewport, type ReactFlowInstance } from '@xyflow/react';
 import { ArrowUpRight, ChatDots, Cube, Database, User, Stack, Globe, Code, HardDrives, Queue, ArrowsOut, CaretUp, Info, Graph, TextT, Plus } from '@phosphor-icons/react';
-import { elementTypeLabel,typeForEntity } from '../shared/element-types';
+import { elementTypes,elementTypeLabel,typeForEntity } from '../shared/element-types';
 import { type Model, type Entity, type View, type Relation } from '../shared/model';
 import {portSides} from '../shared/connection-ports';
 import {defaultArrangement,type Arrangement,type LayoutSnapshot} from '../shared/layout-state';
@@ -73,8 +74,12 @@ function EntityNode({ id,data }: NodeProps<DiagramNode>) {
   </div>;
  }
  return <div className={`entity-node kind-${entity.kind} theme-${appearance} ${data.active ? 'is-active' : ''}`} data-c4-level={level} data-deployment-shape={deployment?.shape}>
-  {handles}{data.entryLabel && <div className="entry-marker">↳ Data entry · {data.entryLabel}</div>}<div className="entity-top"><span className="entity-symbol">{symbol}</span><span className={`entity-kind${deployment?' deployment-type-label':''}`}>{level&&<span className="entity-level">{level}</span>}{elementTypeLabel(entity)}</span>{data.drill && <ArrowUpRight size={17} className="drill-arrow"/>}</div>
-  <div className="entity-name" dir="auto" title={entity.name}>{entity.name}</div><p dir="auto" title={entity.description}>{entity.description}</p>
+  <IndexBadge entity={entity}/>{handles}{data.entryLabel && <div className="entry-marker">↳ Data entry · {data.entryLabel}</div>}<div className="entity-top"><span className="entity-symbol">{symbol}</span><span className={`entity-kind${deployment?' deployment-type-label':''}`}>{level&&<span className="entity-level">{level}</span>}{elementTypeLabel(entity)}</span>{data.drill && <ArrowUpRight size={17} className="drill-arrow"/>}</div>
+  <div className="entity-name" dir="auto" title={entity.name}>{entity.name}</div>{entity.kind==='code'&&entity.implementation?<div className="code-members" title={entity.description}>
+   <small>{[entity.implementation.packageName,entity.implementation.language].filter(Boolean).join(' · ')}</small>
+   {(['fields','methods'] as const).map(key=>entity.implementation?.[key]?.length?<section key={key}>{entity.implementation[key].slice(0,4).map((v,i)=><code title={v} key={i}>{v}</code>)}{entity.implementation[key].length>4&&<small>+{entity.implementation[key].length-4} more</small>}</section>:null)}
+   {!entity.implementation.fields?.length&&!entity.implementation.methods?.length&&<span>{entity.description}</span>}
+  </div>:<p dir="auto" title={entity.description}>{entity.description}</p>}
   {data.active&&data.addNext?<button type="button" className="entity-bottom flow-node-next nodrag nopan" onClick={event=>{event.stopPropagation();data.addNext?.();}}><Plus size={18}/>Add next item</button>:<div className="entity-bottom"><TechnologyLogos technology={entity.technology}/>{data.drill ? <><Stack size={14}/><span>Double-click · {data.drill}</span><span className="node-next">＋</span></> : entity.code.length ? <><Code size={14}/><span>{entity.code.length} code {entity.code.length === 1 ? 'mapping' : 'mappings'}</span><ArrowUpRight size={13}/></> : <><span className="tech-dot"/><span className="entity-technology" dir="auto" title={entity.technology}>{entity.technology || 'View documentation'}</span><ArrowUpRight size={13}/></>}</div>}
  </div>;
 }
@@ -401,21 +406,43 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
    actions.push({label:'Add next item',run:()=>request('flow-next',contextEntity.id,view.id)});
   actions.push({label:'Edit item',run:()=>request('edit',contextEntity.id)});
   if(child){actions.push({label:'Add existing item inside',run:()=>request('include',contextEntity.id,child.id)},{label:'Open next level',run:()=>onNavigate?.(child.id)},{label:'Add item inside',run:()=>{if(context?.nodeId&&!nodes.find(node=>node.id===context.nodeId)?.data.expanded)toggle(context.nodeId);request('add',contextEntity.id,child.id);}});if(context?.nodeId)actions.push({label:nodes.find(node=>node.id===context.nodeId)?.data.expanded?'Collapse details':'Expand details here',run:()=>toggle(context.nodeId!)});}
-  else if(view.layout!=='levels'&&['system','external','container','database','queue','deployment'].includes(contextEntity.kind))actions.push({label:'Create next level',run:()=>request('next',contextEntity.id)});
+  else if(view.layout!=='levels'&&['system','external','container','database','queue','component','deployment'].includes(contextEntity.kind))actions.push({label:'Create next level',run:()=>request('next',contextEntity.id)});
   actions.push({label:'Draw connection',run:()=>request('connect',contextEntity.id)},{label:view.type==='dataflow'?'Remove item from flow':'Delete item…',danger:true,run:()=>request('delete',contextEntity.id)});
  }else if(contextRelation)actions.push({label:'View relationship',run:()=>onRelation(contextRelation)},{label:'Edit connection',run:()=>request('edit',contextRelation.id)},{label:view.type==='dataflow'?'Remove connection from flow':'Delete connection',danger:true,run:()=>request('delete',contextRelation.id)});
  else actions.push({label:'Add existing item',run:()=>request('include')},{label:'Add item',run:()=>request('add')},{label:'Draw connection',run:()=>request('connect')},{label:'Fit diagram',run:()=>void instance.current?.fitView({padding:0.12,maxZoom:1,minZoom:0.05})},{label:'Clear focus',run:()=>setFocusChoice(null)});
- if(readOnly||model.importInfo&&(!model.importInfo.authoritativeSource||model.importInfo.integrity!=='verified')) for(const action of actions)if(!['View documentation','View relationship','Open next level','Expand details here','Collapse details','Fit diagram','Clear focus'].includes(action.label)){action.disabled=true;action.title=readOnly?'Read-only access.':'View only: connect a verified editable model.';}
+ if(view.type==='code'&&context&&!contextRelation){
+  if(contextEntity){
+   const edit=(focus:EditorRequest['focus'])=>onAction?.({action:'edit',focus,id:contextEntity.id,viewId:view.id});
+   actions.splice(1,0,{label:'Link GitLab file or directory…',run:()=>edit('git')},{label:'Add field',run:()=>edit('fields')},{label:'Add method',run:()=>edit('methods')},{label:'Edit source snippet',run:()=>edit('snippet')});
+   actions.splice(2,0,{label:'Duplicate item',run:()=>request('duplicate',contextEntity.id)},
+    {label:'Show dependencies',run:()=>focusOn({kind:'node',id:context.nodeId!})});
+   if(model.entities.some(e=>e.id!==contextEntity.id&&view.nodes.includes(e.id)&&typeForEntity(e)==='interface'))
+    actions.splice(3,0,{label:'Implement interface',run:()=>request('implements',contextEntity.id)});
+   actions[0]={label:'View code',run:()=>onEntity(contextEntity.id)};
+  }else{
+   actions.unshift({label:'Import Go files or paste code…',run:()=>request('import-go')},
+    ...elementTypes.filter(t=>t.kind==='code'&&t.id!=='code').map(t=>({label:'Add '+t.label,run:()=>onAction?.({action:'add',viewId:view.id,subtype:t.id})})));
+  }
+ }
+ if(readOnly||model.importInfo&&(!model.importInfo.authoritativeSource||model.importInfo.integrity!=='verified')) for(const action of actions)if(!['Show dependencies','View code','View documentation','View relationship','Open next level','Expand details here','Collapse details','Fit diagram','Clear focus'].includes(action.label)){action.disabled=true;action.title=readOnly?'Read-only access.':'View only: connect a verified editable model.';}
  if(onPage&&context&&!readOnly){
   const target:CanvasTarget=contextEntity?{kind:'entity',id:contextEntity.id,label:contextEntity.name}
    :contextRelation?{kind:'relation',id:contextRelation.id,label:contextRelation.label||contextRelation.id}
    :{kind:'view',id:context.viewId,label:model.views.find(v=>v.id===context.viewId)?.name??view.name};
   actions.splice(1,0,
    {label:'New linked page ↗',title:'Create and edit in a new tab',run:()=>onPage(target,'create')},
-   {label:'Link existing page…',run:()=>onPage(target,'link')});
+   {label:'Link existing page…',run:()=>onPage(target,'link')},
+   {label:'Link API reference…',run:()=>onPage(target,'api')});
  }
  if (view.type === 'bpmn') return editing?null:<BpmnCanvas view={view} onEntity={onEntity}/>;
- return <div className="diagram-canvas" ref={container} data-deployment-view={deploymentView||undefined} data-isometric={isometric||undefined} data-editing={editing} data-connecting={editing && (connecting||drawing)} data-transition={animating ? 'expanding' : 'idle'} aria-busy={loading}>
+ return <div className="diagram-canvas" data-code-view={view.type==='code'||undefined} ref={container}
+  onDragOver={e=>{if(view.type==='code'&&e.dataTransfer.types.includes('Files'))e.preventDefault();}}
+  onDrop={e=>{
+   if(view.type!=='code'||!e.dataTransfer.files.length)return;
+   e.preventDefault();e.stopPropagation();
+   if(!readOnly&&(!model.importInfo||model.importInfo.authoritativeSource&&model.importInfo.integrity==='verified'))
+    onAction?.({action:'import-go',viewId:view.id,files:Array.from(e.dataTransfer.files)});
+  }} data-deployment-view={deploymentView||undefined} data-isometric={isometric||undefined} data-editing={editing} data-connecting={editing && (connecting||drawing)} data-transition={animating ? 'expanding' : 'idle'} aria-busy={loading}>
   {context&&<CanvasContextMenu x={context.x} y={context.y} title={contextEntity?.name??contextRelation?.label??'Canvas'} actions={actions} onClose={()=>setContext(null)}/>}
   <DeploymentAngle.Provider value={isometric}>
   <LinkLabels.Provider value={showLinkLabels}>

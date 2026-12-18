@@ -1,6 +1,10 @@
+import {gitIntegration} from './git-integration.ts';
+import {dashboard,reachable} from './dashboard.ts';
 import {registerJira} from './jira.ts';
 import {contentPolicy,publicAnalytics,readAnalytics} from './analytics.ts';
 import {queueDailyReports} from './daily-report.ts';
+import {sourceWorker,hookMatches,sources} from './engineering-sources.ts';
+import {remindReviews} from './engineering-workflows.ts';
 import {registerPages} from './pages.ts';
 import {expireMail,recordDelivery} from './mail-delivery.ts';
 import {mailService,queueInvitation,queueMail,readSmtp,templates,type Mail} from './mail.ts';
@@ -8,8 +12,10 @@ import * as oidc from 'openid-client';
 import {discoverZitadel,readZitadelSettings,zitadelCallback,zitadelErrorDetails} from './zitadel.ts';
 import {consumeCaptcha,createCaptcha,reserveCaptchaFreeAttempt} from './captcha.ts';
 import {registrationMode} from './registration.ts';
+import {shareHash,shareView,shareViews} from './share-view.ts';
+import {protectStorage,vault,mailContext} from './secret-storage.ts';
 import {adminEmailDomain,bootstrapAdmin,readAdminAccount,registerAdminRoutes,type AdminCredentials} from './admin.ts';
-import {initializeImportedHistory, publishedFiles, registerHistoryRoutes, reviewRequired, savePublished} from './history.ts';
+import {canCreateCodeView,initializeImportedHistory, publishedFiles, registerHistoryRoutes, reviewRequired, savePublished} from './history.ts';
 import express from 'express';
 import {randomUUID} from 'node:crypto';
 import {mkdir,writeFile,rename,rm} from 'node:fs/promises';
@@ -28,8 +34,8 @@ const email=z.string().trim().email().max(254).transform(normalizeEmail),passwor
 const resourceInput=z.object({kind:z.enum(['organization','project','space']),parentId:z.string().uuid().optional(),name,description:z.string().trim().min(1).max(2000)}).strict();
 export type {Mail} from './mail.ts';
 export type SecurityEvent={time:string;level:'info'|'warn';event:string;route:string;status?:number};
-export type ServiceOptions={root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
-type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string}|undefined;req:express.Request;prepared?:unknown};
+export type ServiceOptions={gitRead?:import('./git-client.ts').GitRead;root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
+type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string;passwordLogin:boolean}|undefined;req:express.Request;prepared?:unknown};
 type Reply={afterCommit?:()=>Promise<void>;status?:number;body?:unknown;cookie?:string};
 export async function createServiceApp(options:ServiceOptions){
  const adminAllowed=adminIPCheck(options.adminNetworks);
@@ -44,7 +50,8 @@ export async function createServiceApp(options:ServiceOptions){
  if(options.devMail&&!local)throw new Error('Development mail is only available on a loopback public URL.');
  const root=await resolveServiceDataRoot(options.root);
  const mail=mailService(root,origin,options.devMail?'Development mailbox':options.mail?'Webhook':'None');
- const db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);await migrate(db);
+ let db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);
+ try{await migrate(db);db=await protectStorage(db,root);}catch(error){await db.close();throw error;}
  const app=express();app.disable('x-powered-by');app.set('trust proxy',options.trustProxyHops??'loopback');
  if(wafAllowed)app.use((req,res,next)=>{
   const peer=req.socket.remoteAddress;
@@ -54,6 +61,15 @@ export async function createServiceApp(options:ServiceOptions){
  });
  app.use((_req,res,next)=>{res.set({'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':contentPolicy()});next();});
  app.use(['/api','/admin/api'],(_req,res,next)=>{res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});next();});
+ const integrations=sourceWorker(db);
+ const git=gitIntegration(db,origin,options.gitRead);
+ app.post('/api/gitlab/hooks/:key',express.json({limit:'2mb',inflate:false}),git.hook);
+ app.post('/api/engineering/hooks/:record',express.raw({type:'application/json',limit:'2mb',inflate:false}),(req,res)=>{
+  const source=sources().find(s=>s.record===req.params.record);
+  if(!source||!Buffer.isBuffer(req.body)||!hookMatches(source,req.body,req.get('x-hub-signature-256'),req.get('x-gitlab-token'))){res.sendStatus(404);return;}
+  void integrations.run(source,true);
+  res.sendStatus(202);
+ });
  app.use(['/api','/admin/api'],(req,res,next)=>{if(!['GET','HEAD'].includes(req.method)&&req.headers.origin!==origin){res.status(403).json({error:'Request origin is not allowed.'});return;}next();});
  app.use('/admin/api',(req,res,next)=>{
   if((secure||lan)&&!adminAllowed(req.ip)){res.status(404).json({error:'API endpoint unavailable.'});return;}
@@ -86,7 +102,7 @@ export async function createServiceApp(options:ServiceOptions){
   await queueMail(sql,user.email,message,expires);
   return url;
  };
- async function identify(sql:SQL,req:express.Request){const token=(req.headers.cookie??'').split(';').map(v=>v.trim()).find(v=>v.startsWith(`${cookieName}=`))?.slice(cookieName.length+1);if(!token)return{user:undefined,session:undefined};const [row]=await sql.all<User&{hash:string;csrf:string}>('SELECT u.id,u.email,u.name,u.verified,s.hash,s.csrf FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND (?=1 OR NOT EXISTS (SELECT 1 FROM local_accounts l WHERE l.user_id=u.id)) AND NOT EXISTS (SELECT 1 FROM suspended_users b WHERE b.user_id=u.id)',[digest(token),stamp(),Number(localAccess)]);return row?{user:{id:row.id,email:row.email,name:row.name,verified:row.verified},session:{hash:row.hash,csrf:row.csrf}}:{user:undefined,session:undefined};}
+ async function identify(sql:SQL,req:express.Request){const token=(req.headers.cookie??'').split(';').map(v=>v.trim()).find(v=>v.startsWith(`${cookieName}=`))?.slice(cookieName.length+1);if(!token)return{user:undefined,session:undefined};const [row]=await sql.all<User&{hash:string;csrf:string}>('SELECT u.id,u.email,u.name,u.verified,s.hash,s.csrf FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND (?=1 OR NOT EXISTS (SELECT 1 FROM local_accounts l WHERE l.user_id=u.id)) AND NOT EXISTS (SELECT 1 FROM suspended_users b WHERE b.user_id=u.id)',[digest(token),stamp(),Number(localAccess)]);return row?{user:{id:row.id,email:row.email,name:row.name,verified:row.verified},session:{hash:row.hash,csrf:row.csrf,passwordLogin:token.startsWith('pwd.')}}:{user:undefined,session:undefined};}
  const nextAlert=new Map<string,number>();
  function logSecurity(event:string,route:string,status?:number){
   const details:SecurityEvent={time:new Date().toISOString(),level:event.endsWith('_succeeded')?'info':'warn',event,route,status};
@@ -297,7 +313,8 @@ export async function createServiceApp(options:ServiceOptions){
   }catch(error){trace.fail(zitadelErrorDetails(error));}
  });
  async function createMemberSession(sql:SQL,user:User,action='account.sign_in'){
-  const token=secret(),csrf=secret();
+  // The token digest covers the sign-in marker. Existing cookies remain valid.
+  const token=(action==='account.zitadel_sign_in'?'':'pwd.')+secret(),csrf=secret();
   await sql.run('INSERT INTO sessions(hash,user_id,csrf,expires) VALUES(?,?,?,?)',[digest(token),user.id,csrf,stamp()+604800_000]);
   await audit(sql,user,action);
   return {token,csrf};
@@ -354,6 +371,53 @@ export async function createServiceApp(options:ServiceOptions){
   return user.password;
  });
  route('get','/api/auth/me',async({sql,user,session})=>({body:{user:user?{...user,verified:!!user.verified}:null,csrf:session?.csrf,developmentMail:await mail.development(sql)}}));
+ async function profileAccess(sql:SQL,user:User|undefined,session:Context['session']){
+  const member=verified(user);
+  const [row]=await sql.all<{password:string;created_at:string|number;sso:number}>(`SELECT password,created_at,
+    CASE WHEN EXISTS (SELECT 1 FROM zitadel_identities WHERE user_id=u.id) THEN 1 ELSE 0 END AS sso
+    FROM users u WHERE id=? AND platform_role='member'`,[member.id]);
+  if(!row||!session)fail(403,'A member session is required.');
+  const hasPassword=row.password!=='!';
+  const linked=!!row.sso;
+  // Old linked sessions have no sign-in marker. Require a fresh password login.
+  return {member,stored:row.password,profile:{name:member.name,email:member.email,joined:Number(row.created_at),
+   linked,hasPassword,canChangePassword:hasPassword&&(!linked||session.passwordLogin)}};
+ }
+ route('get','/api/profile',async({sql,user,session})=>({body:(await profileAccess(sql,user,session)).profile}));
+ route('post','/api/profile',async({sql,user,session,req})=>{
+  const {member,profile}=await profileAccess(sql,user,session);
+  const input=z.object({name:name.refine(v=>!/[\p{Cc}]/u.test(v),'Use a single line for your name.')}).strict().parse(req.body);
+  if(input.name!==member.name){
+   await sql.run('UPDATE users SET name=? WHERE id=?',[input.name,member.id]);
+   await audit(sql,member,'account.profile_updated');
+  }
+  return {body:{...profile,name:input.name}};
+ });
+ const changePassword=z.object({currentPassword:z.string().min(1).max(128),newPassword:password}).strict();
+ route('post','/api/auth/change-password',async({sql,user,session,prepared})=>{
+  const {member,profile,stored}=await profileAccess(sql,user,session);
+  const candidate=prepared as {id:string;previous:string;next:string};
+  if(!profile.canChangePassword)fail(403,'Sign in with your OmniDocs password to change it.');
+  if(candidate.id!==member.id||stored!==candidate.previous)fail(409,'Account changed. Sign in again.');
+  await sql.run('UPDATE users SET password=? WHERE id=?',[candidate.next,member.id]);
+  await clearAccountLinks(sql,member.id);
+  const fresh=await createMemberSession(sql,member,'account.password_changed');
+  if(await mail.available(sql))await queueMail(sql,member.email,templates(origin).passwordChanged);
+  return {cookie:sessionCookie(fresh.token),body:{csrf:fresh.csrf}};
+ },true,async req=>{
+  // Verify session and CSRF before running scrypt outside the global write lock.
+  const {member,profile,stored}=await db.transaction(async sql=>{
+   const {user,session}=await identify(sql,req);
+   if(!session||session.csrf!==req.get('x-omnidocs-token'))fail(403,'Invalid session request token.');
+   return profileAccess(sql,user,session);
+  },'read');
+  if(!profile.canChangePassword)fail(403,'Sign in with your OmniDocs password to change it.');
+  await db.transaction(sql=>rateLimit(sql,'password-change:'+member.id,8),'independent');
+  const input=changePassword.parse(req.body);
+  if(input.currentPassword===input.newPassword)fail(422,'Choose a different new password.');
+  if(!await checkPassword(input.currentPassword,stored))fail(403,'Current password is incorrect.');
+  return {id:member.id,previous:stored,next:await hashPassword(input.newPassword)};
+ });
  route('post','/api/auth/logout',async({sql,session,req})=>{if(session){if(req.get('x-omnidocs-token')!==session.csrf)fail(403,'Invalid session request token.');await sql.run('DELETE FROM sessions WHERE hash=?',[session.hash]);}return{cookie:sessionCookie('',0)};},false);
  route('post','/api/auth/verify',async({sql,req,prepared})=>{
   const {token}=activationInput.parse(req.body);
@@ -371,7 +435,7 @@ export async function createServiceApp(options:ServiceOptions){
  route('post','/api/auth/resend',async({sql,user,req})=>{let verificationUrl:string|undefined;if(user&&!user.verified&&await registrationMode(sql,localAccess,await mail.available(sql))==='email'){const url=await authMail(sql,user,'verify');if(await mail.development(sql)&&isLoopback(req.socket.remoteAddress))verificationUrl=url;}return{body:{message:verificationUrl?'Local development mail is enabled. Open the verification link below; no email is sent.':'A new verification email will be sent if needed.',...(verificationUrl?{verificationUrl}:{})}};});
  route('post','/api/auth/forgot',async({sql,req})=>{
   const input=z.object({email}).strict().parse(req.body);
-  const [user]=await sql.all<User>("SELECT id,email,name,verified FROM users WHERE email=? AND platform_role<>'admin'",[input.email]);
+  const [user]=await sql.all<User>("SELECT id,email,name,verified FROM users WHERE email=? AND platform_role<>'admin' AND password<>'!'",[input.email]);
   if(await mail.available(sql)&&user?.verified&&!(await sql.all('SELECT 1 FROM local_accounts WHERE user_id=?',[user.id])).length){
    const [recent]=await sql.all('SELECT 1 FROM auth_tokens WHERE user_id=? AND purpose=? AND expires>?',[user.id,'reset',stamp()+55*60_000]);
    if(!recent)await authMail(sql,user,'reset');
@@ -381,7 +445,8 @@ export async function createServiceApp(options:ServiceOptions){
  route('post','/api/auth/reset',async({sql,req,prepared})=>{
   const {token}=activationInput.parse(req.body);
   const [record]=await validToken(sql,token,'reset');
-  if(!record)fail(400,'This reset link is invalid or expired.');
+  if(!record||!(await sql.all("SELECT 1 FROM users WHERE id=? AND password<>'!' AND platform_role='member'",[record.user_id])).length)
+   fail(400,'This reset link is invalid or expired.');
   await sql.run('UPDATE users SET password=? WHERE id=?',[prepared,record.user_id]);
   await clearAccountLinks(sql,record.user_id);
   if(await mail.available(sql)){
@@ -390,13 +455,14 @@ export async function createServiceApp(options:ServiceOptions){
   }
   return{cookie:sessionCookie('',0)};
  },false,preparePassword('reset'));
+ route('get','/api/dashboard',async({sql,user,req})=>{
+  const account=verified(user);
+  const offset=z.coerce.number().int().min(-840).max(840).parse(req.query.offset??0);
+  return {body:await dashboard(sql,account,offset)};
+ });
  route('get','/api/tree',async({sql,user})=>{
   const account=verified(user);
-  const direct=await sql.all<Resource>(`WITH RECURSIVE reachable(id) AS (
-   SELECT id FROM resources WHERE owner_id=?
-   UNION SELECT scope_id FROM memberships WHERE email=?
-   UNION SELECT r.id FROM resources r JOIN reachable p ON p.id=r.parent_id
-  ) SELECT r.* FROM resources r JOIN reachable v ON v.id=r.id`,[account.id,account.email]);
+  const direct=await reachable(sql,account);
   const visible=new Map<string,Resource>(),rights=new Map<string,Awaited<ReturnType<typeof access>>>();
   for(const node of direct){
    const result=await access(sql,account,node.id);
@@ -455,7 +521,7 @@ export async function createServiceApp(options:ServiceOptions){
  route('post','/api/invitations/:id/accept',async({sql,user,req})=>{const account=verified(user),[invite]=await sql.all<{id:string;scope_id:string;role:string}>('SELECT * FROM invitations WHERE id=? AND email=? AND accepted=0 AND revoked=0 AND expires>?',[String(req.params.id),account.email,stamp()]);if(!invite||(await ancestors(sql,invite.scope_id)).some(node=>node.archived))fail(404,'Invitation unavailable.');await sql.run('INSERT INTO memberships(id,scope_id,email,role) VALUES(?,?,?,?) ON CONFLICT(scope_id,email) DO UPDATE SET role=excluded.role',[randomUUID(),invite.scope_id,account.email,invite.role]);await sql.run('UPDATE invitations SET accepted=1 WHERE id=?',[invite.id]);await audit(sql,user,'invitation.accept',invite.scope_id);return{};});
  route('delete','/api/invitations/:id',async({sql,user,req})=>{const [invite]=await sql.all<{scope_id:string}>('SELECT scope_id FROM invitations WHERE id=?',[String(req.params.id)]);if(!invite)fail(404,'Invitation unavailable.');await requireAccess(sql,user,invite.scope_id,'owner');await sql.run('UPDATE invitations SET revoked=1 WHERE id=?',[String(req.params.id)]);return{};});
  route('delete','/api/memberships/:id',async({sql,user,req})=>{const [grant]=await sql.all<{scope_id:string}>('SELECT scope_id FROM memberships WHERE id=?',[String(req.params.id)]);if(!grant)fail(404,'Membership unavailable.');await requireAccess(sql,user,grant.scope_id,'owner');await sql.run('DELETE FROM memberships WHERE id=?',[String(req.params.id)]);await audit(sql,user,'membership.revoke',grant.scope_id);return{};});
- async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
+ async function workspace(sql:SQL,user:User|undefined,id:string,readOnly=false){const permission=await requireAccess(sql,user,id);const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(resource.kind!=='space')fail(404,'Space unavailable.');const files=await publishedFiles(sql,id,()=>store(id).read());return{files,name:resource.name,description:resource.description,revision:workspaceRevision(files),reviewRequired:await reviewRequired(sql,id),canCreateCodeView:canCreateCodeView(id),writable:!readOnly&&permission.role!=='viewer',permission:permission.role};}
  route('get','/api/spaces/:id/workspace/export',async({sql,user,req})=>{
   const id=String(req.params.id);
   const account=verified(user);
@@ -467,6 +533,7 @@ export async function createServiceApp(options:ServiceOptions){
   return {body:{name:space.name,description:space.description,files}};
  });
  route('get','/api/spaces/:id/workspace',async({sql,user,session,req})=>{const data=await workspace(sql,user,String(req.params.id));return{body:{...data,editToken:data.writable?session?.csrf:undefined}};});
+ git.register(route,(sql,space)=>publishedFiles(sql,space,()=>store(space).read()));
  registerJira(route,db,root,secure||local);
  registerPages(route,origin,(sql,space)=>publishedFiles(sql,space,()=>store(space).read()));
  registerHistoryRoutes(route, id=>store(id).read(),mail,origin);
@@ -479,7 +546,16 @@ export async function createServiceApp(options:ServiceOptions){
   await audit(sql,user,'workspace.save',id);
   return {body:result};
  });
- route('post','/api/spaces/:id/shares',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const [node]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(node.kind!=='space')fail(422,'Share links belong to one space.');const input=z.object({mode:z.enum(['public','restricted']),emails:z.array(email).max(100).default([]),days:z.number().int().min(1).max(365).default(30)}).strict().parse(req.body);if(input.mode==='restricted'&&!input.emails.length)fail(422,'Specify the allowed email addresses.');const token=secret(),share=randomUUID();await sql.run('INSERT INTO shares(id,hash,space_id,mode,emails,expires,created_at) VALUES(?,?,?,?,?,?,?)',[share,digest(token),id,input.mode,JSON.stringify([...new Set(input.emails)]),stamp()+input.days*86400_000,stamp()]);const url=`${origin}/#/share/${token}`;
+ route('get','/api/spaces/:id/share-views',async({sql,user,req})=>{
+  const id=String(req.params.id);
+  await requireAccess(sql,user,id,'owner');
+  const files=await publishedFiles(sql,id,()=>store(id).read());
+  return {body:shareViews(files)};
+ });
+ route('post','/api/spaces/:id/shares',async({sql,user,req})=>{const id=String(req.params.id);await requireAccess(sql,user,id,'owner');const [node]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[id]);if(node.kind!=='space')fail(422,'Share links belong to one space.');const input=z.object({view:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/).max(512).optional(),mode:z.enum(['public','restricted']),emails:z.array(email).max(100).default([]),days:z.number().int().min(1).max(365).default(30)}).strict().parse(req.body);if(input.mode==='restricted'&&!input.emails.length)fail(422,'Specify the allowed email addresses.');
+  if(input.view)shareView(await publishedFiles(sql,id,()=>store(id).read()),input.view);
+  else if(process.env.OMNIDOCS_VIEW_ONLY_SHARES==='1')fail(403,'Choose a diagram to share.');
+  const token=secret()+(input.view?'.'+input.view:''),share=randomUUID();await sql.run('INSERT INTO shares(id,hash,space_id,mode,emails,expires,created_at) VALUES(?,?,?,?,?,?,?)',[share,shareHash(token),id,input.mode,JSON.stringify([...new Set(input.emails)]),stamp()+input.days*86400_000,stamp()]);const url=`${origin}/#/share/${token}`;
   const queued=input.mode==='restricted'&&await mail.available(sql);
   if(queued){
    const message=templates(origin,url,node.name,undefined,input.days).share;
@@ -490,7 +566,14 @@ export async function createServiceApp(options:ServiceOptions){
   }
   await audit(sql,user,'share.create',id);return{status:201,body:{id:share,url,queued}};});
  route('delete','/api/shares/:id',async({sql,user,req})=>{const [share]=await sql.all<{space_id:string}>('SELECT space_id FROM shares WHERE id=?',[String(req.params.id)]);if(!share)fail(404,'Share unavailable.');await requireAccess(sql,user,share.space_id,'owner');await sql.run('UPDATE shares SET revoked=1 WHERE id=?',[String(req.params.id)]);await audit(sql,user,'share.revoke',share.space_id);return{};});
- route('get','/api/share/:token/workspace',async({sql,user,req})=>{const [share]=await sql.all<{space_id:string;mode:string;emails:string}>('SELECT space_id,mode,emails FROM shares WHERE hash=? AND revoked=0 AND expires>?',[digest(String(req.params.token)),stamp()]);if(!share||(await ancestors(sql,share.space_id)).some(node=>node.archived))fail(404,'This share link is unavailable or expired.');if(share.mode==='restricted'){const account=verified(user);if(!JSON.parse(share.emails).includes(account.email))fail(403,'This link is restricted to specific verified email addresses.');}const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[share.space_id]);const files=await publishedFiles(sql,share.space_id,()=>store(share.space_id).read());return{body:{name:resource.name,description:resource.description,files,revision:workspaceRevision(files),writable:false,shared:true}};});
+ route('get','/api/share/:token/workspace',async({sql,user,req})=>{const [share]=await sql.all<{space_id:string;mode:string;emails:string}>('SELECT space_id,mode,emails FROM shares WHERE hash=? AND revoked=0 AND expires>?',[shareHash(String(req.params.token)),stamp()]);if(!share||(await ancestors(sql,share.space_id)).some(node=>node.archived))fail(404,'This share link is unavailable or expired.');if(share.mode==='restricted'){const account=verified(user);if(!JSON.parse(share.emails).includes(account.email))fail(403,'This link is restricted to specific verified email addresses.');}const [resource]=await sql.all<Resource>('SELECT * FROM resources WHERE id=?',[share.space_id]);const files=await publishedFiles(sql,share.space_id,()=>store(share.space_id).read());
+  const token=String(req.params.token);
+  if(token.includes('.')){
+   const projection=shareView(files,token.slice(token.indexOf('.')+1));
+   return {body:{name:projection.project.name,files:[],projection,writable:false,shared:true}};
+  }
+  if(process.env.OMNIDOCS_VIEW_ONLY_SHARES==='1')fail(404,'Full workspace sharing disabled.');
+  return{body:{name:resource.name,description:resource.description,files,revision:workspaceRevision(files),writable:false,shared:true}};});
  app.use(['/api','/admin/api'],(_req,res)=>res.status(404).json({error:'API endpoint unavailable.'}));
  app.use((error:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{
   const type=typeof error==='object'&&error!==null&&'type' in error?error.type:undefined;
@@ -523,6 +606,11 @@ export async function createServiceApp(options:ServiceOptions){
       `UPDATE mail_outbox SET delivered=2,attempts=attempts+1,next_at=?
        WHERE id=(SELECT id FROM mail_outbox WHERE delivered<>1 AND next_at<=? AND expires_at>? ORDER BY next_at,id LIMIT 1)
         AND next_at<=? AND expires_at>? RETURNING id,recipient,subject,body,html,attempts`,[now+60_000,now,now,now,now]);
+     if(mail){
+      const ctx=mailContext(mail.id,mail.recipient,mail.subject);
+      mail.body=vault(sql).open(ctx,mail.body);
+      if(mail.html!==null)mail.html=vault(sql).open(ctx+'/html',mail.html);
+     }
      return mail;
     },'independent');
     if(!job)break;
@@ -554,5 +642,7 @@ export async function createServiceApp(options:ServiceOptions){
  }
  const timer=setInterval(()=>void drainMail().catch(()=>logSecurity('mail.queue_failed','mail_outbox')),3000);
  timer.unref();
- return{app,db,drainMail,async close(){clearInterval(timer);while(draining)await new Promise(resolve=>setTimeout(resolve,10));await db.close();}};
+ const reminder=setInterval(()=>void db.transaction(sql=>remindReviews(sql)).catch(()=>logSecurity('review.reminder_failed','reviews')),15*60_000);
+ reminder.unref();
+ return{app,db,drainMail,async close(){clearInterval(reminder);await git.close();await integrations.close();clearInterval(timer);while(draining)await new Promise(resolve=>setTimeout(resolve,10));await db.close();}};
 }

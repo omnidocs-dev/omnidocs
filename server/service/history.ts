@@ -7,7 +7,7 @@ import {access as resourceAccess, fail, requireAccess, type User, type Resource}
 import {prepareEdits} from '../../shared/edit-model.ts';
 import {editCommandSchema, workspaceRevision} from '../../shared/edit-contract.ts';
 import {compareSnapshots, conflictFields} from '../../shared/history-diff.ts';
-import type {SourceFile} from '../../shared/model.ts';
+import {compileModel,type SourceFile} from '../../shared/model.ts';
 
 const revision = z.string().regex(/^[a-f0-9]{64}$/);
 const edits = z.array(editCommandSchema).min(1).max(100);
@@ -64,6 +64,16 @@ export async function initializeImportedHistory(sql:SQL,space:string,files:Sourc
  await insertVersion(sql,space,files,undefined,'Imported workspace',author,false);
 }
 
+export function canCreateCodeView(space:string){
+ const rollout=process.env.OMNIDOCS_CODE_VIEW_SPACES??'*';
+ return rollout==='*'||rollout.split(',').some(id=>id.trim()===space);
+}
+function guardCodeViews(space:string,before:SourceFile[],after:SourceFile[]){
+ if(canCreateCodeView(space))return;
+ const existing=new Set(compileModel(before).views.filter(v=>v.type==='code').map(v=>v.id));
+ if(compileModel(after).views.some(v=>v.type==='code'&&!existing.has(v.id)))
+  fail(403,'Creating code diagrams is disabled for this workspace.');
+}
 function prepare(files:SourceFile[],commands:unknown[]) {
  try { return prepareEdits(files,commands); }
  catch(error) { fail(422,error instanceof Error ? error.message : 'Invalid workspace changes.'); }
@@ -91,6 +101,7 @@ export async function savePublished(sql:SQL,space:string,actor:User,input:unknow
  guardBase(current,body.revision);
  const before=decode(current);
  const {files,changes} = prepare(before,body.commands);
+ guardCodeViews(space,before,files);
  const version = changes.length ? await insertVersion(sql,space,files,current,
   changeTitle(before,files,presentation),actor,presentation) : current;
  return {files,revision:version.revision,changed:changes.map(file=>file.path),backup:`History · version ${version.version}`};
@@ -103,7 +114,9 @@ async function event(sql:SQL,id:string,action:string,actor:User,note='') {
 }
 
 async function createProposal(sql:SQL,space:string,current:Version,actor:User,title:string,commands:unknown[],parentId:string|null=null) {
- const {files,changes} = prepare(decode(current),commands);
+ const base=decode(current);
+ const {files,changes} = prepare(base,commands);
+ guardCodeViews(space,base,files);
  if (!changes.length) fail(422,'There are no changes to review.');
  const id = randomUUID();
  const draftRevision = workspaceRevision(files);
@@ -241,6 +254,7 @@ export function registerHistoryRoutes(route:Route, seed:(space:string)=>Promise<
    return {};
   }
   if (current.id!==row.base_id) fail(409,'A newer version was published. The author must update this request before approval.');
+  guardCodeViews(space,decode(current),decode(row));
   const published=await insertVersion(sql,space,decode(row),current,row.title,{name:row.author,id:row.author_id},Boolean(row.presentation),row.id);
   await sql.run("UPDATE space_proposals SET state='published' WHERE id=?",[row.id]);
   await event(sql,row.id,'approved',user!,body.note);

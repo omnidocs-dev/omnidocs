@@ -1,14 +1,16 @@
+import type {ReferenceEntry} from './reference.ts';
 import {jiraKey} from './jira.ts';
 import type {Model} from './model.ts';
 import {modelUrl,pageUrl,type PageItem} from './pages.ts';
 
 export type KnowledgeItem={url:string;kind:string;name:string;detail:string;owner?:string;technology?:string};
 export type Edge={from:string;to:string;label:string;kind:'dependency'|'reference'|'contains'|'shows'};
-export function knowledge(space:string,model:Model,pages:PageItem[],jiraSite?:string){
+export function knowledge(space:string,model:Model,pages:PageItem[],jiraSite?:string,entries:ReferenceEntry[]=[]){
  const items:KnowledgeItem[]=[],edges:Edge[]=[];
+ const byPage=new Map(entries.map(e=>[e.id,e]));
  const entity=(id:string)=>modelUrl(space,'entity',id);
  for(const e of model.entities){
-  items.push({url:entity(e.id),name:e.name,kind:e.kind,detail:e.description,owner:e.owner,technology:e.technology});
+  items.push({url:entity(e.id),name:e.name,kind:e.kind,detail:e.kind==='code'?[e.properties['omnidocs.type'],e.description].filter(Boolean).join(' · '):e.description,owner:e.owner,technology:e.technology});
   if(e.parent)edges.push({from:entity(e.parent),to:entity(e.id),kind:'contains',label:'Contains'});
  }
  for(const v of model.views){
@@ -35,9 +37,13 @@ export function knowledge(space:string,model:Model,pages:PageItem[],jiraSite?:st
  }
  for(const p of pages.filter(p=>!p.archived)){
   const url=pageUrl(space,p.id);
-  items.push({url,name:p.title,kind:'page',detail:'Version '+p.version});
+  const entry=byPage.get(p.id);
+  items.push({url,name:p.title,kind:'page',detail:[entry?.category,'Version '+p.version].filter(Boolean).join(' · ')});
   if(p.parent)edges.push({from:pageUrl(space,p.parent),to:url,kind:'contains',label:'Child page'});
-  for(const to of p.refs)edges.push({from:url,to,kind:'reference',label:'References'});
+  for(const to of p.refs){
+   const operations=entry?.operations?.filter(op=>op.refs.includes(to)).map(op=>op.heading);
+   edges.push({from:url,to,kind:'reference',label:operations?.join(', ')||entry?.category||'References'});
+  }
  }
  const index=new Map(items.map(item=>[item.url,item]));
  return {items,index,edges:edges.filter(e=>index.has(e.from)&&index.has(e.to))};

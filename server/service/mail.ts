@@ -27,6 +27,7 @@ export function templates(origin:string,url=origin+'/#/login',resource='Example 
   approval:{event:'Administrator approval',subject:'Your OmniDocs registration was approved',text:`An administrator approved your account. Set your password ${deadline} using this one-time link:\n${url}`},
   welcome:{event:'Account activated',subject:'Welcome to OmniDocs',text:`Your email is verified. Sign in to open your dashboard and review any pending invitations:\n${origin}/#/login`},
   reset:{event:'Password reset request',subject:'Reset your OmniDocs password',text:`Use this one-time link within one hour to reset your password:\n${url}\n\nIf you did not request this, ignore this email.`},
+  passwordChanged:{event:'Password changed',subject:'Your OmniDocs password changed',text:'Your OmniDocs password was changed from your profile. Other sessions were signed out. If you did not make this change, reset your password and contact your administrator.'},
   changed:{event:'Password reset completed',subject:'Your OmniDocs password changed',text:'Your password was reset and all sessions were signed out. If this was unexpected, contact your administrator immediately.'},
   invite:{event:'Invitation',subject:`Invitation to ${name}`,text:`You have been invited as ${role} to ${name}. Sign in or register with this email address and accept ${expires?deadline:'within 7 days'}:\n${url}\n\nAccess includes current and future descendants.`},
   share:{event:'Restricted workspace link',subject:`Read-only access to ${name}`,text:`Sign in with this verified email address to view ${name}. This link expires in ${days} day${days===1?'':'s'}:\n${url}`},
@@ -36,11 +37,13 @@ export function templates(origin:string,url=origin+'/#/login',resource='Example 
   test:{event:'SMTP test',subject:'OmniDocs SMTP test',text:'This is a test message from your OmniDocs mail settings.'},
  };
 }
+import {vault,mailContext} from './secret-storage.ts';
 export async function queueMail(sql:SQL,to:string,message:Pick<Mail,'subject'|'text'|'html'>,expires=Date.now()+86400_000){
  const id=randomUUID();
+ const ctx=mailContext(id,to,message.subject);
  await trackMail(sql,id,to,message.subject);
  await sql.run('INSERT INTO mail_outbox(id,recipient,subject,body,html,next_at,expires_at) VALUES(?,?,?,?,?,?,?)',
-  [id,to,message.subject,message.text,message.html??null,Date.now(),expires]);
+  [id,to,message.subject,vault(sql).seal(ctx,message.text),message.html===undefined?null:vault(sql).seal(ctx+'/html',message.html),Date.now(),expires]);
  return id;
 }
 export async function readSmtp(sql:SQL):Promise<Stored|null>{
@@ -104,7 +107,9 @@ export type MailService=ReturnType<typeof mailService>;
 export async function queueInvitation(sql:SQL,origin:string,id:string,to:string,name:string,role:string,expires:number){
  const url=`${origin}/#/invitations/${id}`;
  const message=templates(origin,url,name,role,7,expires).invite;
- await sql.run('DELETE FROM mail_outbox WHERE recipient=? AND body=?',[to,message.text]);
+ const queued=await sql.all<{id:string;body:string}>('SELECT id,body FROM mail_outbox WHERE recipient=? AND subject=?',[to,message.subject]);
+ for(const row of queued)if(vault(sql).open(mailContext(row.id,to,message.subject),row.body)===message.text)
+  await sql.run('DELETE FROM mail_outbox WHERE id=?',[row.id]);
  const mailId=await queueMail(sql,to,message,Math.min(expires,Date.now()+86400_000));
  return {mailId,invitationUrl:url,expires};
 }

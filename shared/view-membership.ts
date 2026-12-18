@@ -1,6 +1,6 @@
 import type {Entity,Model,View} from './model.ts';
 export function isC4FlowItem(entity:Pick<Entity,'kind'>){
- return ['person','system','external','container','database','queue','component'].includes(entity.kind);
+ return ['person','system','external','container','database','queue','component','code'].includes(entity.kind);
 }
 /** Reuse a model element without changing its ownership or C4 abstraction. */
 export function canIncludeEntity(view:View,entity:Entity,model:Model){

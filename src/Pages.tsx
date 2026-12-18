@@ -1,3 +1,8 @@
+import {ReleaseBadge} from './ReleaseBadge';
+import {recentSources} from './recent-sources';
+import {entryUrl,type Board} from '../shared/engineering';
+import {apiOperations} from '../shared/reference';
+import {Outline} from './PageOutline';
 import {JiraProvider,JiraAccountButton,JiraLinks} from './Jira';
 import {useLivePage} from './useLivePage';
 import {ModelContext,type LiveModel} from './LiveDiagram';
@@ -7,7 +12,7 @@ import {WorkspaceInbox} from './WorkspaceInbox';
 import {usePageDraft} from './usePageDraft';
 import {draftKey} from '../shared/pages';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowLeft,BookOpen,CaretRight,ChatCircleText,ClockCounterClockwise,FileText,LinkSimple,LockSimple,Plus,SidebarSimple,X} from '@phosphor-icons/react';
+import {ArrowLeft,BookOpen,ChatCircleText,ClockCounterClockwise,FileText,LinkSimple,LockSimple,Plus,SidebarSimple,X} from '@phosphor-icons/react';
 import type {Editor,JSONContent} from '@tiptap/core';
 import {compileModel,type SourceFile} from '../shared/model';
 import {canWrite,pageBase,pageUrl,modelUrl,type PageTree,type PageItem,type PageData,type Anchor} from '../shared/pages';
@@ -18,55 +23,24 @@ import {InlineComments} from './InlineComments';
 import './pages.css';
 
 type Panel='comments'|'access'|'history'|'links'|null;
-type Props={space:string;name:string;csrf:string;route:string[]};
+type Props={space:string;name:string;csrf:string;route:string[];sidebar:boolean;toggleTree:()=>void};
 function blank(target?:LinkOption):JSONContent{
  return {type:'doc',content:[{type:'heading',attrs:{level:1}}, {type:'paragraph'},
   ...target?[{type:'paragraph',content:[{type:'text',text:target.label,marks:[{type:'link',attrs:{href:target.href}}]}]}]:[]]};
 }
 
-function Outline({pages,space,current,root}:{pages:PageItem[];space:string;current:string;root:boolean}){
- const [query,filter]=useState(''),[closed,collapse]=useState(new Set<string>());
- const byParent=new Map<string|null,PageItem[]>();
- for(const p of pages){
-  if(!byParent.has(p.parent))byParent.set(p.parent,[]);
-  byParent.get(p.parent)!.push(p);
- }
- useEffect(()=>{
-  collapse(previous=>{
-   const next=new Set(previous);
-   let parent=pages.find(p=>p.id===current)?.parent;
-   while(parent){next.delete(parent);parent=pages.find(p=>p.id===parent)?.parent;}
-   return next;
-  });
- },[pages,current]);
- function branch(items:PageItem[]):React.ReactNode{
-  return <ul>{items.map(p=>{
-   const children=byParent.get(p.id),expanded=!closed.has(p.id);
-   return <li key={p.id}>
-    <div className={p.id===current?'pg-current':''}>
-     {children&&!query?<button aria-label={'Toggle '+p.title} aria-expanded={expanded} onClick={()=>{
-      const next=new Set(closed);expanded?next.add(p.id):next.delete(p.id);collapse(next);
-     }}><CaretRight size={14} style={{transform:expanded?'rotate(90deg)':''}}/></button>:<FileText size={17}/>}
-     <a href={pageUrl(space,p.id)} title={p.title} aria-current={p.id===current?'page':undefined} dir="auto">{p.archived?'Archived · ':''}{p.title}</a>
-     {canWrite(p.role)&&!p.archived&&<a aria-label={'Add under '+p.title} href={pageUrl(space,'new/'+p.id)}><Plus size={16}/></a>}
-    </div>
-    {!query&&expanded&&children&&branch(children)}
-   </li>;
-  })}</ul>;
- }
- return <nav aria-label="Page tree">
-  <div className="pg-row"><a href={pageBase(space)}><BookOpen/> Pages</a>{root&&<a href={pageUrl(space,'new')} title="New root page"><Plus size={20}/></a>}</div>
-  <input type="search" placeholder="Find a page…" value={query} onChange={e=>filter(e.target.value)}/>
-  {branch(query?pages.filter(p=>p.title.toLowerCase().includes(query.toLowerCase())):byParent.get(null)??[])}
- </nav>;
-}
-
-export default function Pages({space,name,csrf,route}:Props){
+export default function Pages({space,name,csrf,route,sidebar,toggleTree}:Props){
  const [tree,setTree]=useState<PageTree>(),[model,setModel]=useState<LinkOption[]>([]),[error,report]=useState(''),[rev,refresh]=useState(0);
  const [live,setLive]=useState<LiveModel|null>(null);
  const [loaded,setLoaded]=useState(false);
- const [sidebar,show]=useState(innerWidth>760);
  const url='/api/spaces/'+space+'/pages',id=route[0]??'',creating=id==='new';
+ const [board,setBoard]=useState<Board>();
+ useEffect(()=>{
+  let active=true;
+  setBoard(undefined);
+  if(id&&!creating&&tree)pageRequest<Board>('/api/spaces/'+space+'/engineering').then(b=>{if(active){setBoard(b);if(tree?.pages.some(p=>p.id===id&&!p.archived))recentSources(space,b.email,pageUrl(space,id));}}).catch(()=>{});
+  return ()=>{active=false;};
+ },[space,id,creating,rev,tree]);
  useEffect(()=>{
   let active=true;
   let last='';
@@ -80,7 +54,7 @@ export default function Pages({space,name,csrf,route}:Props){
    setLive({model:graph,layout:readLayoutState(data.files),space});
    setModel([...graph.views.map(v=>({label:v.name,group:'View',href:modelUrl(space,'view',v.id)})),
     ...graph.relations.map(r=>({label:r.label,group:'Connection',href:modelUrl(space,'relation',r.id)})),
-    ...graph.entities.map(e=>({label:e.name,group:e.kind,href:modelUrl(space,'entity',e.id)}))]);
+    ...graph.entities.map(e=>({label:e.name,group:e.kind==='code'?'L4 · Code · '+(e.properties['omnidocs.type']??'element'):e.kind,href:modelUrl(space,'entity',e.id)}))]);
   }).catch(e=>{if(active)report(e.message);}).finally(()=>{if(active)setLoaded(true);});
   }
   load();
@@ -92,7 +66,6 @@ export default function Pages({space,name,csrf,route}:Props){
   pageRequest<PageTree>(url).then(data=>{if(active)setTree(data);}).catch(e=>{if(active){setTree(undefined);report(e.message);}});
   return ()=>{active=false;};
  },[url,rev]);
- useEffect(()=>{if(innerWidth<=760)show(false);},[route]);
  const pages=tree?.pages??[],current=pages.find(p=>p.id===id);
  const parent=creating&&route[1]!=='root'?route[1]:current?.parent;
  const ancestor=pages.find(p=>p.id===parent);
@@ -102,10 +75,12 @@ export default function Pages({space,name,csrf,route}:Props){
  const target=(creating||route[1]==='connect')&&route[2]&&model.find(m=>m.href.endsWith('/'+route[2]+'/'+route[3]));
  const allowed=parent?ancestor&&!ancestor.archived&&canWrite(ancestor.role):tree&&canWrite(tree.rootRole);
  return <JiraProvider csrf={csrf}><div className="pg-shell">
-  <header><button aria-label="Toggle page tree" onClick={()=>show(!sidebar)}><SidebarSimple size={22}/></button>
-   <a href={'#/space/'+space}><ArrowLeft/> {name}</a>
+  <header><button aria-label="Toggle page tree" aria-expanded={sidebar} onClick={toggleTree}><SidebarSimple size={22}/></button>
+   <a href={'#/space/'+space}><ArrowLeft/> {name}</a><ReleaseBadge space={space}/>
    <a href={pageBase(space)}>Pages</a>{path.map(p=><a key={p.id} href={pageUrl(space,p.id)}>/ {p.title}</a>)}
    <a href={'#/space/'+space+'/knowledge'}>Catalog</a>
+   <a href={'#/space/'+space+'/knowledge/work'}>My workspace</a>
+   {current&&board?.entries.filter(e=>e.links.includes(pageUrl(space,id))&&(e.kind==='team'||e.kind==='review')).map(e=><a key={e.id} href={entryUrl(space,e.id)}>{e.kind==='team'?'Owner · '+e.name:e.outdated?'Outdated':e.fields.Status}</a>)}
    <JiraAccountButton/><KnowledgeSearch space={{id:space,name}}/><WorkspaceInbox csrf={csrf}/>
   </header>
   <div className="pg-grid">
@@ -117,14 +92,14 @@ export default function Pages({space,name,csrf,route}:Props){
     {canWrite(tree.rootRole)&&<a className="pg-primary" href={pageUrl(space,'new')}><Plus/> New page</a>}
     {pages.filter(p=>!p.parent).map(p=><a key={p.id} href={pageUrl(space,p.id)}><FileText/> {p.archived?'Archived · ':''}{p.title}</a>)}
    </main>:route[2]&&!loaded?<main className="pg-index">Opening model…</main>:creating&&allowed||current?
-    <ModelContext.Provider value={live}><Document key={route.join('/')+':'+rev} {...{url,space,csrf,links,pages,current}} parent={parent??null} startEditing={route[1]==='edit'} target={target||undefined} initialThread={route[1]==='thread'?route[2]:undefined} refresh={()=>refresh(n=>n+1)}/></ModelContext.Provider>
+    <ModelContext.Provider value={live}><Document key={route.join('/')+':'+rev} {...{url,space,csrf,links,pages,current}} parent={parent??null} startEditing={route[1]==='edit'} target={target||undefined} operation={route[1]==='operation'?route[2]:undefined} operationRow={route[4]?Number(route[4]):undefined} operationIndex={Number(route[3])} initialThread={route[1]==='thread'?route[2]:undefined} refresh={()=>refresh(n=>n+1)}/></ModelContext.Provider>
     :<main className="pg-index">This page is unavailable.</main>)}
   </div>
  </div></JiraProvider>;
 }
 
-function Document({url,space,csrf,links,pages,current,parent,target,startEditing,initialThread,refresh}:{
- url:string;space:string;csrf:string;links:LinkOption[];pages:PageItem[];current?:PageItem;parent:string|null;target?:LinkOption;startEditing:boolean;initialThread?:string;refresh:()=>void;
+function Document({url,space,csrf,links,pages,current,parent,target,startEditing,initialThread,operation,operationRow,operationIndex,refresh}:{
+ url:string;space:string;csrf:string;links:LinkOption[];pages:PageItem[];current?:PageItem;parent:string|null;target?:LinkOption;startEditing:boolean;initialThread?:string;operation?:string;operationIndex:number;operationRow?:number;refresh:()=>void;
 }){
  const endpoint=url+(current?'/'+current.id:'');
  const connecting=!!current&&!!target&&canWrite(current.role)&&!current.archived;
@@ -135,6 +110,19 @@ function Document({url,space,csrf,links,pages,current,parent,target,startEditing
  const [panel,setPanel]=useState<Panel>(initialThread?'comments':null),[thread,setThread]=useState(initialThread??''),[selection,select]=useState<Anchor|null>(null);
  const [error,report]=useState(''),[draft,setDraft]=useState<JSONContent>(),[copied,copy]=useState(false);
  const [editor,setEditor]=useState<Editor|null>(null);
+ useEffect(()=>{
+  if(!editor||!operation||editing)return;
+  const frame=requestAnimationFrame(()=>{
+   if(editor.isDestroyed)return;
+   const matches=apiOperations(editor.getJSON(),space).filter(o=>encodeURIComponent(o.heading)===operation);
+   const op=matches.find(o=>o.index===operationIndex&&o.row===operationRow)??(matches.length===1?matches[0]:undefined);
+   const block=op&&editor.view.dom.children[op.index];
+   const heading=op?.row===undefined?block:block?.querySelectorAll('tr')[op.row];
+   if(heading)heading.scrollIntoView({block:'center'});
+   else report('This operation has moved or is no longer available.');
+  });
+  return ()=>cancelAnimationFrame(frame);
+ },[editor,operation,operationRow,operationIndex,editing]);
  const leaving=useRef(false);
  const initial=useMemo(()=>blank(target),[target]);
  const version=data?.versions[0].version;

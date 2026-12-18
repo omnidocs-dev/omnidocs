@@ -1,6 +1,6 @@
 # Workspace pages
 
-Open **Pages** in the Studio toolbar of a signed-in service workspace. Create a root page or use **+** beside a page to add a child. The first block must be a level-one heading. It supplies the page title in the tree. Renaming or moving a page keeps its address.
+Open **Pages** at the top of the Studio sidebar in a signed-in service workspace. Search the tree or choose **New page** to create a root page or use **+** beside a page to add a child. The first block must be a level-one heading. It supplies the page title in the tree. Renaming or moving a page keeps its address.
 
 Use the link tool in the editor to search for other pages, diagram views and model elements. In Studio, open the Docs tab on an element or view to see linked pages. **Link an existing page** opens a draft with the model link appended. Save it to publish the link. Links use stable identifiers. The label is the text you wrote, so it can differ from a renamed destination. The Links panel shows current titles and incoming references within the workspace.
 
@@ -66,3 +66,11 @@ The integration is read-only. Each reader needs a separate Jira connection to se
 ### Internal certificate authorities
 
 When a private CA issues the server certificate, install the trusted CA certificate bundle in PEM format on the backend. In Compose, copy the public CA bundle into the backend data volume (for example `/data/internal-ca.pem`), set `OMNIDOCS_EXTRA_CA_CERTS=/data/internal-ca.pem` in the Compose environment and recreate the backend. For a direct Node deployment set `NODE_EXTRA_CA_CERTS` to the bundle path before starting the process. This extends trust for the entire Node backend. Keep certificate validation enabled.
+
+## Connecting implementation details to API operations
+
+In a hosted space, select a code element, relationship or diagram. In the inspector, use **New API reference** to start a linked reference page or **Link API reference** to choose an editable published API page. The picker also lists individual operations imported from Swagger or OpenAPI. Selecting an operation inserts a model link beneath its heading and publishes a new page version. The picker checks the published version before saving. Existing drafts are independent.
+
+The API register reads level-two headings such as `POST /orders`. Links under that heading belong to the operation until the next level-one or level-two heading. Links above the first operation apply to the page. A single model item can be linked to multiple operations. To remove an association, edit the page, remove the corresponding link and publish.
+
+Open **Catalog → Decisions & APIs** to search by page title, HTTP method and path, or linked model item. Operation links open the corresponding heading. Model links open the diagram with the referenced element or relationship selected. The inspector, knowledge graph and impact analysis use the published references visible to the current user. Archived pages are excluded. API operations are documented references and do not invoke the endpoint.

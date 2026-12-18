@@ -13,16 +13,16 @@ export function SixDigitField({label,value,onChange,autoComplete='off',disabled=
   disabled={disabled} value={value} onChange={event=>onChange(normalizeSixDigitCode(event.target.value))}/></label>;
 }
 
-export function PasswordField({value,onChange,minLength=1,isNew=false}:{
- value:string;onChange:(value:string)=>void;minLength?:number;isNew?:boolean;
+export function PasswordField({value,onChange,minLength=1,isNew=false,label='Password'}:{
+ value:string;onChange:(value:string)=>void;minLength?:number;isNew?:boolean;label?:string;
 }) {
  const [visible,setVisible]=useState(false);
- return <label>Password
+ return <label><span>{label}</span>
   <span className="account-password">
    <input required type={visible?'text':'password'} minLength={minLength} maxLength={128}
     autoComplete={isNew?'new-password':'current-password'}
     value={value} onChange={event=>onChange(event.target.value)}/>
-   <button type="button" className="icon-button" aria-label={visible?'Hide password':'Show password'}
+   <button type="button" className="icon-button" aria-label={(visible?'Hide ':'Show ')+label.toLowerCase()}
     onClick={()=>setVisible(state=>!state)}>{visible?<EyeSlash size={19}/>:<Eye size={19}/>}</button>
   </span>
  </label>;

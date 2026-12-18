@@ -14,7 +14,7 @@ const icons = {
  mobileapp: DeviceMobile, api: Broadcast, worker: Wrench, database: Database,
  cache: Lightning, broker: Queue, storage: File, component: Circuitry,
  controller: Terminal, service: Cube, repository: Database, adapter: Plugs,
- code: Code,
+ code: Code, class: Cube, interface: Plugs, function: Code, struct: Stack, package: Stack, module: Cube, type: Code, constant: File, channel: Broadcast, enum: Stack, goroutine: Lightning,
 } satisfies Record<ModelType, typeof Cube>;
 
 function TypeIcon({option}: {option: Option}) {

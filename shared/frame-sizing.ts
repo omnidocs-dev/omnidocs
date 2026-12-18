@@ -46,7 +46,7 @@ export function reconcileFrameChildren<T extends FrameShape>(input:T[],restored:
 
 /** Growing a manual flow band pushes later bands right, carrying their children with them. */
 export function separateFlowBands<T extends FrameShape>(input:T[]):T[]{
- const levels=['L1','L2','L3'];
+ const levels=['L1','L2','L3','L4'];
  const bands=input.filter(node=>node.type==='frame'&&levels.includes(String(node.data?.flowLevel))).sort((a,b)=>levels.indexOf(String(a.data?.flowLevel))-levels.indexOf(String(b.data?.flowLevel)));
  const positions=new Map<string,{x:number;y:number}>();
  const rightEdges=new Map<string|undefined,number>();

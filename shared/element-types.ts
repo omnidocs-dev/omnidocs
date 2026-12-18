@@ -21,6 +21,17 @@ export const elementTypes = [
  { id:'repository', label:'Repository / Data access', group:'Components · C3', kind:'component', levels:['component','dataflow'], hint:'An internal component for persistence access.' },
  { id:'adapter', label:'Adapter / Integration', group:'Components · C3', kind:'component', levels:['component','dataflow'], hint:'An internal component integrating with other systems.' },
  { id:'code', label:'Code element', group:'Implementation · C4', kind:'code', levels:['code'], hint:'An implementation detail with code mappings.' },
+ { id:'class', label:'Class', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A class encapsulating state and behavior.' },
+ { id:'interface', label:'Interface', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A contract implemented by other types.' },
+ { id:'function', label:'Function', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A callable function or method.' },
+ { id:'struct', label:'Struct', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A data structure with named fields.' },
+ { id:'package', label:'Package', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A group of related declarations.' },
+ { id:'module', label:'Module', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A unit of code organization.' },
+ { id:'type', label:'Type', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A named type or alias.' },
+ { id:'constant', label:'Constant', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A named constant.' },
+ { id:'channel', label:'Channel', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A Go communication channel.' },
+ { id:'enum', label:'Enum', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A set of named values.' },
+ { id:'goroutine', label:'Goroutine', group:'Implementation · C4', kind:'code', levels:['code'], hint:'A concurrent Go task.' },
  ...deploymentTypes,
 ] as const;
 export type ElementType = typeof elementTypes[number]['id'];
@@ -29,8 +40,8 @@ export function elementKind(type: ElementType, structurizr: boolean): Entity['ki
  const kind = elementTypes.find(item => item.id === type)!.kind;
  return structurizr && ['database','queue'].includes(kind) ? 'container' : kind;
 }
-export function typesForView(view: View, structurizr: boolean) {
- return elementTypes.filter(type => (type.levels as readonly string[]).includes(view.type) && (!structurizr || type.kind !== 'code') && type.id !== 'system');
+export function typesForView(view: View, _structurizr: boolean) {
+ return elementTypes.filter(type => (type.levels as readonly string[]).includes(view.type) && type.id !== 'system');
 }
 export function typeForEntity(entity: Entity): ElementType {
  const declared = elementTypes.find(type => type.id === entity.properties['omnidocs.type'] && (type.kind === entity.kind || entity.kind === 'container' && ['database','queue'].includes(type.kind)));
@@ -53,9 +64,10 @@ export function elementTypeLabel(entity: Entity) {
  return ['container','database','queue'].includes(entity.kind) ? `Container · ${type.label}` : entity.kind === 'component' && type.id !== 'component' ? `Component · ${type.label}` : type.label;
 }
 /** A C3 view needs an explicit owning C2 container, even when invoked from C1. */
-export function componentScopes(model: {entities: Entity[]; views: View[]}) {
- return model.entities.filter(entity => ['container','database','queue'].includes(entity.kind)).flatMap(entity => {
-  const parent = model.views.find(view => view.type === 'container' && view.nodes.includes(entity.id) && view.scope === entity.parent);
-  return parent ? [{ entity, parent, existing: model.views.find(view => view.type === 'component' && view.scope === entity.id) }] : [];
+export function componentScopes(model: {entities: Entity[]; views: View[]}, level: 3 | 4 = 3) {
+ const owners = level === 4 ? ['component'] : ['container','database','queue'];
+ return model.entities.filter(entity => owners.includes(entity.kind)).flatMap(entity => {
+  const parent = model.views.find(view => view.type === (level === 4 ? 'component' : 'container') && view.nodes.includes(entity.id) && view.scope === entity.parent);
+  return parent ? [{ entity, parent, existing: model.views.find(view => view.type === (level === 4 ? 'code' : 'component') && view.scope === entity.id) }] : [];
  });
 }

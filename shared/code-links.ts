@@ -18,9 +18,14 @@ export function codeLinkUrl(repository: CodeRepository, link: CodeLink): string 
  return `${base}${prefix}${kind}/${ref}${path}${anchor}`;
 }
 
+export function mappingRepository(project:Project,link:CodeLink):CodeRepository|undefined{
+ if(!link.gitlabUrl)return project.repositories.find(repository=>repository.id===link.repository);
+ const url=new URL(link.gitlabUrl);
+ return {id:link.repository,provider:'gitlab',url:link.gitlabUrl,name:url.host+url.pathname,area:'shared',ref:link.ref??''};
+}
 export function resolveCodeLinks(project: Project, entity: Entity) {
  return entity.code.flatMap(link => {
-  const repository = project.repositories.find(repository => repository.id === link.repository);
+  const repository=mappingRepository(project,link);
   return repository ? [{ link, repository, ref: link.ref ?? repository.ref, url: codeLinkUrl(repository, link) }] : [];
  });
 }

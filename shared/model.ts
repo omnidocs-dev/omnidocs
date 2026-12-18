@@ -1,3 +1,4 @@
+import {inlineGitLab,projectProblem,targetProblem} from './gitlab.ts';
 import {fencedBlocks,markdownSource} from './markdown-source.ts';
 import {layoutDocumentSchema,readLayoutState} from './layout-state.ts';
 import { parse as parseYaml } from 'yaml';
@@ -13,11 +14,25 @@ const repositorySchema = z.object({
   provider: z.enum(['github', 'gitlab']), ref: repositoryRef,
   url: z.string().url().refine(value => { try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash; } catch { return false; } }, 'Use an HTTP(S) repository URL without credentials, query or fragment'),
 });
-const codeLinkSchema = z.object({
-  repository: identifier, path: repositoryPath, kind: z.enum(['file', 'directory']).default('file'),
+export const implementationSchema=z.object({
+ language:z.string().max(80).optional(),
+ architecture:z.string().max(120).optional(),
+ packageName:z.string().max(500).optional(),
+ fields:z.array(z.string().max(2000)).max(200).optional(),
+ methods:z.array(z.string().max(2000)).max(200).optional(),
+ snippet:z.string().max(60000).optional(),
+ origin:z.string().max(500).optional(),
+}).strict();
+export type Implementation=z.infer<typeof implementationSchema>;
+export const codeLinkSchema = z.object({
+  gitlabUrl:z.string().max(2048).optional(),repository: identifier, path: repositoryPath, kind: z.enum(['file', 'directory']).default('file'),
   symbol: z.string().trim().min(1).optional(), ref: repositoryRef.optional(),
   lines: z.object({ start: z.number().int().positive(), end: z.number().int().positive().optional() }).optional(),
 }).superRefine((value, context) => {
+  if(value.gitlabUrl!==undefined){
+   const issue=projectProblem(value.gitlabUrl)||targetProblem(value.path,value.ref??'',value.lines?.start,value.lines?.end,value.kind==='directory');
+   if(issue||value.repository!==inlineGitLab)context.addIssue({code:'custom',message:issue||'Invalid GitLab mapping.'});
+  }
   if (value.kind === 'file' && value.path === '.') context.addIssue({ code: 'custom', path: ['path'], message: 'A file mapping requires a file path' });
   if (value.kind === 'directory' && value.lines) context.addIssue({ code: 'custom', path: ['lines'], message: 'Directory mappings cannot have line numbers' });
   if (value.lines?.end !== undefined && value.lines.end < value.lines.start) context.addIssue({ code: 'custom', path: ['lines'], message: 'End line must be at or after the start line' });
@@ -31,20 +46,36 @@ const relationshipSchema = z.object({
   }).optional(),
   properties: z.record(z.string(), z.string()).default({}),
 });
-const entitySchema = z.object({
+const codeConnectionSchema=relationshipSchema.extend({source:identifier});
+const entitySchema = z.preprocess(raw=>{
+  if(!raw||typeof raw!=='object')return raw;
+  const item=raw as Record<string,unknown>;
+  return {...item,implementation:item.kind==='code'?item.omnidocsImplementation:undefined};
+},z.object({
   id: identifier, kind: z.enum(['person', 'system', 'external', 'container', 'database', 'queue', 'component', 'code', 'deployment']),
   name: z.string().min(1), description: z.string().min(1), parent: identifier.optional(), technology: z.string().optional(),
   owner: z.string().optional(), tags: z.array(z.string()).default([]),
   relationships: z.array(relationshipSchema).default([]),
+  implementation: implementationSchema.optional(),
   code: z.array(codeLinkSchema).default([]),
   properties: z.record(z.string(), z.string()).default({}),
-});
+}));
 const boundarySchema = z.object({
   id: identifier, name: z.string().min(1), description: z.string().default(''),
   category: z.string().default('Boundary'), parent: identifier.optional(), nodes: z.array(identifier).default([]),
   tone: z.enum(['amber', 'sage', 'blue', 'neutral']).default('neutral'),
 });
+// Unversioned native documents retain the original reader's rules. Version 2
+// marks newly authored code diagrams and their companion files only.
+export const codeDocumentVersion = 2;
+function documentVersion(metadata:Record<string,unknown>){
+ const version=metadata?.omnidocsSchemaVersion;
+ if(version===undefined||version===1)return 1;
+ if(version===codeDocumentVersion)return version;
+ throw new Error('Unsupported OmniDocs document version. Upgrade before editing.');
+}
 const viewSchema = z.object({
+  omnidocsSchemaVersion:z.number().optional(),
   id: identifier, kind: z.literal('view'), name: z.string().min(1),
   type: z.enum(['context', 'container', 'component', 'code', 'dataflow', 'deployment', 'bpmn']),
   description: z.string().min(1), scope: identifier.optional(), parentView: identifier.optional(),
@@ -77,9 +108,25 @@ export function compileModel(files: SourceFile[]): Model {
    for(const file of files){
     try{
      const {metadata,body}=markdownSource(file);
-     const isDeployment=metadata.kind==='deployment';
-     if(!isDeployment&&(metadata.kind!=='view'||!['dataflow','deployment','bpmn'].includes(metadata.type)))continue;
-     const data=isDeployment?entitySchema.parse(metadata):viewSchema.parse(metadata);
+     const version=documentVersion(metadata);
+     // Older Structurizr workspaces could contain arbitrary Markdown examples.
+     // Only read unmarked code companions in the original Studio locations.
+     if(version===1&&(
+      metadata.kind==='code'&&file.path!==`studio/entities/${metadata.id}.md`||
+      metadata.kind==='view'&&metadata.type==='code'&&!file.path.startsWith('views/c4-code/')||
+      metadata.kind==='code-connection'&&!file.path.startsWith('studio/code-connections/')
+     ))continue;
+     if(metadata.kind==='code-connection'){
+      const link=codeConnectionSchema.parse(metadata);
+      if(file.path!==`studio/code-connections/${link.id}.md`)throw new Error('Invalid code connection path.');
+      if(ids.has(link.id))throw new Error('Duplicate connection ID '+link.id);
+      ids.add(link.id);
+      structurizr.relations.push({...link,file:file.path});
+      continue;
+     }
+     const isEntity=metadata.kind==='deployment'||metadata.kind==='code';
+     if(!isEntity&&(metadata.kind!=='view'||!['dataflow','deployment','bpmn','code'].includes(metadata.type)))continue;
+     const data=isEntity?entitySchema.parse(metadata):viewSchema.parse(metadata);
      if(ids.has(data.id))throw new Error(`Duplicate ID ${data.id}`);
      ids.add(data.id);
      if(data.kind==='view')structurizr.views.push({...data,body,source:file.path,raw:file.content,bpmn:data.type==='bpmn'?fencedBlocks(file,'bpmn')[0]:undefined});
@@ -90,11 +137,11 @@ export function compileModel(files: SourceFile[]): Model {
      }
     }catch(error){structurizr.errors.push(`${file.path}: ${error instanceof Error?error.message:'Invalid supplemental diagram document'}`);}
    }
-   const deploymentIds=new Map(supplemental.map(entity=>[entity.id,entity]));
+   const deploymentIds=new Map(supplemental.filter(entity=>entity.kind==='deployment').map(entity=>[entity.id,entity]));
    for(const entity of supplemental){
     const seen=new Set([entity.id]);
     let parent=entity.parent;
-    while(parent){
+    while(parent && entity.kind==='deployment'){
      if(seen.has(parent)){structurizr.errors.push(`${entity.source}: Deployment parent hierarchy contains a cycle.`);break;}
      seen.add(parent);
      const owner=deploymentIds.get(parent);
@@ -104,13 +151,31 @@ export function compileModel(files: SourceFile[]): Model {
     for(const relation of entity.relationships){
      if(ids.has(relation.id))structurizr.errors.push(`${entity.source}: Duplicate relationship ID "${relation.id}".`);
      ids.add(relation.id);
-     if(!deploymentIds.has(relation.target))structurizr.errors.push(`${entity.source}: Unknown deployment target "${relation.target}".`);
+     if(entity.kind==='deployment'&&!deploymentIds.has(relation.target))structurizr.errors.push(`${entity.source}: Unknown deployment target "${relation.target}".`);
      structurizr.relations.push({...relation,source:entity.id,file:entity.source});
     }
    }
    for(const view of structurizr.views.filter(view=>view.type==='deployment')){
     if(view.nodes.some(id=>!deploymentIds.has(id))||view.scope&&!deploymentIds.has(view.scope))
      structurizr.errors.push(`${view.source}: Deployment views require deployment items and scope.`);
+   }
+   const byId=new Map(structurizr.entities.map(e=>[e.id,e]));
+   for(const link of structurizr.relations){
+    const from=byId.get(link.source),to=byId.get(link.target);
+    if(from?.kind!=='code'&&to?.kind!=='code'){
+     if(!from||!to||link.file.startsWith('studio/code-connections/'))structurizr.errors.push(`${link.file}: Invalid connection endpoints.`);
+     continue;
+    }
+    if(!from||!to||from.kind==='deployment'||to.kind==='deployment'||from===to)
+     structurizr.errors.push(`${link.file}: Invalid code connection endpoints.`);
+   }
+   for(const entity of supplemental.filter(item=>item.kind==='code')){
+    if(!structurizr.entities.some(owner=>owner.kind==='component'&&owner.id===entity.parent))
+     structurizr.errors.push(`${entity.source}: Code elements require a component parent.`);
+    for(const link of entity.relationships){
+     if(!supplemental.some(target=>target.id===link.target&&target.kind==='code'&&target.parent===entity.parent))
+      structurizr.errors.push(`${entity.source}: Code relationships must stay inside one component.`);
+    }
    }
    validateViewReferences(structurizr.views,structurizr.entities,structurizr.relations,structurizr.errors);return structurizr;
   }
@@ -125,6 +190,7 @@ export function compileModel(files: SourceFile[]): Model {
       const match = file.content.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/);
       if (!match) { errors.push(`${file.path}: Missing YAML frontmatter. See docs/FORMAT.md.`); continue; }
       const metadata = parseYaml(match[1]);
+      documentVersion(metadata);
       if(metadata?.kind==='studio-layout'){layoutDocumentSchema.parse(metadata);continue;}
       const schema = metadata?.kind === 'project' ? projectSchema : metadata?.kind === 'view' ? viewSchema : entitySchema;
       const result = schema.safeParse(metadata);
@@ -153,7 +219,7 @@ export function compileModel(files: SourceFile[]): Model {
   const viewIds = new Set(views.map(v => v.id));
   const relationIds = new Set<string>();
   for (const entity of entities) {
-    for (const link of entity.code) if (!repositories.has(link.repository)) errors.push(`${entity.source}: Unknown code repository "${link.repository}".`);
+    for (const link of entity.code) if (!link.gitlabUrl&&!repositories.has(link.repository)) errors.push(`${entity.source}: Unknown code repository "${link.repository}".`);
     if (entity.parent && !entityById.has(entity.parent)) errors.push(`${entity.source}: Unknown parent "${entity.parent}".`);
     const seen = new Set([entity.id]);
     let parent = entity.parent;
@@ -186,7 +252,12 @@ export function childView(model: Model, entityId: string): View | undefined {
 function validateViewReferences(views:View[],entities:Entity[],relations:Relation[],errors:string[]){
  const entityById=new Map(entities.map(entity=>[entity.id,entity])),viewIds=new Set(views.map(view=>view.id));
   for (const view of views) {
-    if(view.layout==='levels'&&(view.type!=='dataflow'||view.nodes.some(id=>['code','deployment'].includes(entityById.get(id)?.kind??''))))errors.push(`${view.source}: Layered data flows support L1, L2 and L3 model references only.`);
+    if(view.type==='code'&&view.omnidocsSchemaVersion===codeDocumentVersion){
+     if(!view.scope||entityById.get(view.scope)?.kind!=='component')errors.push(`${view.source}: Code views require a component scope.`);
+     if(view.nodes.some(id=>entityById.get(id)?.kind!=='code'||entityById.get(id)?.parent!==view.scope))
+      errors.push(`${view.source}: Code elements must belong to the scoped component.`);
+    }
+    if(view.layout==='levels'&&(view.type!=='dataflow'||view.nodes.some(id=>entityById.get(id)?.kind==='deployment')))errors.push(`${view.source}: Layered data flows support L1 through L4 model references only.`);
     const boundaries = new Map(view.boundaries.map(boundary => [boundary.id, boundary]));
     if (boundaries.size !== view.boundaries.length) errors.push(`${view.source}: Duplicate boundary IDs.`);
     const membership = new Set<string>();

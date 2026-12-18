@@ -1,3 +1,5 @@
+import {readSecretFiles} from './service/secret-files.ts';
+if(process.env.OMNIDOCS_MODE==='service')readSecretFiles(process.env);
 import {createServer,type Server} from 'node:http';
 import express from 'express';
 import { watch } from 'chokidar';

@@ -7,7 +7,7 @@ import { organizeViewDocuments } from './organize-views.ts';
 import { viewDocumentPath } from './view-paths.ts';
 import { elementKind, typesForView } from './element-types.ts';
 import { parseDocument } from 'yaml';
-import { compileModel, relationsForView, type SourceFile, type Model } from './model.ts';
+import { codeDocumentVersion, compileModel, relationsForView, type SourceFile, type Model } from './model.ts';
 import { editCommandSchema, type EditCommand, fileChanges } from './edit-contract.ts';
 import { fencedBlocks } from './markdown-source.ts';
 import { refreshPreviews } from './derived-previews.ts';
@@ -28,6 +28,10 @@ function replaceBlock(file: SourceFile, language: string, content: string) {
  if (blocks.length !== 1 || file.content.indexOf(blocks[0]) !== file.content.lastIndexOf(blocks[0])) throw new Error(`${file.path}: Expected one unambiguous ${language} block.`);
  return { ...file, content: file.content.replace(blocks[0], () => content.endsWith('\n') ? content : `${content}\n`) };
 }
+function childViewType(kind: string) {
+ if (kind === 'component') return 'code';
+ return ['container','database','queue'].includes(kind) ? 'component' : 'container';
+}
 function validateCommand(model: Model, command: Exclude<EditCommand, {op:'workspace.organize'|'layout.save'|'deployment.create'|'process.create'|'process.update'|'flow.create'|'flow.start'|'flow.remove'|'flow.link'|'flow.unlink'}>) {
  const view = model.views.find(view => view.id === command.viewId); if (!view) throw new Error('The target view no longer exists.');
  if (view.type === 'bpmn') throw new Error('BPMN XML editing is not supported by the architecture editor.');
@@ -45,9 +49,10 @@ function validateCommand(model: Model, command: Exclude<EditCommand, {op:'worksp
  if (command.op === 'view.create') {
   if (model.views.some(view => view.id === command.id) || model.entities.some(entity => entity.id === command.id) || model.relations.some(relation => relation.id === command.id)) throw new Error('This view ID already exists.');
   const scope = model.entities.find(entity => entity.id === command.scope);
-  if (!scope || !['system','external','container','database','queue'].includes(scope.kind)) throw new Error('Choose a software system or container as the next-level scope.');
+  if (!scope || !['system','external','container','database','queue','component'].includes(scope.kind)) throw new Error('Choose a software system or container or component as the next-level scope.');
+  if(scope.kind==='component'&&(view.type!=='component'||view.scope!==scope.parent))throw new Error('Choose a component in its owning C3 view.');
   if (!view.nodes.includes(scope.id)) throw new Error('The selected scope must belong to the current view.');
-  if (model.views.some(candidate => candidate.scope === scope.id && candidate.type === (['container','database','queue'].includes(scope.kind) ? 'component' : 'container'))) throw new Error('A next-level view already exists for this item.');
+  if (model.views.some(candidate => candidate.scope === scope.id && candidate.type === childViewType(scope.kind))) throw new Error('A next-level view already exists for this item.');
   return view;
  }
  const creating = command.op.endsWith('.create');
@@ -93,9 +98,9 @@ function nativeEdit(files: SourceFile[], model: Model, command: Exclude<EditComm
  }
  if (command.op === 'view.create') {
   const scope = model.entities.find(entity => entity.id === command.scope)!;
-  const type = ['container','database','queue'].includes(scope.kind) ? 'component' : 'container';
+  const type = childViewType(scope.kind);
   const nodes = model.entities.filter(entity => entity.parent === scope.id).map(entity => entity.id);
-  const file = { path: viewDocumentPath(type,scope.id,command.id), content: `---\n${stringify({ id: command.id, kind: 'view', type, name: command.name, description: command.description, scope: scope.id, parentView: view.id, nodes, direction: 'RIGHT' })}---\n` };
+  const file = { path: viewDocumentPath(type,scope.id,command.id), content: `---\n${stringify({ id: command.id, kind: 'view', type, ...(type==='code'?{omnidocsSchemaVersion:codeDocumentVersion}:{}), name: command.name, description: command.description, scope: scope.id, parentView: view.id, nodes, direction: 'RIGHT' })}---\n` };
   if (files.some(item => item.path === file.path)) throw new Error('The view document already exists.');
   files.push(file); return files;
  }
@@ -121,6 +126,11 @@ function nativeEdit(files: SourceFile[], model: Model, command: Exclude<EditComm
   } else file = read(model.entities.find(entity => entity.id === command.id)!.source);
   put(updateMetadata(file, doc => {
    doc.set('id', command.id); doc.set('kind', command.kind); doc.set('name', command.name); doc.set('description', command.description);
+   if(command.op==='entity.create'&&command.kind==='code')doc.set('omnidocsSchemaVersion',codeDocumentVersion);
+   if(command.kind==='code'){
+    if(command.implementation)doc.set('omnidocsImplementation',command.implementation);
+    if(command.mappings)doc.set('code',command.mappings);
+   }
    if (command.elementType) doc.setIn(['properties', 'omnidocs.type'], command.elementType);
    if (command.technology) doc.set('technology', command.technology); else doc.delete('technology');
    if (command.op === 'entity.create' && !['person','external','system'].includes(command.kind) && view.scope) doc.set('parent', view.scope);
@@ -187,11 +197,16 @@ function structurizrEdit(files: SourceFile[], model: Model, command: Exclude<Edi
   (targetView.relationships??=[]).push(...links.map(item=>({id:item.id})));
   if(added.length||links.length)dsl=appendDsl(dsl,viewBlock(),[...added,...links].map(item=>`include ${alias(item)}`).join('\n'));
  } else if(command.op==='entity.delete') {
-  const plan=planEntityDeletion(model,command.id), deletedIds=new Set(plan.entities.map(item=>find(item.id).id)), deletedViews=new Set(plan.views.map(view=>view.id));
+  const plan=planEntityDeletion(model,command.id);
+  const elementsToDelete=plan.entities.filter(item=>item.kind!=='code');
+  const deletedIds=new Set(elementsToDelete.map(item=>find(item.id).id));
+  const deletedViews=new Set(plan.views.filter(view=>view.type!=='code').map(view=>view.id));
+  const codeFiles=new Set([...plan.entities,...plan.views].filter(item=>item.kind==='code'||item.kind==='view'&&item.type==='code').map(item=>item.source));
+  files=files.filter(file=>!codeFiles.has(file.path));
   const removedRelations=allRelations().filter(item=>deletedIds.has(item.sourceId)||deletedIds.has(item.destinationId));
   const relationIds=new Set(removedRelations.map(item=>item.id));
   if(allRelations().some(item=>item.linkedRelationshipId&&relationIds.has(item.linkedRelationshipId)&&!relationIds.has(item.id)))throw new Error('Dependent implied relationships require the official Structurizr tools.');
-  const aliases=new Set([...plan.entities.map(item=>alias(find(item.id))),...removedRelations.map(alias)]);
+  const aliases=new Set([...elementsToDelete.map(item=>alias(find(item.id))),...removedRelations.map(alias)]);
   dsl=removeDslItems(dsl,aliases,deletedViews);
   const clean=(items:any[]):any[]=>(items??[]).filter(item=>!deletedIds.has(item.id)).map(item=>({...item,...(item.containers?{containers:clean(item.containers)}:{}),...(item.components?{components:clean(item.components)}:{}),relationships:(item.relationships??[]).filter((relation:any)=>!relationIds.has(relation.id))}));
   raw.model.people=clean(raw.model.people);raw.model.softwareSystems=clean(raw.model.softwareSystems);
@@ -342,7 +357,7 @@ export function prepareEdits(source: SourceFile[], inputs: unknown[]) {
    if(!references.length||references.some(id=>{
     const entity=model.entities.find(item=>item.id===id);
     return !entity||((command.op==='flow.start'||command.op==='flow.link')&&!isC4FlowItem(entity));
-   }))throw new Error('Choose existing C1, C2 or C3 model items for this flow.');
+   }))throw new Error('Choose existing C1 through C4 model items for this flow.');
    files=files.map(file=>file.path!==flow.source?file:updateMetadata(file,doc=>{
     if(command.op==='flow.unlink'||command.op==='flow.remove'){
      const removed=command.op==='flow.unlink'?new Set([command.relationship]):new Set(model.relations.filter(link=>link.source===command.node||link.target===command.node).map(link=>link.id));
@@ -379,6 +394,7 @@ export function prepareEdits(source: SourceFile[], inputs: unknown[]) {
   }
   validateCommand(model, command);
   if(command.op==='view.include'&&command.ids.every(id=>model.views.find(view=>view.id===command.viewId)!.nodes.includes(id)))continue;
+  if('kind' in command&&(command.implementation||command.mappings)&&command.kind!=='code')throw new Error('Implementation details require a code element.');
   semanticChanges=true;
   const target=model.views.find(view=>view.id===command.viewId);
   const nativeDeployment=!!model.importInfo&&target?.type==='deployment';
@@ -392,10 +408,54 @@ export function prepareEdits(source: SourceFile[], inputs: unknown[]) {
     ids.some(id=>!model.entities.some(entity=>entity.id===id&&entity.kind==='deployment')))
     throw new Error('Use deployment items in this view.');
   }
-  const nativeCompanion=nativeDeployment||command.op==='view.include'&&target?.type==='dataflow';
-  const writableModel=nativeDeployment?{...model,views:model.views.filter(view=>view.type==='deployment'||view.type==='dataflow'||view.type==='bpmn')}:model;
-  files = model.importInfo&&!nativeCompanion ? structurizrEdit(files, model, command) : nativeEdit(files, writableModel, command);
-  if(model.importInfo&&!nativeDeployment){
+  // L4 is stored in companion Markdown documents, outside the C1–C3 DSL.
+  const creatingCode=command.op==='view.create'&&model.entities.some(item=>item.id===command.scope&&item.kind==='component');
+  const nativeCode=target?.type==='code'||creatingCode;
+  if(target?.type==='code'){
+   if(command.op==='entity.delete'||command.op==='entity.update'){
+    if(!target.nodes.includes(command.id))throw new Error('Choose a code element in this view.');
+   }
+   if(command.op==='relation.update'&&!relationsForView(model,target).some(link=>link.id===command.id))
+    throw new Error('Choose a connection in this code view.');
+  }
+  const previous='id' in command?model.relations.find(link=>link.id===command.id):undefined;
+  const isCode=(id:string)=>model.entities.some(entity=>entity.id===id&&entity.kind==='code');
+  const codeEndpoints='source' in command&&(isCode(command.source)||isCode(command.target));
+  const codeFlow=target?.type==='dataflow'&&('kind' in command&&command.kind==='code'||
+   command.op==='entity.delete'&&isCode(command.id)||codeEndpoints||
+   previous&&(isCode(previous.source)||isCode(previous.target)));
+  const nativeCompanion=nativeCode||codeFlow||nativeDeployment||command.op==='view.include'&&target?.type==='dataflow';
+  const writableModel=model.importInfo&&!creatingCode&&(nativeDeployment||nativeCode||codeFlow)?{...model,views:model.views.filter(view=>view.type===(nativeDeployment?'deployment':'code')||view.type==='dataflow'||view.type==='bpmn')}:model;
+  // A cross-level connection cannot be expressed as a Structurizr relationship.
+  // Keep the shared connection independent of the flows that display it.
+  const standalone=previous?.file.startsWith('studio/code-connections/');
+  const sameComponent='source' in command&&isCode(command.source)&&isCode(command.target)&&
+   model.entities.find(e=>e.id===command.source)?.parent===model.entities.find(e=>e.id===command.target)?.parent;
+  const flowConnection=model.importInfo&&codeFlow&&(command.op==='relation.create'&&!sameComponent||standalone);
+  if(flowConnection&&('source' in command||command.op==='relation.delete')){
+   const path=previous?.file??`studio/code-connections/${command.id}.md`;
+   if(command.op==='relation.delete')files=files.filter(file=>file.path!==path);
+   else {
+    if(!codeEndpoints)throw new Error('A code connection requires a code endpoint.');
+    if(previous)files=files.map(file=>file.path===path?updateMetadata(file,doc=>{
+     doc.set('source',command.source);doc.set('target',command.target);doc.set('label',command.label);doc.set('protocol',command.protocol);
+    }):file);
+    else{
+     if(files.some(file=>file.path===path))throw new Error('Connection document already exists.');
+     const {id,source,target,label,protocol}=command;
+     files.push({path,content:`---\n${stringify({kind:'code-connection',omnidocsSchemaVersion:codeDocumentVersion,id,source,target,label,protocol})}---\n`});
+    }
+   }
+  }else{
+   if(model.importInfo&&codeFlow&&'source' in command&&previous&&(!isCode(previous.source)||!sameComponent))
+    throw new Error('Create a separate code connection for this flow.');
+   files = model.importInfo&&!nativeCompanion ? structurizrEdit(files, model, command) : nativeEdit(files, writableModel, command);
+  }
+  if(model.importInfo&&command.op==='entity.delete'){
+   const removed=new Set(planEntityDeletion(model,command.id).relations.filter(r=>r.file.startsWith('studio/code-connections/')).map(r=>r.file));
+   files=files.filter(file=>!removed.has(file.path));
+  }
+  if(model.importInfo&&!nativeDeployment&&(!nativeCode&&!codeFlow||flowConnection)){
    const next=compileModel(files),ids=new Set(next.entities.map(entity=>entity.id));
    if(command.op==='entity.delete'){
     for(const process of model.views.filter(view=>view.type==='bpmn')){

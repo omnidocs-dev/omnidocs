@@ -20,7 +20,9 @@ test('manual native flow starts empty with three bands; inclusion never invents 
  assert.equal(filled.nodes.find(n=>n.entity.id==='worker')?.parentId,'@frame:flow-level-L2');
  assert.equal(filled.nodes.find(n=>n.entity.id==='orders')?.parentId,'@frame:flow-level-L3');
  assert.deepEqual(added.model.entities,result.model.entities);
- assert.throws(()=>prepareEdits(result.files,[{op:'view.include',viewId:create.id,ids:['checkout-http-code']}]),/Cannot include/);
+ const code=prepareEdits(result.files,[{op:'view.include',viewId:create.id,ids:['checkout-http-code']}]);
+ const layout=await layoutCanvas(code.model,code.model.views.find(v=>v.id===create.id)!,new Set());
+ assert.equal(layout.nodes.find(n=>n.entity.id==='checkout-http-code')?.parentId,'@frame:flow-level-L4');
 });
 
 function canonical(){return prepareEdits(scaffoldSpace({name:'Manual flow test',description:'Shared architecture model'}),[
@@ -106,4 +108,26 @@ test('an existing data flow can add a C4 step without changing its original layo
  assert.equal(flow.layout,undefined);
  assert(flow.nodes.includes('orders'));
  assert.deepEqual(flow.relationships,[...relationsForView(before,original).map(link=>link.id),'checkout.worker.status']);
+});
+
+test('C4 steps support both directions across levels and preserve the canonical snapshot',()=>{
+ const base=prepareEdits(canonical(),[
+  {op:'view.create',id:'SenderCode',scope:'sender',viewId:'WorkerComponents',name:'Code',description:'Transport'},
+  {op:'entity.create',id:'send',kind:'code',elementType:'function',viewId:'SenderCode',name:'Send',description:'Send a message'},
+  create
+ ]);
+ const cross={op:'relation.create',viewId:create.id,source:'sender',target:'send',id:'calls',label:'Invokes Send',includeEndpoints:true};
+ const linked=prepareEdits(base.files,[cross,{...cross,id:'request',source:'send',target:'provider',label:'Submits message'}]);
+ const flow=linked.model.views.find(v=>v.id===create.id)!;
+ assert.deepEqual(relationsForView(linked.model,flow).map(r=>r.id),['calls','request']);
+ for(const file of base.files.filter(f=>f.path.startsWith('architecture-')))assert.deepEqual(linked.files.find(f=>f.path===file.path),file);
+ const edited=prepareEdits(linked.files,[{op:'relation.update',id:'calls',viewId:create.id,source:'sender',target:'send',label:'Dispatches'},
+  {op:'relation.delete',id:'request',viewId:create.id}]);
+ assert.equal(edited.model.relations.find(r=>r.id==='calls')?.label,'Dispatches');
+ assert(!edited.model.relations.some(r=>r.id==='request'));
+ for(const [id,viewId] of [['send','SenderCode'],['sender','WorkerComponents'],['provider','SystemContext']]){
+  const deleted=prepareEdits(linked.files,[{op:'entity.delete',id,viewId,cascade:true}]);
+  assert.deepEqual(compileModel(deleted.files).errors,[]);
+  assert(!deleted.model.relations.some(r=>r.source===id||r.target===id));
+ }
 });

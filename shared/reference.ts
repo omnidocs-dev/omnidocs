@@ -2,7 +2,7 @@ import type {JSONContent} from '@tiptap/core';
 import {parse} from 'yaml';
 
 export const categories=['Proposed','Accepted','Rejected','Superseded','Deprecated','API reference'] as const;
-export type ReferenceEntry={id:string;category:string};
+export type ReferenceEntry={id:string;category:string;version?:number;operations?:ApiOperation[]};
 export const reference=(category:string):JSONContent=>({type:'reference',attrs:{category}});
 type Fields=Record<string,unknown>;
 const fields=(value:unknown):Fields=>value&&typeof value==='object'&&!Array.isArray(value)?value as Fields:{};
@@ -93,4 +93,49 @@ export function importSpec(source:string){
   }
  }
  return {title,blocks};
+}
+
+// A section index is valid only for the published page version from which it was read.
+export type ApiOperation={heading:string;index:number;row?:number;refs:string[]};
+export function apiOperations(doc:JSONContent,space:string){
+ const operations:ApiOperation[]=[];
+ let current:ApiOperation|undefined;
+ function visit(node:JSONContent){
+  for(const mark of node.marks??[]){
+   const url=mark.attrs?.href;
+   if(current&&mark.type==='link'&&typeof url==='string'&&url.startsWith('#/space/'+space+'/')&&!current.refs.includes(url))current.refs.push(url);
+  }
+  for(const child of node.content??[])visit(child);
+ }
+ const method=/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE) \/\S+$/;
+ const title=(n?:JSONContent)=>n?.content?.map(c=>c.text).join('').trim()??'';
+ let level=2;
+ for(const [index,node] of (doc.content??[]).entries()){
+  if(node.type==='table'){
+   const parent=current;
+   for(const [row,tr] of (node.content??[]).entries()){
+    const heading=title(tr.content?.[0]?.content?.[0]);
+    current=parent;
+    if(method.test(heading)){
+     current={heading,index,row,refs:[]};
+     operations.push(current);
+    }
+    if(current)visit(tr);
+   }
+   current=parent;
+   continue;
+  }
+  if(node.type==='heading'){
+   const depth=node.attrs?.level;
+   if(depth<=level)current=undefined;
+   const heading=depth===3?title(node).split('·').pop()!.trim():title(node);
+   if((depth===2||depth===3)&&method.test(heading)){
+    level=depth;
+    current={heading,index,refs:[]};
+    operations.push(current);
+   }
+  }
+  if(current)visit(node);
+ }
+ return operations;
 }

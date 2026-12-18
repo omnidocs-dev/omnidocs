@@ -1,0 +1,27 @@
+name: Backward compatibility
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:upgrade
+      - name: Test PostgreSQL upgrade and restore
+        run: |
+          echo "Using a temporary PostgreSQL cluster"
+          export PATH="$(pg_config --bindir):$PATH"
+          OMNI_TEST_DOCKER_BACKUP=1 npm run test:upgrade:postgres
+      - run: bash -n omnidocs && bash -n scripts/test-upgrade.sh

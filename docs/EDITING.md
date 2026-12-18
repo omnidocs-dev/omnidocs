@@ -2,7 +2,7 @@
 
 Run `npm run studio` (or the macOS `Start OmniDocs.command` launcher), then open `http://127.0.0.1:4174`. **Spaces → New space** creates a document folder under `projects/`. Existing supported folders, including the configured default project, remain selectable. Space selection is remembered per browser. Finish the current editing session before switching spaces. `spacesRoot` / `OMNIDOCS_SPACES_DIR` changes the catalog directory.
 
-Use **Edit workspace** to enter editing. For local server spaces and connected browser folders, **Auto-save** defaults to on: submitting **Save to Markdown** writes a valid change immediately. It does not save incomplete form keystrokes. New and previously loaded elements use the same **Edit selected** flow. Stable IDs and existing element types remain fixed. **Add item** chooses the exact view/level, type, name, description, and technology. This also works for a view expanded inside another canvas. Select a system/container and use **Open next level** or **Create next level** to open/create its C2/C3 view.
+Use **Edit workspace** to enter editing. For local server spaces and connected browser folders, **Auto-save** defaults to on: submitting **Save to Markdown** writes a valid change immediately. It does not save incomplete form keystrokes. New and previously loaded elements use the same **Edit selected** flow. Stable IDs and existing element types remain fixed. **Add item** chooses the exact view/level, type, name, description, and technology. This also works for a view expanded inside another canvas. Select a system, container or component and use **Open next level** or **Create next level** for its C2, C3 or C4 view.
 
 **Draw connection** enables graphical drawing: drag an amber output dot to a teal input dot, then submit its description and protocol. Escape cancels drawing. Select an arrow and choose **Delete connection** or press Delete/Backspace on the canvas to remove that exact relationship. With Auto-save on, deletion writes the files immediately with backups. Save failures preserve the form and last saved model; external changes produce a conflict instead of overwriting documents.
 
@@ -14,7 +14,7 @@ New spaces start with one primary software system, C1 and empty C2. No business 
 
 In edit mode, select **New manual data flow**, enter a name and description, and choose **Create flow**. On the canvas, select **First item** next to **Start**. The picker groups existing items by C4 level, with C2 containers first. In a new or existing data flow, select a C4 item on the canvas in edit mode and click **Add next item** on its card. Select the destination from the C4 model and choose **Continue**. Reuse an existing connection or describe the data transferred, then choose **Add connection** to save the step. The arrows are numbered in the order they are added.
 
-Flow members keep their original model IDs and appear in their C1, C2, or C3 band. Select a member and use **Open in C4 model** in its details to open the corresponding architecture view when one exists. **Remove item from flow** and **Remove connection from flow** remove view references. The shared model retains those items and connections. Save or submit the flow using the workspace's usual editing controls.
+Flow members keep their original model IDs and appear in their C1, C2, C3 or C4 band. The Code band appears when the first code element joins the flow. Structurizr workspaces store cross-level code connections under `studio/code-connections/`. Select a member and use **Open in C4 model** in its details to open the corresponding architecture view when one exists. **Remove item from flow** and **Remove connection from flow** remove view references. The shared model retains those items and connections. Save or submit the flow using the workspace's usual editing controls.
 
 ## Deployment diagrams
 
@@ -61,19 +61,32 @@ Browsers without folder-write support can use the local backend. A file-upload s
 
 Protocol classification and element colors remain viewer conventions; source C4 kinds and documented relationship directions are preserved.
 
-## Item categories and C3 creation
+## Item categories and C3/C4 creation
 
 **Add item → Item type** requires an explicit choice, grouped by the selected view:
 
 - C1: Person / Role or External software system.
 - C2: Application / Service, Web application, Mobile application, API application, Background worker; Database, Cache, Message broker / Queue, Object / File storage; supporting people/systems.
 - C3: Component, Controller / Handler, Application / Domain service, Repository / Data access, Adapter / Integration; supporting people/systems.
-- Native code and deployment views retain their Code element / Deployment node types. BPMN modeling is not enabled by this category picker.
+- C4 supports Class, Interface, Function, Struct and generic Code element.
+- Deployment views retain their deployment types. BPMN modeling is not enabled by this category picker.
 
 Database, cache, broker and applications retain the structural Structurizr `container` declaration. The subtype is stored in the local `omnidocs.type` property, synchronized in canonical DSL and JSON (or native Markdown properties). This property is an OmniDocs convention, not a new official C4 abstraction. Old documents remain readable; an existing container can be classified without changing its stable ID, parent or structural kind. Explicit classification takes precedence over technology-based legacy visual cues.
 
 To create level 3, choose **Edit workspace → C3 · Components**, select the owning C2 application/container, and choose **Create C3 view**. This works from C1 without first selecting a canvas card. If the container already has a C3 view, the dialog opens it instead of duplicating it. Then use **Add item**, choose a component category, and provide its name, responsibility and technology. If there are no containers, the dialog explains that a C2 application/container must be created first. An Add item shortcut also opens this C3 dialog.
 
+
+### Modeling a vertical slice in Go
+
+Use one component for a use case such as Create Order. Inside its L4 view, right-click the background to add declarations or import Go. Drop files from a single package together, or paste a complete file with its package clause. Preview fields, signatures and inferred links before applying changes. A batch accepts up to 32 files, 250,000 characters and 100 changes including relationships. Files together must fit within 500 KB. Select fewer declarations when necessary. Existing names in the same package and view are skipped. Edit these manually to update them.
+
+The browser parses syntax without executing code. Include receiver definitions with their methods. Local type references and direct function calls suggest **uses** links. Review these for shadowed names, generics and aliases. External packages, implicit interface satisfaction, dynamic dispatch and build tags require manual review. Use **Implement interface** for explicit modeling. Fields, methods and source snippets are independent snapshots. Editing them never rewrites the repository.
+
+Source inclusion is off by default. Names, file locations, field declarations including tags, type definitions and signatures are saved even when source is off. Review all shared information before importing. If source is enabled, declaration excerpts also enter shared Markdown, exports and history. Choose a configured repository and package directory when importing files to add links with line ranges. The repository is not fetched.
+
+To create level 4, choose **Edit workspace → C4 · Code**, select a component in a C3 view, and choose **Create C4 view**. If the component already has a code diagram, choose **Open C4 view**. Use **Add item** for implementation details and **Draw connection** for directed relationships within this component. Deleting the component also removes its code diagram and elements after cascade confirmation.
+
+In both native and Structurizr-backed workspaces, Studio writes new code views to `views/c4-code/<component-id>/<view-id>.md` and new code elements to `studio/entities/`. Each element records its component parent, subtype and outgoing relationships. Keep these Markdown documents when copying the workspace. A standalone Structurizr DSL or JSON export contains only the C1–C3 architecture.
 
 ## Empty-folder setup and validation
 

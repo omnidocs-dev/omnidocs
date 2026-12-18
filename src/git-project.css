@@ -1,0 +1,39 @@
+.git-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;border:1px solid var(--line-strong,#b9ae99);min-width:0;margin:14px 0;padding:16px;background:var(--paper,#fffdf7);border-radius:10px}
+.git-panel legend{display:flex;align-items:center;gap:7px;padding:0 6px;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.git-panel legend svg{color:#d74c21}
+.git-panel label,.git-panel details[open] label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600;margin:0}
+.git-panel details[open] label{margin-top:10px}
+.git-panel summary{cursor:pointer;font-size:13px;font-weight:600}
+.git-panel p,.git-panel small{margin:0;line-height:1.55;font-size:12px;color:var(--muted,#635e55)}
+.git-panel :is(input,textarea,select){box-sizing:border-box;min-width:0;width:100%;font-size:13px;font-weight:400}
+.git-panel .git-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.git-preview{display:grid;gap:7px;padding:13px;background:#eef7ef;color:#194937;border:1px solid #aacdbc;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
+.git-preview strong{display:flex;align-items:center;gap:6px}
+.git-preview a{font:12px/1.6 ui-monospace,monospace;color:#145c50;white-space:normal;text-decoration:underline}
+.git-panel button{justify-self:start}
+.editor-dialog:has(.git-panel):not(:has(.code-fields)){width:min(720px,95vw)}
+.eng .git-panel label{margin-top:0}
+.git-panel :is(input,textarea,select){margin-top:0}
+@media(min-width:740px){
+ .git-panel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px 16px}
+ .git-panel>:is(.git-wide,details,p,small,aside,button){grid-column:1/-1}
+ .git-panel>small{margin-top:-6px}
+}
+
+.editor-dialog:has(.source-browser){width:min(740px,95vw)}
+.source-browser{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}
+.source-browser nav,.src-path{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.source-browser button{cursor:pointer;background:transparent;color:inherit;border:1px solid transparent;text-align:left;border-radius:6px;padding:7px 10px;font:inherit;overflow-wrap:anywhere}
+.source-browser nav button{border-color:var(--line-strong,#b9ae99);font-weight:bold}
+.source-browser button[aria-pressed=true]{background:#ffdf98;color:#342918}
+.source-browser button:disabled{opacity:.6;cursor:default}
+.source-browser button:enabled:hover{background:#ffedc8;color:#342918}
+.source-browser .src-path button{padding:2px;color:inherit;text-decoration:underline}
+.src-list{border:1px solid var(--line-strong,#b9ae99);border-radius:8px;max-height:clamp(155px,32vh,340px);overflow:auto;padding:6px;font-size:14px}
+.src-list strong,.src-list>small{display:block;padding:6px 10px;font-size:12px}
+.src-list .src-entry{display:flex;align-items:center;width:100%;gap:10px;font-size:13px}
+.src-entry span{flex:1;font-weight:600;min-width:0}
+.src-entry svg{font-size:19px;flex:none}
+.source-browser small{display:block;font-size:12px;font-weight:400;line-height:1.55;opacity:.8}
+.source-browser .git-preview code{white-space:pre-wrap;overflow-wrap:anywhere}
+.source-browser :is(input,select){min-width:0;width:100%;box-sizing:border-box}

@@ -1,50 +1,13 @@
 import {queueDailyReports} from '../server/service/daily-report.ts';
 import test from 'node:test';
 import {createHash,createHmac,generateKeyPairSync,sign} from 'node:crypto';
-import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {Duplex,PassThrough} from 'node:stream';
-import {ServerResponse,type IncomingMessage} from 'node:http';
-import type {Socket} from 'node:net';
-import type {Express} from 'express';
-import {createServiceApp as createApp,type Mail,type ServiceOptions} from '../server/service/app.ts';
 import {normalizeSixDigitCode} from '../src/SignInFields.tsx';
 import {initializePersonalAccounts} from '../server/service/personal-accounts.ts';
-const origin='http://127.0.0.1:4174',password='Correct-Horse-Blue-123';
-type Login={cookie:string;csrf:string};
-const appDatabases=new WeakMap<Express,Awaited<ReturnType<typeof createApp>>['db']>();
-const createServiceApp=async(options:ServiceOptions)=>{
- const service=await createApp(options);appDatabases.set(service.app,service.db);return service;
-};
-type TestCaptcha={id:string;answer:string};
-async function seedCaptcha(app:Express,purpose:string,client='127.0.0.1',expires=Date.now()+180_000){
- const {secret,digest}=await import('../server/service/security.ts');
- const id=secret(),answer='123456';
- await appDatabases.get(app)!.transaction(sql=>sql.run('INSERT INTO captcha_challenges(id,purpose,client,answer,expires) VALUES(?,?,?,?,?)',
-  [id,purpose,client,digest(id+answer),expires]));
- return {id,answer};
-}
-async function request(app:Express,method:string,url:string,body?:unknown,session?:Login,requestOrigin=origin,remoteAddress='127.0.0.1',forwardedFor?:string,captcha?:TestCaptcha|null,compress=false){
- const purpose=({ '/api/auth/login':'login','/api/auth/register':'register','/admin/api/login':'admin'} as Record<string,string>)[url];
- if(captcha===undefined&&method==='POST'&&purpose)captcha=await seedCaptcha(app,purpose,forwardedFor??remoteAddress);
- let output='';const socket=new Duplex({read(){},write(chunk,_encoding,callback){output+=chunk.toString();callback();}});const req=new PassThrough() as unknown as IncomingMessage;Object.defineProperty(socket,'remoteAddress',{value:remoteAddress});req.socket=socket as Socket;
- req.httpVersion='1.1';req.httpVersionMajor=1;req.httpVersionMinor=1;req.method=method;req.url=url;req.headers={host:'127.0.0.1:4174',origin:requestOrigin,...(forwardedFor?{'x-forwarded-for':forwardedFor}:{}),...(captcha?{'x-omnidocs-captcha-id':captcha.id,'x-omnidocs-captcha-answer':captcha.answer}:{}),...(session?{cookie:session.cookie,'x-omnidocs-token':session.csrf}:{})};
- const serialized=body===undefined?null:Buffer.from(JSON.stringify(body));
- const wireBody=compress&&serialized?gzipSync(serialized):serialized;
- if(wireBody){req.headers['content-type']='application/json';req.headers['content-length']=String(wireBody.length);}
- if(compress)req.headers['content-encoding']='gzip';
- const res=new ServerResponse(req);res.assignSocket(socket as Socket);
- await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(`${url}: request timed out`)),10000);res.on('finish',()=>{clearTimeout(timer);resolve();});res.on('error',reject);app(req,res);if(wireBody)req.push(wireBody);req.push(null);});socket.destroy();
- return{status:res.statusCode,data:String(res.getHeader('content-type')).includes('application/json')?method==='HEAD'?undefined:JSON.parse(output.split('\r\n\r\n').slice(1).join('\r\n\r\n')):undefined,cookie:String(res.getHeader('set-cookie')??'').split(';')[0],setCookie:String(res.getHeader('set-cookie')??''),headers:res.getHeaders()};
-}
-async function fixture(t:{after:(fn:()=>Promise<void>)=>void},admin?:ServiceOptions['admin']){const root=await mkdtemp(path.join(tmpdir(),'omnidocs-service-')),mail:Mail[]=[];const service=await createServiceApp({root,origin,admin,mail:async message=>{mail.push(message);}});t.after(async()=>{await service.close();await rm(root,{recursive:true,force:true});});
- const call=(method:string,url:string,body?:unknown,session?:Login)=>request(service.app,method,url,body,session);
- async function user(email:string){assert.equal((await call('POST','/api/auth/register',{email,name:email.split('@')[0],password})).status,202);await service.drainMail();const message=mail.find(m=>m.to===email&&m.text.includes('/verify/'))!;assert(message);assert.equal((await call('POST','/api/auth/verify',{token:message.text.match(/verify\/(\S+)/)![1],password})).status,200);const login=await call('POST','/api/auth/login',{email,password});assert.equal(login.status,200);assert(login.setCookie.includes('HttpOnly'));assert(login.setCookie.includes('SameSite=Lax'));return{cookie:login.cookie,csrf:login.data.csrf};}
- async function create(session:Login,kind:string,parentId?:string){const result=await call('POST','/api/resources',{kind,parentId,name:`${kind} example`,description:'Private independent documentation'},session);assert.equal(result.status,201,JSON.stringify(result.data));return result.data.id as string;}
- return{...service,root,mail,call,user,create};}
+import {origin,password,createServiceApp,seedCaptcha,request,fixture,type Login,type TestCaptcha,type Mail} from './service-fixture.ts';
 
 test('verified accounts, private hierarchy, invitation inheritance, future descendants and revocation are enforced server-side',async t=>{
  const f=await fixture(t),alice=await f.user('alice@example.com'),bob=await f.user('bob@example.com'),eve=await f.user('eve@example.com');
@@ -274,6 +237,10 @@ test('ZITADEL sign-in validates the identity and honors the administrator toggle
  assert.equal(result.headers.location,'/');
  const sessionCookie=(result.headers['set-cookie'] as string[]).find(cookie=>cookie.startsWith('omnidocs_session='))!.split(';')[0];
  assert.equal((await f.call('GET','/api/auth/me',undefined,{cookie:sessionCookie,csrf:''})).data.user.email,'member@example.com');
+ const linked={cookie:sessionCookie,csrf:(await f.call('GET','/api/auth/me',undefined,{cookie:sessionCookie,csrf:''})).data.csrf};
+ assert.equal((await f.call('GET','/api/profile',undefined,linked)).data.canChangePassword,false);
+ assert.equal((await f.call('GET','/api/profile',undefined,member)).data.canChangePassword,true);
+ assert.equal((await f.call('POST','/api/auth/change-password',{currentPassword:password,newPassword:'Other-valid-password'},linked)).status,403);
  assert.equal((await f.call('GET',attempt.url,undefined,attempt.session)).headers.location,'/#/login/zitadel-error');
  verified=false;
  const unverified=await begin();
@@ -311,6 +278,13 @@ test('ZITADEL sign-in validates the identity and honors the administrator toggle
  const {user:newMember}= (await f.call('GET','/api/auth/me',undefined,{cookie:createdCookie,csrf:''})).data;
  assert.equal(newMember.email,profileEmail);
  assert.equal(newMember.name,'SSO Member');
+ const federated={cookie:createdCookie,csrf:(await f.call('GET','/api/auth/me',undefined,{cookie:createdCookie,csrf:''})).data.csrf};
+ const profile=(await f.call('GET','/api/profile',undefined,federated)).data;
+ assert.equal(profile.hasPassword,false);
+ assert.equal(profile.canChangePassword,false);
+ assert.equal((await f.call('POST','/api/auth/change-password',{currentPassword:password,newPassword:'Other-valid-password'},federated)).status,403);
+ assert.equal((await f.call('POST','/api/auth/forgot',{email:profileEmail})).status,200);
+ assert.deepEqual(await f.db.transaction(sql=>sql.all('SELECT user_id FROM auth_tokens WHERE user_id=?',[newMember.id])),[]);
  assert.equal(newMember.verified,true);
  const repeat=await begin();
  assert.equal((await f.call('GET',repeat.url,undefined,repeat.session)).headers.location,'/');
@@ -458,6 +432,10 @@ test('space history records immutable snapshots and requires approval from an au
  assert.equal((await f.call('POST',proposal,{action:'approve',revision:initial.data.revision},editor)).status,409);
  const review=await f.call('GET',proposal,undefined,editor);
  assert.equal(review.data.canReview,true);
+ const reviews=async(account:typeof owner)=>(await f.call('GET','/api/dashboard',undefined,account)).data.feeds.reviews;
+ assert.equal((await reviews(editor)).items[0].href,'#/space/'+space+'/proposal/'+submit.data.id);
+ assert.equal((await reviews(viewer)).total,0);
+ assert.equal((await reviews(owner)).total,0);
  assert.deepEqual(review.data.before,initial.data.files);
  assert.equal((await f.call('POST',proposal,{action:'comment',revision,note:'Checked the architecture'},editor)).status,200);
  const approval=await f.call('POST',proposal,{action:'approve',revision},editor);
@@ -670,7 +648,8 @@ test('migration keeps the effective legacy authenticator and ignores later boots
  await bootstrapAdmin(f.db,credentials);
  await bootstrapAdmin(f.db,{...credentials,totpSecret:'C'.repeat(32)});
  const [stored]=await f.db.transaction(sql=>sql.all<{secret:string}>('SELECT secret FROM admin_mfa WHERE id=1'));
- assert.equal(stored.secret,active);
+ assert.notEqual(stored.secret,active);
+ assert.equal(await f.db.transaction(async sql=>sql.vault!.open('admin_mfa:1',stored.secret)),active);
 });
 
 test('HTTPS administrator access requires an approved network and a single-use authenticator code',async t=>{
@@ -1424,4 +1403,56 @@ test('canvas creates a linked page immediately and appends other C4 targets with
   assert.deepEqual((await get('')).data.pages[0].refs,links);
   assert.deepEqual((await get(path)).data.content.content.slice(0,-1),before.content.content);
  }
+});
+
+test('published code, view and relationship links survive API imports and are indexed per operation',async t=>{
+ const {linkedContent}=await import('../src/canvas-pages.ts');
+ const {modelUrl,pageUrl}=await import('../shared/pages.ts');
+ const {importSpec,apiOperations}=await import('../shared/reference.ts');
+ const {knowledge}=await import('../shared/knowledge.ts');
+ const {compileModel}=await import('../shared/model.ts');
+ const f=await fixture(t),owner=await f.user('codeapi@example.com');
+ const org=await f.create(owner,'organization'),project=await f.create(owner,'project',org),space=await f.create(owner,'space',project);
+ const base='/api/spaces/'+space;
+ const post=(path:string,body:unknown)=>f.call('POST',base+path,body,owner);
+ const get=async(path:string)=>(await f.call('GET',base+path,undefined,owner)).data;
+ const {revision}=await get('/workspace');
+ const defaults={op:'entity.create',description:'Checks requests',technology:'Go'};
+ const saved=await post('/edits',{revision,commands:[
+  {...defaults,kind:'container',id:'api',viewId:'Containers',name:'Orders'},
+  {op:'view.create',id:'Parts',viewId:'Containers',scope:'api',name:'Parts',description:'API parts'},
+  {...defaults,kind:'component',id:'handler',viewId:'Parts',name:'Handler'},
+  {op:'view.create',id:'Code',viewId:'Parts',scope:'handler',name:'Code',description:'Handler code'},
+  {...defaults,kind:'code',elementType:'function',id:'validate',viewId:'Code',name:'ValidateOrder'},
+  {...defaults,kind:'code',elementType:'struct',id:'order',viewId:'Code',name:'Order'},
+  {op:'relation.create',viewId:'Code',source:'validate',target:'order',id:'reads',label:'Reads order'}
+ ]});
+ assert.equal(saved.status,200,JSON.stringify(saved.data).slice(0,200));
+ const view={kind:'view',id:'Code',label:'Handler code'} as const;
+ const entity={kind:'entity',id:'validate',label:'ValidateOrder'} as const;
+ const relation={kind:'relation',id:'reads',label:'Reads order'} as const;
+ const content=linkedContent(space,view,undefined,undefined,true);
+ const spec=importSpec('openapi: 3.0.0\npaths:\n  /orders:\n    get: {}\n    post: {}');
+ content.content!.push(...spec.blocks.slice(1));
+ const created=await post('/pages',{parent:null,content});
+ assert.equal(created.status,201);
+ const id=created.data.id;
+ const [entry]=await get('/library');
+ assert.equal(entry.category,'API reference');
+ const doc=(await get('/pages/'+id)).content;
+ const linked=linkedContent(space,entity,doc,entry.operations[1]);
+ const next=linkedContent(space,relation,linked,entry.operations[0]);
+ assert.equal((await post('/pages/'+id+'/save',{version:entry.version,content:next})).status,200);
+ const library=await get('/library');
+ const url=modelUrl(space,'entity',entity.id);
+ assert.deepEqual(library[0].operations,apiOperations(next,space));
+ assert.deepEqual(library[0].operations.map((o:{refs:string[]})=>o.refs),[[modelUrl(space,'relation',relation.id)],[url]]);
+ const model=compileModel((await get('/workspace')).files);
+ const graph=knowledge(space,model,(await get('/pages')).pages,undefined,library);
+ assert.equal(graph.edges.find(e=>e.from===pageUrl(space,id)&&e.to===url)?.label,'POST /orders');
+ assert(graph.index.has(modelUrl(space,'view',view.id)));
+ assert((await get('/search?q=ValidateOrder')).some((t:{url:string})=>t.url===url));
+ assert.throws(()=>linkedContent(space,entity,next,library[0].operations[1]),/already linked/);
+ assert.equal((await post('/pages/'+id+'/manage',{action:'archive',archived:true})).status,200);
+ assert.deepEqual(await get('/library'),[]);
 });

@@ -20,6 +20,12 @@ For frontend development, use `npm run service:dev`, then open **http://127.0.0.
 
 The built HTML file is an offline workspace snapshot, not the hosted account system. Use the server URL for accounts and shared links.
 
+## Member profile
+
+Choose **Profile** in the dashboard header or visit `/#/profile` while signed in. Members can change their display name. Email, sign-in method and join date are read-only. Renaming a member leaves existing authorship history and permissions intact.
+
+For password sign-in, enter the current password and confirm a different 12–128 character password. OmniDocs renews the current session, signs out other sessions and invalidates outstanding recovery links. A notice is queued when mail is configured. SSO-only accounts manage credentials through ZITADEL. If an account has both sign-in methods, use password sign-in to change the local password. Sessions created before the upgrade for a linked account may require a new password sign-in.
+
 ## Sign in with ZITADEL
 
 1. In the ZITADEL Console, open your project and create a **Web** application using the **PKCE** authentication method. Register the redirect URI shown in OmniDocs under **Admin → Settings → ZITADEL SSO**. For example, use `https://docs.example.com/api/auth/zitadel/callback` for a hosted service. For personal mode, use the exact address printed by the launcher, such as `http://127.0.0.1:4174/api/auth/zitadel/callback`, and enable Development Mode for that application in ZITADEL. Use the exact scheme, host, and port when opening OmniDocs.
@@ -130,7 +136,7 @@ A PostgreSQL adapter is implemented in `server/service/database.ts` using the lo
 DATABASE_URL='postgresql://USER:PASSWORD@HOST/DATABASE' npm run service
 ```
 
-The Docker Compose stack uses one backend instance. PostgreSQL execution needs a deployment smoke test. Test backup restoration and shared-volume behavior before using multiple replicas. Initial table creation is idempotent; future schema changes require versioned migrations.
+The Docker Compose stack uses one backend instance. PostgreSQL execution needs a deployment smoke test. Test backup restoration and shared-volume behavior before using multiple replicas. The migration ledger records ordered schema changes. Follow the [compatibility and recovery guide](COMPATIBILITY.md) before releases.
 
 ## Public deployment configuration
 
@@ -234,14 +240,17 @@ The wizard also asks for the administrator username and password, the management
 | `./omnidocs setup` | Configure the address, initial administrator, email delivery and database in `.env`. |
 | `./omnidocs run` | Start existing images and wait for the health checks. |
 | `./omnidocs stop` | Stop the containers. Their data stays in the volumes. |
-| `./omnidocs backup` | Save a PostgreSQL dump, workspace files and checksums in a private directory under `backups/`. |
-| `./omnidocs update` | Rebuild and deploy the current source files. Run it after copying a new release into the directory. Use it for the first build too. |
+| `./omnidocs backup` | Save an encrypted PostgreSQL and workspace archive in a private directory under `backups/`. |
+| `./omnidocs check` | Inspect an existing database and workspace seeds using the built backend image, without migrating. |
+| `./omnidocs update` | Build, stop the backend, verify a backup, check and migrate storage, then start the release. Allow a maintenance window and space for each backup. |
 | `./omnidocs restore backups/BACKUP_DIR` | Verify checksums, ask for confirmation, take a safety backup and restore the selected backup. |
 | `./omnidocs admin status` | Show the administrator username. |
 | `./omnidocs admin rotate-password` | Enter a new password privately, update its hash in the database, and revoke existing administrator sessions. |
 | `./omnidocs admin rotate-otp` | Replace the authenticator key in the database, show the new key once, and revoke administrator sessions. Use the panel for normal rotation. |
 | `./omnidocs logs -f backend` | Follow backend logs. Use `database` or `frontend` for those services. |
 | `./omnidocs status` | List containers and their health states. |
+
+Read [security and recovery](SECURITY-OPERATIONS.md) before upgrading. Keep recovery copies of the archive key and backend encryption keys separately.
 
 Backups briefly stop the backend so workspace files and PostgreSQL match. The command restores the previous running state after completion. Set `OMNIDOCS_BACKUP_DIR` to use a different directory. Only restore backups from your own deployment. Preserve the server's private `.env` and Caddy volumes separately if you need to recreate the server configuration or CA.
 

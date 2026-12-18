@@ -1,5 +1,7 @@
-import {useEffect, useRef} from 'react';
-import {CaretRight, FolderSimple, GitBranch, HardDrives, Path, Stack} from '@phosphor-icons/react';
+import {useEffect, useRef, useState} from 'react';
+import {Database, ArrowsLeftRight, CaretRight, FolderSimple, GitBranch, HardDrives, Path, Stack} from '@phosphor-icons/react';
+import {pageRequest} from './page-client';
+import type {Entry} from '../shared/engineering';
 import type {View} from '../shared/model';
 
 const levels = [
@@ -45,7 +47,39 @@ function LevelFolder({title, level, views, activeId, navigate}: Navigation & {ti
  </details>;
 }
 
-export function ExplorerViews({views, activeId, navigate}: Navigation & {views: View[]}) {
+type DiagramItem=Pick<Entry,'id'|'name'|'kind'>;
+type DiagramProps={space?:string;locked?:boolean;entries?:DiagramItem[];selected?:string};
+export function diagramUrl(space:string,kind:'table'|'sequence',id?:string){
+ return '#/space/'+space+'/knowledge/diagrams/'+kind+(id?'/'+id:'');
+}
+function DiagramGroups({space,entries,selected,locked}:DiagramProps & {space:string}){
+ const [items,setItems]=useState<DiagramItem[]>(),[failed,setFailed]=useState(false);
+ useEffect(()=>{
+  if(entries)return;
+  let active=true;
+  pageRequest<DiagramItem[]|{entries:DiagramItem[]}>('/api/spaces/'+space+'/engineering?view=diagrams').then(rows=>{
+   if(active)setItems(Array.isArray(rows)?rows:rows.entries);
+  }).catch(()=>{if(active)setFailed(true);});
+  return ()=>{active=false;};
+ },[space,entries]);
+ const rows=entries??items;
+ return <>
+  {([['table','ERD',Database],['sequence','Sequence diagrams',ArrowsLeftRight]] as const).map(([kind,title,Icon])=>{
+   const list=rows?.filter(r=>r.kind===kind).sort((a,b)=>a.name.localeCompare(b.name));
+   return <div key={kind} className="view-group">
+    <button className="group-heading diagram-heading" disabled={locked} onClick={()=>location.hash=diagramUrl(space,kind)}
+     aria-current={selected===kind?'page':undefined}><Icon size={17}/><span>{title}</span><span className="count">{list?.length??(failed?'!':'…')}</span></button>
+    {list?.map(row=><button key={row.id} disabled={locked} className={'view-link'+(selected===row.id?' active':'')}
+     aria-current={selected===row.id?'page':undefined} onClick={()=>location.hash=diagramUrl(space,kind,row.id)}>
+     <span className={'view-dot '+kind}/><span dir="auto">{row.name}</span>
+    </button>)}
+   </div>;
+  })}
+  {failed&&<small>Open a diagram group to retry loading.</small>}
+ </>;
+}
+
+export function ExplorerViews({views, activeId, navigate, ...diagrams}: Navigation & DiagramProps & {views: View[]}) {
  const sorted = [...views].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
  const architectureCount = sorted.filter(view => levels.some(level => level.type === view.type)).length;
 
@@ -66,5 +100,6 @@ export function ExplorerViews({views, activeId, navigate}: Navigation & {views: 
     {matches.map(view => <ViewLink key={view.id} view={view} activeId={activeId} navigate={navigate}/>)}
    </div>;
   })}
+  {diagrams.space&&<DiagramGroups {...diagrams} space={diagrams.space}/>}
  </nav>;
 }

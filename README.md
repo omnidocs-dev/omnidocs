@@ -72,7 +72,7 @@ On the deployment server, install Docker with Compose and run these commands fro
 ./omnidocs status
 ```
 
-In setup, choose HTTPS with Caddy or [HTTPS through an external WAF](docs/SERVICE.md#https-through-an-external-waf). Enter the public hostname and any requested network settings, configure the initial administrator and permitted management networks, and optionally set up the mail webhook. You can also [configure SMTP](docs/SERVICE.md#smtp-delivery) under **Admin → Mail**. The stack uses PostgreSQL 18 and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, update the source files and run `./omnidocs update`. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
+In setup, choose HTTPS with Caddy or [HTTPS through an external WAF](docs/SERVICE.md#https-through-an-external-waf). Enter the public hostname and any requested network settings, configure the initial administrator and permitted management networks, and optionally set up the mail webhook. You can also [configure SMTP](docs/SERVICE.md#smtp-delivery) under **Admin → Mail**. The stack uses PostgreSQL 18 and persistent volumes. Open the configured HTTPS URL and use `/admin/` from an allowed management network to sign in and enroll your authenticator. For later releases, follow the [compatibility and recovery checklist](docs/COMPATIBILITY.md) before running `./omnidocs update`. The update takes a backup and checks stored content during a maintenance window. See the [deployment guide](docs/SERVICE.md#public-deployment-configuration) for TLS, mail, and backup details.
 
 ## Enable or disable SSO
 
@@ -105,6 +105,8 @@ For a single-file demo you can open directly in a browser, run `npm run build:po
 
 ## Documentation
 
+[GitLab setup and C4 coverage](docs/CODE-INTELLIGENCE.md)
+
 - [Visual design system](docs/DESIGN.md)
 - [Markdown input contract](docs/INPUT-CONTRACT.md)
 - [Editing and persistence](docs/EDITING.md)
@@ -119,3 +121,5 @@ npm run build
 ```
 
 Use `npm run dev` while working on the React and TypeScript frontend. The test suite uses the versioned demo and synthetic fixtures. Keep private workspaces under `projects/` and local service data under `.service-data/`. Git and Docker exclude those paths, along with local configuration and backups.
+
+Read [security and recovery](docs/SECURITY-OPERATIONS.md) before upgrading or restoring encrypted backups. See the [engineering workspace](docs/ENGINEERING.md) and [offline backup conversion](docs/COMPATIBILITY.md#convert-a-backup-without-replacing-a-running-service) guides.

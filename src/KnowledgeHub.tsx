@@ -1,10 +1,15 @@
+import {ReleaseBadge} from './ReleaseBadge';
+import {operationKey,uniqueOperations} from '../shared/source-identity';
+import {architectureReview} from '../shared/architecture-review';
+import {Engineering} from './Engineering';
+import {attachEntries,type Board} from '../shared/engineering';
 import type {ReferenceEntry} from '../shared/reference';
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,ArrowSquareOut,BookOpen,Graph,Heartbeat,Stack,TreeStructure} from '@phosphor-icons/react';
 import {ReactFlow,Background,Controls,Position,MarkerType} from '@xyflow/react';
 import {compileModel,type SourceFile} from '../shared/model';
 import {knowledge,dependents,type KnowledgeItem} from '../shared/knowledge';
-import {modelUrl,pageBase,pageUrl,type PageTree} from '../shared/pages';
+import {operationUrl,modelUrl,pageBase,pageUrl,type PageTree} from '../shared/pages';
 import {pageRequest} from './page-client';
 import {KnowledgeSearch} from './KnowledgeSearch';
 import {CodeMappings} from './CodeMappings';
@@ -12,22 +17,42 @@ import './knowledge.css';
 
 const tabs=[['catalog','Service catalog',Stack],['graph','Knowledge graph',Graph],['impact','Impact analysis',TreeStructure],['library','Decisions & APIs',BookOpen],['health','Documentation health',Heartbeat]] as const;
 type Section=typeof tabs[number][0];
-type Props={space:string;name:string};
+type Props={space:string;name:string;csrf:string;route:string[]};
 type GraphData=ReturnType<typeof knowledge>;
-export default function KnowledgeHub({space,name}:Props){
+export function useKnowledgeData(space:string,loaded?:ReturnType<typeof compileModel>){
+ const [board,setBoard]=useState<Board>(),[boardError,setBoardError]=useState('');
  const [data,setData]=useState<{files:SourceFile[];tree:PageTree;entries:ReferenceEntry[];site?:string}>(),[error,report]=useState('');
  useEffect(()=>{
   let active=true;
   const url='/api/spaces/'+space;
-  Promise.all([pageRequest<{files:SourceFile[]}>(url+'/workspace'),pageRequest<PageTree>(url+'/pages'),pageRequest<ReferenceEntry[]>(url+'/library'),pageRequest<{site:string}>('/api/jira').catch(()=>undefined)]).then(([workspace,tree,entries,jira])=>{
+  pageRequest<Board>(url+'/engineering').then(b=>{if(active)setBoard(b);}).catch(()=>{if(active)setBoardError('Engineering data unavailable.');});
+  Promise.all([loaded?Promise.resolve({files:[]}):pageRequest<{files:SourceFile[]}>(url+'/workspace'),pageRequest<PageTree>(url+'/pages'),pageRequest<ReferenceEntry[]>(url+'/library'),pageRequest<{site:string}>('/api/jira').catch(()=>undefined)]).then(([workspace,tree,entries,jira])=>{
    if(active)setData({files:workspace.files,tree,entries,site:jira?.site});
   }).catch(e=>{if(active)report(e.message);});
   return ()=>{active=false;};
- },[space]);
- const model=useMemo(()=>data&&compileModel(data.files),[data]);
- const graph=useMemo(()=>model&&data&&knowledge(space,model,data.tree.pages,data.site),[model,data,space]);
+ },[space,loaded]);
+ const model=useMemo(()=>loaded??(data&&compileModel(data.files)),[data,loaded]);
+ const graph=useMemo(()=>{
+  if(!model||!data)return;
+  const graph=knowledge(space,model,data.tree.pages,data.site,data.entries);
+  for(const entry of data.entries)for(const op of uniqueOperations(entry.operations??[])){
+   const page=graph.index.get(pageUrl(space,entry.id));
+   if(!page)continue;
+   const url=operationKey(space,entry.id,op.heading);
+   const item={url,name:op.heading,kind:'operation',detail:page.name};
+   graph.items.push(item);graph.index.set(url,item);
+   graph.edges.push({from:page.url,to:url,kind:'contains',label:'Operation'});
+   for(const to of op.refs)if(graph.index.has(to))graph.edges.push({from:url,to,kind:'reference',label:'Implementation'});
+  }
+  return attachEntries(graph,space,board?.entries??[]);
+ },[model,data,space,board]);
+ return {board,setBoard,boardError,data,error,model,graph};
+}
+export default function KnowledgeHub({space,name,csrf,route}:Props){
+ const {board,setBoard,boardError,data,error,model,graph}=useKnowledgeData(space);
+ const work=route[0]==='work';
  const [section,go]=useState<Section>('catalog'),[selected,select]=useState(''),[query,filter]=useState(''),[kind,setKind]=useState('');
- const services=graph?.items.filter(t=>['system','container','database','queue','external'].includes(t.kind))??[];
+ const services=graph?.items.filter(t=>['system','container','database','queue','external','component','code'].includes(t.kind))??[];
  const items=section==='catalog'?services:section==='impact'?graph?.items.filter(t=>!['page','view','connection','jira'].includes(t.kind))??[]:graph?.items??[];
  const visible=items.filter(t=>(!kind||t.kind===kind)&&[t.name,t.owner,t.technology,t.detail].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  const current=visible.find(t=>t.url===selected)??visible[0];
@@ -37,19 +62,34 @@ export default function KnowledgeHub({space,name}:Props){
  }
  const entity=model?.entities.find(e=>modelUrl(space,'entity',e.id)===current?.url);
  return <div className="kh-shell">
-  <header><a href={'#/space/'+space}><ArrowLeft/> {name}</a><a href={pageBase(space)}><BookOpen/> Pages</a><KnowledgeSearch space={{id:space,name}}/></header>
+  <header><a href={'#/space/'+space}><ArrowLeft/> {name}</a>{board&&<ReleaseBadge space={space} board={board}/>}<a href={pageBase(space)}><BookOpen/> Pages</a><KnowledgeSearch space={{id:space,name}}/></header>
   <div className="kh-body">
-   <nav>{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={section===id} onClick={()=>{go(id);setKind('');filter('');}}><Icon size={19}/>{label}</button>)}</nav>
-   {!graph||!model||!data?<p>{error||'Reading the workspace…'}</p>:section==='library'?<main>
+   <nav><a aria-current={work?'page':undefined} href={'#/space/'+space+'/knowledge/work'}>My workspace &amp; engineering</a>{tabs.map(([id,label,Icon])=><button key={id} aria-pressed={!work&&section===id} onClick={()=>{if(work)location.hash='#/space/'+space+'/knowledge';go(id);setKind('');filter('');}}><Icon size={19}/>{label}</button>)}</nav>
+   {boardError&&<p role="status">{boardError} <button onClick={()=>location.reload()}>Retry</button></p>}
+   {!graph||!model||!data?<p>{error||'Reading the workspace…'}</p>:work?!board?(boardError?null:<p>Loading engineering…</p>):<Engineering key={route[1]} {...{space,csrf,graph}} board={board} pages={data.tree.pages} selected={route[1]} update={setBoard}/>:section==='library'?<main>
     <h1>Decisions &amp; APIs</h1>
     <p>Use the document type menu in <a style={{display:'inline'}} href={pageBase(space)}>Pages</a> to record an ADR or import an OpenAPI file. Publish to update this register.</p>
+    <input type="search" aria-label="Search references" placeholder="Page, operation or model item…" value={query} onChange={event=>filter(event.target.value)}/>
     <select aria-label="Reference type" value={kind} onChange={e=>setKind(e.target.value)}>
      <option value="">All statuses ({data.entries.length})</option>
      {[...new Set(data.entries.map(e=>e.category))].map(c=><option key={c}>{c}</option>)}
     </select>
     {data.entries.filter(e=>!kind||e.category===kind).map(e=>{
      const url=pageUrl(space,e.id),item=graph.index.get(url);
-     return item&&<a className="kh-entry" href={url} key={url}><strong>{item.name}</strong>{e.category} · {item.detail}</a>;
+     if(!item)return null;
+     const targets=graph.edges.filter(edge=>edge.kind==='reference'&&edge.from===url&&edge.to.startsWith('#/space/'+space+'/')&&!edge.to.startsWith(pageBase(space)+'/'));
+     const term=query.trim().toLowerCase();
+     const pageMatches=item.name.toLowerCase().includes(term);
+     const matches=targets.filter(edge=>pageMatches||[edge.label,graph.index.get(edge.to)?.name].join(' ').toLowerCase().includes(term));
+     const operations=e.operations?.filter(op=>pageMatches||op.heading.toLowerCase().includes(term)||op.refs.some(ref=>matches.some(edge=>edge.to===ref)));
+     if(!pageMatches&&!matches.length&&!operations?.length)return null;
+     return <section key={url}>
+      <a className="kh-entry" href={url}><strong>{item.name}</strong>{item.detail}</a>
+      {operations?.map(op=><a className="kh-entry" key={op.index+':'+op.row} href={operationUrl(space,e.id,op.heading,op.index,op.row)}>{op.heading}</a>)}
+      {matches.map(edge=><a className="kh-entry" key={edge.to} href={edge.to}>
+       <strong>{graph.index.get(edge.to)?.name}</strong>{graph.index.get(edge.to)?.kind} · {edge.label}
+      </a>)}
+     </section>;
     })}
    </main>:section==='health'?<Health graph={graph} services={services} tree={data.tree} space={space}/>:<div className="kh-columns">
     <aside><input type="search" aria-label="Filter catalog" placeholder="Name, team, technology…" value={query} onChange={e=>filter(e.target.value)}/>
@@ -116,7 +156,9 @@ function Neighborhood(props:GraphProps){
 function Impact({graph,item,pick}:GraphProps){
  const impact=dependents(graph.edges,item.url);
  const contexts=new Set(graph.edges.filter(e=>['shows','reference'].includes(e.kind)&&(e.to===item.url||impact.has(e.to))).map(e=>e.from));
+ for(const edge of graph.edges)if(edge.kind==='reference'&&contexts.has(edge.to)&&graph.index.get(edge.to)?.kind!=='page')contexts.add(edge.from);
  return <>
+  <h2>Architecture review</h2>{architectureReview(graph,item.url).map(s=><p key={s}>{s}</p>)}
   <h2>{impact.size} potential dependents</h2>
   <p>Based on incoming relationships in the published model. A dependency does not guarantee a failure.</p>
   {[...impact].map(([id,depth])=><button className="kh-entry" key={id} onClick={()=>pick(id)}><b>{graph.index.get(id)?.name}</b>{depth===1?'Direct':depth+' hops'}</button>)}
@@ -125,15 +167,15 @@ function Impact({graph,item,pick}:GraphProps){
  </>;
 }
 function Health({graph,services,tree,space}:{graph:GraphData;services:KnowledgeItem[];tree:PageTree;space:string}){
- const documented=new Set(graph.edges.filter(e=>e.kind==='reference').map(e=>e.to));
+ const documented=new Set(graph.edges.filter(e=>e.kind==='reference'&&graph.index.get(e.from)?.kind==='page').map(e=>e.to));
  const gaps=services.filter(item=>!documented.has(item.url));
  const missing=services.filter(item=>!item.owner);
  const broken=tree.pages.filter(p=>!p.archived&&p.refs.some(url=>/^#\/space\/[^/]+\/(entity|view|relation)\//.test(url)&&!graph.index.has(url)));
  const outdated=tree.pages.filter(p=>!p.archived&&p.updated&&Number(p.updated)<Date.now()-90*86400000);
  return <main>
   <h1>Documentation health</h1>
-  <p>Coverage counts services linked directly from pages you can access.</p>
-  <dl><div><dt>Linked services</dt><dd>{services.length-gaps.length} / {services.length}</dd></div>
+  <p>Coverage counts services, components and code linked directly from pages you can access.</p>
+  <dl><div><dt>Linked items</dt><dd>{services.length-gaps.length} / {services.length}</dd></div>
    <div><dt>Unassigned</dt><dd>{missing.length}</dd></div><div><dt>Updated over 90 days ago</dt><dd>{outdated.length}</dd></div></dl>
   <h2>Missing documentation links</h2>{gaps.map(t=><a className="kh-entry" key={t.url} href={t.url}>{t.name}</a>)}
   <h2>Missing owners</h2>{missing.map(t=><a className="kh-entry" key={t.url} href={t.url}>{t.name}</a>)}

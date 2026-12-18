@@ -6,6 +6,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 umask 077
 backup_root="${OMNIDOCS_BACKUP_DIR:-$PWD/backups}"
 source scripts/compose-env.sh
+source scripts/backup-security.sh
+if has_value OMNIDOCS_BACKUP_KEY_FILE; then export OMNIDOCS_BACKUP_KEY_FILE="$(env_value OMNIDOCS_BACKUP_KEY_FILE)"; fi
 compose=(docker compose -f compose.yaml)
 services=(backend)
 direct=false
@@ -30,6 +32,8 @@ else
   services+=(database)
 fi
 
+if [[ -f compose.secrets.yaml ]]; then compose+=(-f compose.secrets.yaml); fi
+
 usage() {
   cat <<'USAGE'
 Usage: ./omnidocs [--direct|--https] COMMAND
@@ -37,10 +41,13 @@ Usage: ./omnidocs [--direct|--https] COMMAND
   setup                          Run the access, admin, email and database wizard
   run                            Start the app and wait for its health checks
   stop                           Stop the app and database
-  backup                         Save the database and workspace files
-  update                         Build the current source and update containers
+  backup                         Save an encrypted database and workspace archive
+  check                          Inspect stored documents with the built image (read only)
+  update                         Build, back up, validate, migrate and start
+  migrate-backup BACKUP_DIR      Convert and verify a separate backup offline
   restore BACKUP_DIR             Restore a backup after confirmation
   admin status                   Show the administrator account from the database
+  admin rotate-keys              Rotate protected field keys with the backend stopped
   admin rotate-otp               Reset the authenticator and show its new setup key once
   admin rotate-password          Set a new administrator password in the database
   logs [COMPOSE_OPTIONS...]      Show recent logs or follow with -f
@@ -93,10 +100,14 @@ maintenance_lock() {
 resume_backend=false
 stop_database=false
 incomplete_backup=
+restore_stage=
+backup_stage=
 cleanup() {
   local status=$?
   trap - EXIT
   if [[ -n "$incomplete_backup" ]]; then rm -rf -- "$incomplete_backup"; fi
+  if [[ -n "$restore_stage" ]]; then rm -rf -- "$restore_stage"; fi
+  if [[ -n "$backup_stage" ]]; then rm -rf -- "$backup_stage"; fi
   if $resume_backend; then
     compose_run start backend >&2 || status=1
   fi
@@ -140,10 +151,13 @@ database_command() {
 }
 
 backup() {
-  local destination
+  local destination output
   mkdir -p -- "$backup_root"
   destination="$(mktemp -d "$backup_root/omnidocs-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")"
   incomplete_backup="$destination"
+  output="$destination"
+  backup_stage="$(mktemp -d /tmp/omni-backup.XXXXXXXX)"
+  destination="$backup_stage"
   database_command pg_dump -Fc > "$destination/database.dump"
   workspace_command '
     cd /data
@@ -154,6 +168,13 @@ backup() {
     fi
   ' > "$destination/workspaces.tar.gz"
   (cd "$destination" && sha256sum database.dump workspaces.tar.gz > SHA256SUMS)
+  database_command pg_restore --list < "$destination/database.dump" >/dev/null
+  (cd "$destination" && tar -tzf workspaces.tar.gz >/dev/null && sha256sum -c SHA256SUMS >&2)
+  seal_backup "$destination"
+  mv "$destination/backup.odenc" "$output/backup.odenc"
+  rmdir "$destination"
+  backup_stage=
+  destination="$output"
   incomplete_backup=
   backup_path="$destination"
   printf 'Backup saved to %s\n' "$destination"
@@ -176,13 +197,16 @@ restore() {
   local source="${1:-}" answer
   if [[ -z "$source" ]]; then usage >&2; return 2; fi
   if [[ "$source" != /* ]]; then source="$caller_directory/$source"; fi
-  (cd "$source" && sha256sum database.dump workspaces.tar.gz | cmp SHA256SUMS -)
+  maintenance_lock
+  restore_stage="$(mktemp -d /tmp/omni-restore.XXXXXXXX)"
+  open_backup "$source" "$restore_stage"
+  source="$restore_stage"
   (cd "$source" && test -s database.dump && tar -tzf workspaces.tar.gz >/dev/null)
+  printf 'Restore signs everyone out and revokes pending invitations, authentication links and share links. Permanent memberships are restored from the dump.\n' >&2
   printf 'Replace the current database and workspaces with this backup? Type RESTORE to continue: ' >&2
   IFS= read -r answer
   [[ "$answer" == RESTORE ]] || return 2
 
-  maintenance_lock
   prepare_backup
   database_command pg_restore --list < "$source/database.dump" >/dev/null
   backup
@@ -203,6 +227,8 @@ restore() {
     printf 'Restore rolled back. Safety backup: %s\n' "$backup_path" >&2
     return 1
   fi
+  # No process may serve restored sessions, even when cleanup fails.
+  database_command psql -X -v ON_ERROR_STOP=1 < scripts/restore-security.sql
   workspace_command 'rm -rf /data/.omnidocs-restore'
   resume_backend="$was_running"
   printf 'Restore complete. Safety backup: %s\n' "$backup_path"
@@ -217,6 +243,12 @@ admin() {
     status) admin_command status;;
     password) printf '%s\n' 'Use ./omnidocs admin rotate-password to set a new password.' >&2; return 2;;
     otp-key) printf '%s\n' 'Use Admin → Settings to enroll, or ./omnidocs admin rotate-otp to recover access.' >&2; return 2;;
+    rotate-keys)
+      maintenance_lock
+      prepare_backup
+      backup
+      compose_run run --rm --no-deps -T --entrypoint node backend --import tsx server/admin-command.ts rotate-keys
+      ;;
     rotate-otp)
       maintenance_lock
       admin_command rotate-otp
@@ -276,6 +308,26 @@ start() {
   return "$status"
 }
 
+checked_update() {
+  config_check
+  if $direct; then compose_run build backend
+  else compose_run build backend frontend; fi
+  prepare_backup
+  backup
+  # A disconnected runner can leave the commit outcome unknown. Resume the
+  # previous writer only for an explicitly rejected upgrade.
+  local previous_backend="$resume_backend" status
+  resume_backend=false
+  compose_run run --rm --no-deps -T --entrypoint node backend --import tsx server/upgrade-storage.ts || {
+    status=$?
+    if [[ "$status" == 42 ]]; then resume_backend="$previous_backend"
+    else printf 'Backend left stopped. Check database state and backup %s before restarting.\n' "$backup_path" >&2; fi
+    return "$status"
+  }
+  stop_database=false
+  start --no-build
+}
+
 command="${1:-help}"
 if (( $# )); then shift; fi
 case "$command" in
@@ -289,7 +341,13 @@ case "$command" in
     else compose_run stop frontend backend database; fi
     ;;
   backup) maintenance_lock; prepare_backup; backup;;
-  update) maintenance_lock; start --build;;
+  check) compose_run run --rm --no-deps -T --entrypoint node backend --import tsx server/check-compatibility.ts;;
+  update) maintenance_lock; checked_update;;
+  migrate-backup)
+    [[ $# == 1 && -n "$1" ]] || { usage >&2; exit 2; }
+    input=$1
+    if [[ "$input" != /* ]]; then input="$caller_directory/$input"; fi
+    bash scripts/migrate-backup.sh "$input" "$backup_root";;
   restore) restore "$@";;
   admin) admin "$@";;
   logs) compose_run logs --tail=100 "$@";;

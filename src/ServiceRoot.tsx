@@ -1,3 +1,8 @@
+import {TeamDirectory} from './TeamDirectory';
+import {StudioRail} from './StudioRail';
+import {pageBase} from '../shared/pages';
+import {WorkOverview} from './WorkOverview';
+import {MemberProfile} from './MemberProfile';
 import {KnowledgeSearch} from './KnowledgeSearch';
 import {WorkspaceInbox} from './WorkspaceInbox';
 import {analyticsStarted} from './Analytics';
@@ -11,7 +16,7 @@ import {PasswordField} from './SignInFields';
 import {SignInCaptcha,useCaptcha} from './SignInCaptcha';
 import type {RegistrationMode} from '../shared/registration';
 import {WorkspaceBrowser,resourceIcons,type Resource} from './WorkspaceBrowser';
-import {Plus,X,CaretRight,Check,Users as UsersIcon,Stack} from '@phosphor-icons/react';
+import {UserCircle,Plus,X,CaretRight,Check,Users as UsersIcon,Stack} from '@phosphor-icons/react';
 import App,{type ServiceEditor} from './App';
 import brand from './assets/brand/omnidocs-mark.svg';
 const KnowledgeHub=lazy(()=>import('./KnowledgeHub'));
@@ -41,6 +46,37 @@ function LocalRoot(){
  return landing?<Landing local/>:<App/>;
 }
 
+function SpaceSections({route,space,name,csrf}:{route:string[];space:string;name:string;csrf:string}){
+ const section=route[2]==='pages'?'pages':route[3]==='work'?'work':'catalog';
+ const [tree,showTree]=useState(()=>innerWidth>760);
+ const [search,showSearch]=useState(false);
+ const subroute=useMemo(()=>route.slice(3),[route]);
+ const toggleTree=()=>showTree(value=>!value);
+ useEffect(()=>{
+  if(innerWidth<=760)showTree(false);
+  showSearch(false);
+ },[route]);
+ const home='#/space/'+space;
+ return <div className="space-sections">
+  <div className="studio section-tools">
+   <a className="section-home" href="#/" title="Projects" aria-label="Projects"><img src={brand} width="32" height="32" alt=""/></a>
+   <StudioRail workspace active={search?'search':section} expanded={section==='pages'&&tree?'pages':undefined} select={tool=>{
+    if(tool==='pages'&&section==='pages')toggleTree();
+    else if(tool==='search')showSearch(true);
+    else if(tool==='pages')location.hash=pageBase(space);
+    else if(tool==='architecture')location.hash=home;
+    else if(tool==='catalog'||tool==='work')location.hash=home+'/knowledge'+(tool==='work'?'/work':'');
+    else location.hash=home+'/tool/'+tool;
+   }}/>
+  </div>
+  <Suspense fallback={<div className="service-auth">Opening workspace…</div>}>
+   {section==='pages'?<Pages space={space} name={name} csrf={csrf} route={subroute} sidebar={tree} toggleTree={toggleTree}/>:
+    <KnowledgeHub space={space} name={name} csrf={csrf} route={subroute}/>}
+  </Suspense>
+  {search&&<KnowledgeSearch space={{id:space,name}} trigger={false} close={()=>showSearch(false)}/>}
+ </div>;
+}
+
 function ServiceRoot(){
  const [account,setAccount]=useState<Account|null>(null),[csrf,setCsrf]=useState(''),[ready,setReady]=useState(false),[route,setRoute]=useState(currentRoute);
  const [treeData,setTreeData]=useState<{plan:Plan;owned:Record<ResourceKind,number>;resources:Resource[]}>();
@@ -48,6 +84,7 @@ function ServiceRoot(){
  const [invitations,setInvitations]=useState<{id:string;name:string;kind:string;role:string}[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [developmentMail,setDevelopmentMail]=useState(false),[verificationUrl,setVerificationUrl]=useState(''),[verificationMessage,setVerificationMessage]=useState('');
  const [creation,setCreation]=useState<{kind:Resource['kind'];parentId?:string;name:string;description:string}|null>(null),[manage,setManage]=useState<Resource|null>(null);
+ const [teams,setTeams]=useState<Resource>();
  const [importProject,setImportProject]=useState<Resource|null>(null);
  const refreshAccount=useCallback(async()=>{const data=await api('/api/auth/me');setAccount(data.user);setCsrf(data.csrf??'');setDevelopmentMail(!!data.developmentMail);setReady(true);return data.user as Account|null;},[]);
  const refreshTree=useCallback(async()=>{const [tree,pending]=await Promise.all([api('/api/tree'),api('/api/invitations')]);setTreeData(tree);setInvitations(pending.invitations);},[]);
@@ -69,11 +106,11 @@ function ServiceRoot(){
  if(!ready)return <div className="service-auth">Loading your account…</div>;
  if(!account&&!error&&(!route[0]||route[0]==='landing'))return <Landing/>;
  if(['verify','reset'].includes(route[0])||!account&&!shared)return <AuthScreen route={route} error={error} onComplete={async()=>{const user=await refreshAccount();if(!user||route[0]!=='space')go(user?'':'login');}}/>;
- if(account?.verified&&route[0]==='space'&&['pages','knowledge'].includes(route[2])){
+ const studioDiagram=route[2]==='knowledge'&&route[3]==='diagrams'&&['sequence','table'].includes(route[4]);
+ if(account?.verified&&route[0]==='space'&&['pages','knowledge'].includes(route[2])&&!studioDiagram){
   if(!treeData)return <div className="service-auth">{error||'Opening pages…'}</div>;
   if(!opened)return <div className="service-auth">Workspace unavailable. <a href="#/">Back to dashboard</a></div>;
-  if(route[2]==='knowledge')return <Suspense fallback={<div className="service-auth">Opening catalog…</div>}><KnowledgeHub key={opened.id} space={opened.id} name={opened.name}/></Suspense>;
-  return <Suspense fallback={<div className="service-auth">Opening pages…</div>}><Pages key={opened.id} space={opened.id} name={opened.name} csrf={csrf} route={route.slice(3)}/></Suspense>;
+  return <SpaceSections key={opened.id} space={opened.id} name={opened.name} csrf={csrf} route={route}/>;
  }
  if(editor)return <><App key={editor.endpoint} service={editor} destination={route.slice(2).join('/')}/>{shared&&<div className="service-share-account">{account?.verified?<><span>Read-only link · {account.email}</span><button disabled={busy} onClick={()=>void action(async()=>{sessionStorage.setItem('omnidocs.return',location.hash);await api('/api/auth/logout',{},csrf);setAccount(null);go('login');})}>Switch account</button></>:<button onClick={()=>{sessionStorage.setItem('omnidocs.return',location.hash);go('login');}}>{account?'Verify email for this link':'Sign in for a restricted link'}</button>}</div>}{manage&&<AccessPanel resource={manage} csrf={csrf} onClose={()=>setManage(null)}/>}</>;
  if(!account)return <AuthScreen route={route} error={error} onComplete={async()=>{await refreshAccount();}}/>;
@@ -95,15 +132,26 @@ function ServiceRoot(){
    })}>Sign out</button>
   </div>
  </AccountFrame>;
- return <div className="service-shell"><header className="service-header"><a href="#/"><img src={brand} width="38" height="38" alt=""/><strong>omnidocs.</strong></a><span>{account.name} · {account.email}</span><KnowledgeSearch/><WorkspaceInbox csrf={csrf}/><button className="button secondary" disabled={busy} onClick={()=>void action(async()=>{await api('/api/auth/logout',{},csrf);setAccount(null);setTreeData(undefined);setCsrf('');go();})}>Sign out</button></header>
-  <main className="service-dashboard"><div className="service-dashboard-title"><div><h1>Your work, connected.</h1><p>From your organization to the details of your architecture.</p></div><div className="hub-summary" aria-label={plan.name+" plan usage"}><strong>{plan.name}</strong>{(['organization','project','space'] as const).map(kind=>{
+ const header=<header className="service-header"><a href="#/"><img src={brand} width="38" height="38" alt=""/><strong>omnidocs.</strong></a><a href="#/profile" className="profile-link" title={account.email} aria-current={route[0]==='profile'?'page':undefined}><UserCircle size={23} weight="duotone"/><bdi>{account.name} ·</bdi> Profile</a><KnowledgeSearch/><WorkspaceInbox csrf={csrf}/><button className="button secondary" disabled={busy} onClick={()=>void action(async()=>{await api('/api/auth/logout',{},csrf);setAccount(null);setTreeData(undefined);setCsrf('');go();})}>Sign out</button></header>;
+ if(route[0]==='profile')return <div className="service-shell">{header}
+  <MemberProfile key={account.id} csrf={csrf} onName={name=>setAccount(a=>a&&{...a,name})} onSession={setCsrf}/>
+ </div>;
+ return <div className="service-shell">{header}
+  <main className="service-dashboard"><div className="service-dashboard-title"><div><h1>Welcome back, <bdi>{account.name}</bdi></h1><p>{new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p></div><div className="hub-summary" aria-label={plan.name+" plan usage"}><strong>{plan.name}</strong>{(['organization','project','space'] as const).map(kind=>{
     const Icon=resourceIcons[kind];
     return <span key={kind}><Icon size={18}/>{owned[kind]}/{plan[kind]??'∞'} {resourceUnits[kind].plural}</span>;
    })}</div></div>
    {error&&<p className="editor-error" role="alert">{error}</p>}
    {!!invitations.length&&<section className="service-invitations"><h2>Invitations for {account.email}</h2>{invitations.map(invite=><div key={invite.id}><span>{invite.name} · {invite.kind} · {invite.role}</span><button className="button primary" disabled={busy} onClick={()=>void action(async()=>{await api(`/api/invitations/${invite.id}/accept`,{},csrf);await refreshTree();})}>Accept invitation</button></div>)}</section>}
-   <WorkspaceBrowser key={account.id} resources={resources} busy={busy} remaining={remaining} limitMessage={limitMessage} onCreate={(kind,parentId)=>setCreation({kind,parentId,name:'',description:''})} onImport={project=>{setError('');setImportProject(project);}} onOpen={id=>go(`space/${id}`)} onAccess={setManage} onRefresh={()=>void action(refreshTree)}/>
+   <button className="work-jump" onClick={()=>{
+    const browser=document.getElementById('workspace-browser');
+    browser?.focus({preventScroll:true});
+    browser?.scrollIntoView({block:'start'});
+   }}>Jump to projects ↓</button>
+   {treeData&&<WorkOverview key={'overview-'+account.id} refresh={treeData}/>}
+   <WorkspaceBrowser key={'browser-'+account.id} resources={resources} busy={busy} remaining={remaining} limitMessage={limitMessage} onCreate={(kind,parentId)=>setCreation({kind,parentId,name:'',description:''})} onImport={project=>{setError('');setImportProject(project);}} onOpen={id=>go(`space/${id}`)} onAccess={setManage} onTeams={setTeams} onRefresh={()=>void action(refreshTree)}/>
   </main>
+  {teams&&<ServiceOverlay label="Organization teams" busy={false} onClose={()=>setTeams(undefined)}><TeamDirectory key={teams.id} org={teams.id} name={teams.name} csrf={csrf} close={()=>setTeams(undefined)}/></ServiceOverlay>}
   {importProject&&<ServiceOverlay label="Import workspace" busy={busy} onClose={()=>setImportProject(null)}>
    <WorkspaceImport project={importProject.name} busy={busy} error={error} onClose={()=>setImportProject(null)} onImport={bundle=>void action(async()=>{
     const result=await api('/api/spaces/import',{parentId:importProject.id,bundle},csrf);
@@ -192,12 +240,18 @@ function AuthScreen({route,error:external,onComplete}:{route:string[];error:stri
  </AccountFrame>;
 }
 function AccessPanel({resource,csrf,onClose}:{resource:Resource;csrf:string;onClose:()=>void}){
+ const [views,setViews]=useState<{id:string;name:string}[]>([]),[scope,setScope]=useState('');
+ useEffect(()=>{
+  let active=true;
+  if(resource.kind==='space')api('/api/spaces/'+resource.id+'/share-views').then(v=>{if(active)setViews(v);}).catch(()=>{if(active)setViews([]);});
+  return ()=>{active=false;};
+ },[resource.id,resource.kind]);
  const [invitationUrl,setInvitationUrl]=useState('');
  const [data,setData]=useState<AccessData|null>(null),[email,setEmail]=useState(''),[role,setRole]=useState('viewer'),[mode,setMode]=useState('restricted'),[emails,setEmails]=useState(''),[days,setDays]=useState(30),[link,setLink]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const refresh=useCallback(async()=>setData(await api(`/api/resources/${resource.id}/access`)),[resource.id]);
  useEffect(()=>{void refresh().catch(err=>setError(err.message));},[refresh]);
  async function run(fn:()=>Promise<void>){setBusy(true);setError('');setMessage('');setInvitationUrl('');try{await fn();await refresh();}catch(err){setError(err instanceof Error?err.message:'Cannot change access.');}finally{setBusy(false);}}
- return <ServiceOverlay label="Manage access" busy={busy} onClose={onClose}><section className="service-modal service-access" role="dialog" aria-modal="true" aria-label="Manage access"><div className="service-resource-heading"><div><small>{resource.kind}</small><h2>Access to {resource.name}</h2></div><button className="button secondary" disabled={busy} onClick={onClose}>Close</button></div><p>Only owners can manage access. Parent grants apply to current and future descendants; a lower role here does not reduce inherited access.</p>
+ return <ServiceOverlay label="Manage access" busy={busy} onClose={onClose}><section className="service-modal service-access"><div className="service-resource-heading"><div><small>{resource.kind}</small><h2>Access to {resource.name}</h2></div><button className="button secondary" disabled={busy} onClick={onClose}>Close</button></div><p>Only owners can manage access. Parent grants apply to current and future descendants; a lower role here does not reduce inherited access.</p>
   {error&&<p className="editor-error" role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
   <form className="editor-form" onSubmit={event=>{event.preventDefault();void run(async()=>{const result=await api(`/api/resources/${resource.id}/invitations`,{email,role},csrf);setEmail('');setInvitationUrl(result.invitationUrl);setMessage(result.queued?'Invitation queued for email delivery.':'Invitation created. Email delivery is off.');});}}><h3>Invite by email</h3><label>Verified account email<input required type="email" value={email} onChange={event=>setEmail(event.target.value)}/></label><label>Role<select value={role} onChange={event=>setRole(event.target.value)}><option value="viewer">Viewer · read only</option><option value="editor">Editor · edit documents and diagrams</option></select></label><button className="button primary" disabled={busy}>Send invitation</button></form>
   {invitationUrl&&<div className="service-share-result">
@@ -206,7 +260,13 @@ function AccessPanel({resource,csrf,onClose}:{resource:Resource;csrf:string;onCl
   </div>}
   <h3>Members</h3>{!data?.members.length&&<p>No invited members yet.</p>}{data?.members.map(member=><div className="service-access-row" key={member.id}><span><strong>{member.email}</strong><small>{member.role} · {member.inherited?`Inherited from ${member.scopeName}`:'Direct access'}</small></span>{!member.inherited&&<button className="text-button" disabled={busy} onClick={()=>void run(async()=>{await api(`/api/memberships/${member.id}`,undefined,csrf,'DELETE');})}>Revoke</button>}</div>)}
   <h3>Pending invitations</h3>{data?.invitations.map(invite=><div className="service-access-row" key={invite.id}><span>{invite.email} · {invite.role}</span><button className="text-button" disabled={busy} onClick={()=>void run(async()=>{await api(`/api/invitations/${invite.id}`,undefined,csrf,'DELETE');})}>Cancel invitation</button></div>)}
-  {resource.kind==='space'&&<><form className="editor-form" onSubmit={event=>{event.preventDefault();void run(async()=>{const result=await api(`/api/spaces/${resource.id}/shares`,{mode,emails:mode==='restricted'?emails.split(/[\s,;]+/).filter(Boolean):[],days},csrf);setLink(result.url);if(result.queued)setMessage("Link queued for email delivery.");});}}><h3>Read-only share link</h3><label>Access mode<select value={mode} onChange={event=>setMode(event.target.value)}><option value="restricted">Sign in · only specified verified emails</option><option value="public">Public · anyone with the link</option></select></label>{mode==='restricted'&&<label>Allowed emails (each receives a link when mail is enabled)<textarea required placeholder="one@example.com, two@example.com" value={emails} onChange={event=>setEmails(event.target.value)}/></label>}<label>Expires in days<input required type="number" min={1} max={365} value={days} onChange={event=>setDays(Number(event.target.value))}/></label><button className="button primary" disabled={busy}>Create read-only link</button></form>
+  {resource.kind==='space'&&<><form className="editor-form" onSubmit={event=>{event.preventDefault();void run(async()=>{const result=await api(`/api/spaces/${resource.id}/shares`,{mode,view:scope==='*'?undefined:scope,emails:mode==='restricted'?emails.split(/[\s,;]+/).filter(Boolean):[],days},csrf);setLink(result.url);if(result.queued)setMessage("Link queued for email delivery.");});}}><h3>Read-only share link</h3><label>Shared content<select required value={scope} onChange={e=>{setScope(e.target.value);setLink('');}}>
+   <option value="">Choose what to share</option>
+   {views.map(v=><option key={v.id} value={v.id}>{v.name} · Diagram only</option>)}
+   <option value="*">Entire published workspace including source files</option>
+  </select></label>
+  {scope&&<p role="status">{scope==='*'?'Recipients can read and copy all published architecture files and metadata.':'Only the live diagram title, item names, types and relationship labels are shared. Future edits will be visible.'}</p>}
+  <label>Access mode<select value={mode} onChange={event=>setMode(event.target.value)}><option value="restricted">Sign in · only specified verified emails</option><option value="public">Public · anyone with the link</option></select></label>{mode==='restricted'&&<label>Allowed emails (each receives a link when mail is enabled)<textarea required placeholder="one@example.com, two@example.com" value={emails} onChange={event=>setEmails(event.target.value)}/></label>}<label>Expires in days<input required type="number" min={1} max={365} value={days} onChange={event=>setDays(Number(event.target.value))}/></label><button className="button primary" disabled={busy}>Create read-only link</button></form>
   {link&&<div className="service-share-result"><label>Copy this link now<input readOnly value={link} onFocus={event=>event.currentTarget.select()}/></label><button className="button secondary" onClick={()=>void navigator.clipboard.writeText(link).catch(()=>setMessage('Select the link and copy it manually.'))}>Copy</button></div>}
   {data?.shares.map(share=><div className="service-access-row" key={share.id}><span><strong>{share.mode} · read only</strong><small>{share.mode==='restricted'?JSON.parse(share.emails).join(', '):'Anyone with link'} · expires {new Date(Number(share.expires)).toLocaleDateString()}</small></span>{share.revoked?<small>Revoked</small>:<button className="text-button" disabled={busy} onClick={()=>void run(async()=>{await api(`/api/shares/${share.id}`,undefined,csrf,'DELETE');})}>Revoke link</button>}</div>)}</>}
  </section></ServiceOverlay>;

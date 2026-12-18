@@ -17,3 +17,9 @@ backups
 .git
 *.tsbuildinfo
 .DS_Store
+secrets
+**/*.odenc
+**/*.key
+**/.security-keys*
+.playwright-cli
+compose.secrets.yaml

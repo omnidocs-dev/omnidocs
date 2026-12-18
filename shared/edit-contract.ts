@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SourceFile } from './model.ts';
+import { implementationSchema,codeLinkSchema,type SourceFile } from './model.ts';
 import {layoutSnapshotSchema,portSchema} from './layout-state.ts';
 import { elementTypeIds } from './element-types.ts';
 import { sha256 } from './sha256.ts';
@@ -7,7 +7,7 @@ import { sha256 } from './sha256.ts';
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/).max(160);
 const text = z.string().trim().min(1).max(4000);
 export const editCommandSchema = z.discriminatedUnion('op', [
- z.object({ op: z.enum(['entity.create','entity.update']), id, viewId: id, kind: z.enum(['person','system','external','container','database','queue','component','code','deployment']), elementType: z.enum(elementTypeIds).optional(), name: text, description: text, technology: z.string().trim().max(500).default('') }).strict(),
+ z.object({ op: z.enum(['entity.create','entity.update']), id, viewId: id, kind: z.enum(['person','system','external','container','database','queue','component','code','deployment']), elementType: z.enum(elementTypeIds).optional(), implementation:implementationSchema.optional(), mappings:z.array(codeLinkSchema).max(100).optional(), name: text, description: text, technology: z.string().trim().max(500).default('') }).strict(),
  z.object({ op: z.enum(['relation.create','relation.update']), id, viewId: id, source: id, target: id, sourceHandle:portSchema.optional(),targetHandle:portSchema.optional(), includeEndpoints:z.literal(true).optional(), label: text, protocol: z.string().trim().max(500).default('') }).strict(),
  z.object({ op: z.literal('view.create'), id: id.regex(/^[a-zA-Z0-9_-]+$/, 'View keys use letters, numbers, underscores, or hyphens.'), viewId: id, scope: id, name: text, description: text }).strict(),
  z.object({op:z.literal('flow.create'),id,name:text,description:text}).strict(),

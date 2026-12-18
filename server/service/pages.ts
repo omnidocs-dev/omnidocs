@@ -1,9 +1,14 @@
+import {knowledge} from '../../shared/knowledge.ts';
+import {disabled} from './engineering-settings.ts';
+import {architectureReview} from '../../shared/architecture-review.ts';
+import {saveTeam,directory} from './engineering-workflows.ts';
+import {sources,preview} from './engineering-sources.ts';
 import {jiraKey,jiraSite} from '../../shared/jira.ts';
 import {assistant,published} from './knowledge-integrations.ts';
 import {snapshot,updates,acceptSteps,liveSchema} from './live-pages.ts';
-import {categories} from '../../shared/reference.ts';
+import {categories,apiOperations,type ReferenceEntry} from '../../shared/reference.ts';
 import {compileModel,type SourceFile} from '../../shared/model.ts';
-import {knowledge} from '../../shared/knowledge.ts';
+import {engineering,visibleRelease} from './engineering.ts';
 import {pageUrl,modelUrl} from '../../shared/pages.ts';
 import {collaborationSchema,watch,notify,pageMembers,clearDraft,inheritedRole,inbox} from './page-collaboration.ts';
 import {draftKey} from '../../shared/pages.ts';
@@ -32,7 +37,7 @@ type Context={sql:SQL;user:User|undefined;req:Request};
 type Route=(method:'get'|'post',url:string,handler:(ctx:Context)=>Promise<{body?:unknown;status?:number;afterCommit?:()=>Promise<void>}>)=>void;
 type Row={updated:number;id:string;parent:string|null;title:string;version:number;refs:string;policy:string;archived:number};
 
-async function tree({sql,user,req}:Context){
+async function tree({sql,user,req}:Context,external=false){
  const space=uuid.parse(req.params.id);
  const {role}=await requireAccess(sql,user,space);
  if(!user||!role||!(await sql.all("SELECT 1 FROM resources WHERE id=? AND kind='space'",[space])).length)fail(404,'Space unavailable.');
@@ -46,6 +51,7 @@ async function tree({sql,user,req}:Context){
  function visit(parent:string|null,inherited:PageRole,archived:boolean){
   for(const row of children.get(parent)??[]){
    const policy:PagePolicy=JSON.parse(row.policy);
+   if(external&&(!policy.inherit||policy.rules.length||process.env.OMNIDOCS_AI_EXCLUDE_PAGES?.split(',').some(v=>v.trim()===row.id)))continue;
    const effective=inheritedRole(policy,inherited,user!.email);
    const hidden=archived||!!row.archived;
    if(effective==='none'||hidden&&role!=='owner')continue;
@@ -145,48 +151,128 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
   return {body:excerpts};
  });
  route('get','/api/spaces/:id/library',async ctx=>{
-  const {pages}=await tree(ctx);
-  const entries:{id:string;category:string}[]=[];
+  const {pages,space}=await tree(ctx);
+  const entries:ReferenceEntry[]=[];
   await readDocuments(ctx.sql,pages,(id,doc)=>{
    const tag=doc.maybeChild(1);
-   if(tag?.type.name==='reference')entries.push({id,category:tag.attrs.category});
+   if(tag?.type.name==='reference'){
+    const category=tag.attrs.category;
+    entries.push(category==='API reference'
+     ?{id,category,version:pages.get(id)!.version,operations:apiOperations(doc.toJSON(),space)}
+     :{id,category});
+   }
   });
   return {body:entries};
  });
- async function search(ctx:Context,query:unknown){
+ route('get','/api/organizations/:id/teams',async ctx=>{
+  const id=uuid.parse(ctx.req.params.id);
+  await requireAccess(ctx.sql,ctx.user,id);
+  const org=await directory(ctx.sql,id,ctx.user!);
+  if(!org||org.org!==id)fail(404,'Organization unavailable.');
+  return {body:{...org,manage:org.manage&&!disabled('team')}};
+ });
+ route('post','/api/organizations/:id/teams',async ctx=>({body:await saveTeam(ctx.sql,uuid.parse(ctx.req.params.id),ctx.user,ctx.req.body)}));
+ const work='/api/spaces/:id/engineering';
+ route('get',work+'/latest-release',async ctx=>{
+  const scope=await tree(ctx);
+  return {body:disabled('release')?{disabled:true}:{release:await visibleRelease(ctx.sql,scope)}};
+ });
+ route('get',work+'/releases/:record',async ctx=>{
+  const scope=await tree(ctx);
+  const {snapshot}=await engineering(ctx.sql,scope,await loadFiles(ctx.sql,scope.space),undefined,uuid.parse(ctx.req.params.record));
+  if(!snapshot)fail(404,'Snapshot unavailable.');
+  return {body:snapshot};
+ });
+ route('post',work+'/preview',async ctx=>{
+  const {space,user,role}=await tree(ctx);
+  if(!canWrite(role))fail(403,'Editing is restricted.');
+  const input=z.object({name:z.string(),kind:z.enum(['repo','environment','requirement']),fields:z.record(z.string(),z.string().max(32000))}).parse(ctx.req.body);
+  const target=sources(space).find(s=>!s.record&&s.name===input.name&&s.kind===input.kind);
+  if(!target)fail(404,'Source unavailable.');
+  await rateLimit(ctx.sql,'engineering:'+user.id,15,60000);
+  const body={fields:{}};
+  return {body,afterCommit:async()=>{body.fields=await preview(target,input.fields);}};
+ });
+ for(const method of ['get','post'] as const)route(method,work,async ctx=>{
+  const scope=await tree(ctx);
+  const {board,savedId}=await engineering(ctx.sql,scope,await loadFiles(ctx.sql,scope.space),method==='post'?ctx.req.body:undefined);
+  if(method==='get'&&ctx.req.query.view==='repositories'){
+   return {body:board.entries.filter(e=>e.kind==='repo'&&e.fields.Provider==='GitLab').map(({id,name,fields})=>({
+    id,name,url:fields['Repository URL'],ref:fields.Revision,path:fields['File path'],directory:fields.Target==='Directory',
+    start:Number(fields['Start line'])||undefined,end:Number(fields['End line'])||undefined,symbol:fields.Symbol
+   }))};
+  }
+  if(method==='get'&&ctx.req.query.view==='diagrams'){
+   return {body:board.entries.filter(e=>e.kind==='table'||e.kind==='sequence').map(({id,kind,name})=>({id,kind,name}))};
+  }
+  if(method==='post'&&ctx.req.query.returnId==='1')return {body:{ok:true,id:savedId}};
+  return {body:method==='get'?{...board,sources:board.editable?sources(scope.space).filter(s=>!s.record).map(({name,kind})=>({name,kind})):[]}:{ok:true}};
+ });
+ async function search(ctx:Context,query:unknown,expand=false,depth=1){
   const term=z.string().trim().min(2).max(120).parse(query).toLowerCase();
-  const {pages,space}=await tree(ctx);
-  const model=compileModel(await loadFiles(ctx.sql,space));
-  const graph=knowledge(space,model,[...pages.values()]);
+  const scope=await tree(ctx,expand),{pages,space}=scope;
+  const files=await loadFiles(ctx.sql,space),model=compileModel(files);
+  const operations=new Map<string,ReturnType<typeof apiOperations>>();
   const text=new Map<string,string>();
-  for(const e of model.entities)text.set(modelUrl(space,'entity',e.id),[e.id,e.body,...e.tags,...e.code.flatMap(c=>[c.repository,c.path,c.symbol])].join(' '));
+  for(const e of model.entities)text.set(modelUrl(space,'entity',e.id),[e.id,e.body,e.properties['omnidocs.type'],e.implementation?.packageName,e.implementation?.architecture,e.implementation?.language,...e.implementation?.fields??[],...e.implementation?.methods??[],...e.tags,...e.code.flatMap(c=>[c.repository,c.gitlabUrl,c.path,c.symbol])].join(' '));
   for(const v of model.views)text.set(modelUrl(space,'view',v.id),v.id+' '+v.body);
   for(const r of model.relations)text.set(modelUrl(space,'relation',r.id),[r.id,r.source,r.target].join(' '));
   await readDocuments(ctx.sql,pages,(id,doc)=>{
+   if(doc.maybeChild(1)?.attrs.category==='API reference')operations.set(id,apiOperations(doc.toJSON(),space));
    text.set(pageUrl(space,id),doc.textBetween(0,doc.content.size,' ',node=>node.type.name==='mention'?'@'+node.attrs.label:node.attrs.category??node.attrs.key??' '));
   });
+  // Keep the original search available when the optional index fails.
+  let graph:ReturnType<typeof knowledge>;
+  await ctx.sql.run('SAVEPOINT engineering_search');
+  try{
+   if(disabled('*'))graph=knowledge(space,model,[...pages.values()]);
+   else ({graph}=await engineering(ctx.sql,scope,files,undefined,undefined,{model,operations}));
+  }catch{
+   await ctx.sql.run('ROLLBACK TO SAVEPOINT engineering_search');
+   graph=knowledge(space,model,[...pages.values()]);
+   console.warn('Engineering index unavailable. Using workspace search.');
+  }finally{await ctx.sql.run('RELEASE SAVEPOINT engineering_search');}
   const hits=[];
   for(const item of graph.items){
+   if(item.kind==='jira')continue;
    const body=[item.detail,item.owner,item.technology,text.get(item.url)].filter(Boolean).join(' ').replace(/\s+/g,' ');
    const at=body.toLowerCase().indexOf(term);
    const title=item.name.toLowerCase().includes(term);
    if(title||at>=0)hits.push({...item,detail:body.slice(Math.max(0,at-45),Math.max(0,at)+140),title});
   }
-  return hits.sort((a,b)=>Number(b.title)-Number(a.title)).slice(0,60);
+  const ranked=hits.sort((a,b)=>Number(b.title)-Number(a.title)).slice(0,60);
+  if(expand&&ranked.length){
+   for(const hit of ranked.slice(0,3))hit.detail=[hit.detail,...architectureReview(graph,hit.url)].join(' · ').slice(0,900);
+   const selected=new Set(ranked.slice(0,3).map(h=>h.url));
+   const related=new Map<string,(typeof ranked)[number]>();
+   for(let hop=0;hop<depth;hop++){
+   for(const edge of graph.edges){
+    const from=selected.has(edge.from),to=selected.has(edge.to);
+    if(from===to)continue;
+    const item=graph.index.get(from?edge.to:edge.from)!;
+    if(related.has(item.url)||item.kind==='jira')continue;
+    related.set(item.url,{...item,title:false,detail:graph.index.get(edge.from)!.name+' → '+edge.label+' → '+graph.index.get(edge.to)!.name+' · '+item.detail.slice(0,300)});
+   }
+   for(const url of related.keys())selected.add(url);
+   }
+   return [...ranked.slice(0,3),...related.values(),...ranked.slice(3).filter(h=>!related.has(h.url))];
+  }
+  return ranked;
  }
  route('get','/api/spaces/:id/search',async ctx=>({body:await search(ctx,ctx.req.query.q)}));
  route('get','/api/spaces/:id/assistant',async ctx=>{
   await tree(ctx);
-  const ai=assistant();
+  const ai=disabled('assistant')?undefined:assistant(String(ctx.req.params.id));
   return {body:ai?{host:ai.host,model:ai.model}:{}};
  });
  route('post','/api/spaces/:id/assistant',async ctx=>{
-  const ai=assistant();
+  const ai=disabled('assistant')?undefined:assistant(String(ctx.req.params.id));
   if(!ai||!ctx.user)fail(404,'Assistant unavailable.');
   const question=z.string().trim().min(2).max(800).parse(ctx.req.body.question);
   await rateLimit(ctx.sql,'assistant:'+ctx.user.id,10,60000);
-  const sources=(await search(ctx,ctx.req.body.query)).slice(0,6);
+  const sources=(await search(ctx,ctx.req.body.query,true,ctx.req.body.depth===3?3:ctx.req.body.depth===2?2:1)).slice(0,6);
   if(!sources.length)fail(404,'No accessible matches.');
+  await ctx.sql.run('INSERT INTO audit_events(id,user_id,action,resource_id,created_at) VALUES(?,?,?,?,?)',[randomUUID(),ctx.user.id,'assistant.request',ctx.req.params.id,Date.now()]);
   const body={answer:'',sources};
   return {body,afterCommit:async()=>{body.answer=await ai.answer(question,sources);}};
  });
@@ -194,6 +280,7 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
  route('post','/api/notifications/read',async ctx=>{
   if(!ctx.user?.verified)fail(401,'Sign in to continue.');
   const ids=z.array(uuid).max(100).parse(ctx.req.body.ids);
+  if(ids.length)await ctx.sql.run(`UPDATE git_notices SET seen=1 WHERE recipient=? AND id IN (${ids.map(()=>'?').join(',')})`,[ctx.user.id,...ids]);
   if(ids.length)await ctx.sql.run(`UPDATE wiki_notices SET seen=1 WHERE recipient=? AND id IN (${ids.map(()=>'?').join(',')})`,[ctx.user.id,...ids]);
   return {};
  });
@@ -244,7 +331,7 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
  route('get',one,async ctx=>{
   const page=(await tree(ctx)).get(ctx.req.params.page);
   const versions=await ctx.sql.all('SELECT version,title,author,created FROM wiki_versions WHERE page=? ORDER BY version DESC',[page.id]);
-  const comments=await ctx.sql.all<{anchor:string|null}>('SELECT id,version,author,created,body,anchor,reply,resolved FROM wiki_comments WHERE page=? ORDER BY created,id',[page.id]);
+  const comments=await ctx.sql.all<{anchor:string|null}>('SELECT id,version,author,created,body,anchor,reply,resolved FROM wiki_comments WHERE page=? ORDER BY created,CASE WHEN reply IS NULL THEN 0 ELSE 1 END,id',[page.id]);
   const watching=!!(await ctx.sql.all('SELECT 1 FROM wiki_watch WHERE page=? AND member=?',[page.id,ctx.user!.id])).length;
   return {body:{watching,content:await versionContent(ctx.sql,page.id,page.version),versions,comments:comments.map(c=>({...c,anchor:c.anchor?JSON.parse(c.anchor):null}))}};
  });
