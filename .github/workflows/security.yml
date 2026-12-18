@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 24
       - run: npm audit --package-lock-only --audit-level=moderate
-      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: fs
           scanners: secret
@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --target ${{ matrix.target }} -t omnidocs:audit .
-      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: omnidocs:audit
           severity: HIGH,CRITICAL
