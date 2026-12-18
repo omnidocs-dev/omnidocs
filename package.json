@@ -21,7 +21,7 @@
   "dependencies": {
     "@lezer/common": "^1.2.3",
     "@lezer/go": "^1.0.1",
-    "@lezer/highlight": "^1.2.1",
+    "@lezer/highlight": "^1.2.5",
     "@phosphor-icons/react": "^2.1.10",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-highlight": "^3.35.2",
