@@ -35,7 +35,7 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@vue/compiler-sfc": "^3.5.43",
     "@xyflow/react": "^12.9.0",
-    "bpmn-js": "^18.9.0",
+    "bpmn-js": "^18.33.1",
     "chokidar": "^4.0.3",
     "diff": "^8.0.4",
     "elkjs": "^0.9.3",
