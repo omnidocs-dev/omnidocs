@@ -41,7 +41,7 @@
     "@tiptap/extension-task-item": "^3.35.2",
     "@tiptap/extension-task-list": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
-    "@tiptap/react": "^3.35.2",
+    "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.2",
     "@vue/compiler-sfc": "^3.5.43",
     "@xyflow/react": "^12.9.0",
