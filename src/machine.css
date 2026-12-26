@@ -1,0 +1,104 @@
+.machine-body{display:flex;flex:1;min-height:0}
+.machine-map{flex:1;min-width:0}
+.machine-map .react-flow__node-default{color:#34322f;padding:13px 10px;overflow-wrap:anywhere;cursor:pointer}
+.machine-map .react-flow__node-default strong{display:block;font-size:15px;margin-top:5px}
+.machine-map .react-flow__node-default small{font-size:10px;letter-spacing:1px;font-weight:700}
+.machine-map .react-flow__handle{width:12px;height:12px;border:2px solid white;background:#236b60}
+.machine-map .react-flow__edge-textwrapper{pointer-events:all;cursor:pointer}
+.machine-map .react-flow__edge{cursor:pointer}
+.machine-panel{width:clamp(210px,23%,290px);padding:16px;display:flex;flex-direction:column;gap:12px;background:#fffef9;border-left:1px solid #d5ccbb;overflow:auto;overflow-wrap:anywhere;font-size:13px;color:#36332d}
+.machine-panel>*{flex-shrink:0}
+.machine-panel h3{margin:0;font-size:15px}
+.machine-panel small{display:block;font-size:12px;color:#696254;line-height:1.5}
+.machine-panel :is(input:not([type]),select,textarea,button){border:1px solid #d4cbba;background:white;border-radius:7px;padding:8px;font:inherit;color:inherit;width:100%;margin-top:4px}
+.machine-panel button{background:#f6f3eb;font-weight:600;white-space:normal}
+.machine-panel button:hover,.machine-bar button[aria-pressed=true]{background:#e2f1e9}
+.machine-panel button:disabled{opacity:.62}
+.machine-panel .machine-delete,.machine-panel [role=alert]{color:#a93524}
+.machine-colors{display:flex;gap:8px}
+.machine-colors button{height:26px}
+.machine-colors button[aria-pressed=true]{outline:2px solid #34322f}
+.view-dot.machine{background:#348878}
+@media(max-width:850px){
+ .machine-body{flex-direction:column}
+ .machine-panel{width:100%;height:40%;border-top:1px solid #d5ccbb}
+ .machine-bar.visual-bar{gap:4px}
+ .machine-bar.visual-bar button{padding:5px}
+}
+.machine-map[data-editable=true] .react-flow__handle{width:13px!important;height:13px!important;border:2px solid white!important;background:#236b60!important}
+.machine-map .react-flow__edge-text{pointer-events:all}
+.machine-source{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.machine-source a{color:#226957;min-width:0}
+.machine-panel .machine-source button{width:auto;padding:3px 8px;font-size:17px}
+.machine-panel{padding-top:0;gap:11px}
+.machine-panel>h3:first-child,.machine-panel>small:first-child{margin-top:16px}
+.machine-panel label{font-weight:600}
+.machine-panel :is(input,textarea,select){font-weight:400;min-width:0}
+.machine-panel textarea{resize:vertical;line-height:1.45}
+.machine-panel :focus-visible,.machine-dialog :focus-visible,.machine-event :focus-visible{outline:2px solid #19705e;outline-offset:2px}
+.machine-tabs{position:sticky;top:0;background:#fffef9;padding:14px 0 0;z-index:2}
+.machine-tabs h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.machine-tabs>div,.machine-flags,.machine-endpoints{display:flex;gap:6px;align-items:center}
+.machine-tabs>div{border-bottom:1px solid #d5ccbb;margin-top:6px}
+.machine-tabs button{font-size:12px;padding:8px 2px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#60584b}
+.machine-tabs button[aria-pressed=true]{color:#166553;border-color:#207961}
+.machine-flags{justify-content:space-between}
+.machine-flags label{display:flex;align-items:center;gap:5px;font-weight:500;cursor:pointer}
+.machine-flags input{margin:0;accent-color:#19705e}
+.machine-endpoints label{flex:1;min-width:0}
+.machine-panel .machine-colors button{margin:0;border:1px solid #34322f42;height:22px}
+.machine-panel .machine-rules select{background:#e8f4ec;color:#205d51;border-color:#b3d5ca;font-weight:600}
+.machine-rules small{margin-top:6px}
+.machine-panel button.machine-delete{border:0;background:none;margin-top:auto}
+.machine-dialog{width:min(380px,92vw);padding:20px;border:2px solid #34322f;border-radius:14px;box-shadow:4px 5px #34322f66;background:#fffef9;color:#34322f}
+.machine-dialog::backdrop{background:#332f2866}
+.machine-dialog form{display:grid;gap:16px}
+.machine-dialog header,.machine-dialog footer{display:flex;align-items:center;justify-content:space-between}
+.machine-dialog strong{font:700 22px var(--sketch-font)}
+.machine-dialog label{display:grid;gap:5px;min-width:0;font-weight:600}
+.machine-dialog :is(input,select){border:1px solid #b6aa94;background:white;padding:9px;border-radius:7px;min-width:0;width:100%;font:inherit;font-weight:400}
+.machine-dialog button:disabled{opacity:.5}
+.machine-badges{display:grid;gap:3px;margin-top:6px}
+.machine-badges :is(a,span:only-child){display:flex;align-items:center;gap:4px;color:#114f45;background:#ffffffed;border:1px solid #87b6a9;padding:4px 5px;border-radius:6px;font-size:12px;text-align:start;text-decoration:none;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.machine-badges a:hover{background:#d4f7ed;text-decoration:underline}
+.machine-badges a span{font-size:10px;font-weight:700;text-transform:capitalize}
+.machine-badges svg{flex:none}
+.machine-badges bdi{font-weight:600;min-width:0}
+.machine-event{position:absolute;pointer-events:all;text-align:center;max-width:146px}
+.machine-event>button{display:block;border:1px solid #b9aa91;border-radius:7px;background:#fffdf7;line-height:1.2;font-family:inherit;font-size:13px;font-weight:600;color:#34322f;overflow-wrap:anywhere;padding:5px 9px;margin:auto}
+.machine-event>button:hover,.machine-event>button[aria-pressed=true]{border-color:#127961;background:#ddf3e9}
+.machine-event .machine-badges{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:142px;pointer-events:all;margin-top:3px}
+.machine-event:hover{z-index:5}
+@media(min-width:851px){.machine-panel{width:clamp(280px,29%,344px)}}
+@media(max-width:850px){.machine-panel{height:48%}}
+.machine-event[data-above=true] .machine-badges{bottom:100%;margin-bottom:3px}
+.machine-wide-links{display:flex;gap:12px;align-items:center;padding:6px 12px;border-bottom:1px solid #d5ccbb;background:#fffef9;font-size:12px}
+.machine-wide-links strong{flex:none}
+.machine-wide-links .machine-badges{display:flex;overflow-x:auto;margin:0}
+.machine-wide-links .machine-badges a{flex:none;white-space:nowrap}
+.machine-panel .machine-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent}
+.machine-panel .machine-tabs button[aria-pressed=true]{border-bottom-color:#19705e;background:#e8f4ec}
+.machine-panel button.sim-condition{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:#155d4f;background:#e8f4ec;border-color:#b3d5ca}
+.sim-condition b{flex:none;text-decoration:underline}
+.sim-guard{padding:12px;border:1px solid #87b6a9;border-radius:9px;background:#f1faf5;display:grid;gap:8px}
+.sim-guard strong{color:#155d4f}
+.machine-vars{width:min(480px,94vw);max-height:85vh;overflow:auto;font-size:14px}
+.machine-vars header,.machine-vars footer,.machine-vars section,.machine-vars .var-required{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.machine-vars header{margin-bottom:15px}
+.machine-vars section{padding:12px 0;border-top:1px solid #d5ccbb;overflow-wrap:anywhere}
+.machine-vars section div{flex:1;min-width:0}
+.machine-vars :is(a,small){display:block;font-size:13px;color:#236b60;margin-top:4px}
+.machine-vars button{padding:7px;border-radius:6px;background:#f3efe3}
+.machine-vars button.visual-primary{background:#ffc35f;margin-top:10px;border:1px solid}
+.machine-vars .var-required{justify-content:flex-start}
+.machine-vars .var-required input{width:auto}
+.machine-vars textarea{border:1px solid #b6aa94;padding:9px;min-height:75px}
+.machine-vars button:disabled{opacity:.55}
+.machine-vars [role=alert]{color:#a93524}
+.machine-panel input:is([type=number],[type=text]){width:100%;margin-top:4px;padding:8px;border-radius:7px;font:inherit;background:white;border:1px solid #d4cbba}
+.guard-row{padding:6px 0;border-bottom:1px dashed #d5ccbb}
+.guard-row>div{display:flex;gap:5px;align-items:center}
+.guard-row>div>*{min-width:0;flex:1}
+.machine-panel .guard-row button{flex:0 0 32px;padding:8px}
+.machine-panel .guard-row select{padding:7px 4px}
+.guard-builder code{display:block;color:#125b4d;padding:8px 0;white-space:pre-wrap}

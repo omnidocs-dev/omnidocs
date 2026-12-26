@@ -1,0 +1,14 @@
+dialog.catalog-history{margin:auto;width:min(760px,94vw);max-height:88dvh;overflow:auto;background:var(--paper,#fffdf7);color:var(--ink,#302818);border:2px solid currentColor;border-radius:14px;padding:22px;box-shadow:5px 5px #30281840;text-align:left;white-space:normal}
+.catalog-history::backdrop{background:#16120f77}
+.catalog-history header,.catalog-history .revision-picker,.catalog-history label,.history-version-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.catalog-history h2{margin:4px 0;overflow-wrap:anywhere}
+.catalog-history .revision-picker label{flex:1;min-width:0;margin:0}
+.catalog-history select{flex:1;min-width:120px;max-width:100%}
+.catalog-history button,.catalog-history select,.history-version-actions select,.history-version-actions button{padding:7px 10px;border:1px solid var(--line-strong,#aaa);background:#fff;color:inherit;border-radius:7px;cursor:pointer}
+.catalog-history .revision-fields{margin:18px 0}
+.catalog-history summary{cursor:pointer;padding:9px 0;font-weight:600;overflow-wrap:anywhere}
+.catalog-history pre{background:#f5f3ee;padding:10px;overflow:auto;max-height:32vh;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.catalog-history pre>*{display:block}
+.catalog-history ins{background:#d7f0d9;color:#164b28;text-decoration:none}
+.catalog-history del{background:#fee1de;color:#7e211e;text-decoration:none}
+.history-version-actions select{max-width:100%}

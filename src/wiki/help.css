@@ -1,0 +1,67 @@
+dialog.wiki-help {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #daded6;
+  width: min(540px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  background: white;
+  color: #242821;
+}
+.wiki-help::backdrop {
+  background: #1d252a45;
+}
+.wiki-help > div {
+  min-height: 100%;
+  padding: 0 24px 48px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wiki-help header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  background: white;
+  position: sticky;
+  top: 0;
+}
+.wiki-help strong:first-child {
+  margin-right: auto;
+}
+.wiki-help input,
+.wiki-help button {
+  border: 1px solid #cacfc6;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.wiki-help input {
+  width: 100%;
+  margin-bottom: 20px;
+  cursor: text;
+}
+.wiki-help h1 {
+  font-size: 26px;
+  margin: 12px 0;
+}
+.wiki-help h2 {
+  font-size: 20px;
+  margin-top: 22px;
+}
+.wiki-help img {
+  max-width: 100%;
+}
+.wiki-help pre,
+.wiki-help table {
+  display: block;
+  overflow: auto;
+  max-width: 100%;
+}
+.wiki-help a {
+  color: #006659;
+}

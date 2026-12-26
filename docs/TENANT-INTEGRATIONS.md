@@ -1,0 +1,35 @@
+# Organization and project integrations
+
+On the dashboard, select an organization or project in Explorer and choose **Integrations**. Owners can manage connections. The dialog shows the scope ID needed for operator approval. Server requests derive parentage from the database, including for a member who belongs to multiple customers.
+
+## Server configuration
+
+Before enabling an outbound service, verify who controls its address and restrict backend egress. Add the following settings to the deployment environment, replacing the example UUIDs, addresses and client ID. Recreate the backend after changing the environment. Configure credentials in the dashboard. Never include a token in a URL.
+
+```dotenv
+OMNIDOCS_INTEGRATION_HOSTS='[{"scope":"11111111-1111-4111-8111-111111111111","url":"https://jira.example.org/tools/jira"},{"scope":"22222222-2222-4222-8222-222222222222","url":"https://monitor.example.org/status"}]'
+OMNIDOCS_GIT_SERVERS='[{"scope":"11111111-1111-4111-8111-111111111111","provider":"gitlab","url":"https://git.example.org"},{"scope":"11111111-1111-4111-8111-111111111111","provider":"github","url":"https://github.example.org"}]'
+OMNIDOCS_ORG_SSO_TRUST='[{"organization":"11111111-1111-4111-8111-111111111111","issuer":"https://identity.example.org","clientId":"web-client-id","domain":"example.org"}]'
+```
+
+Here the first UUID identifies the organization, the second its project. Jira requires the exact HTTPS base URL including any context path. Infrastructure and CI require the exact JSON endpoint. A GitLab server may include a caFile. Omitting scope on an integration host or GitLab server approves that destination for every tenant. Use explicit scopes on shared deployments. GitHub.com uses its fixed public API.
+
+For optional GitHub.com browser authorization, register a GitHub OAuth app with callback `https://<your-omnidocs-host>/api/git/github/callback`. Set `OMNIDOCS_GITHUB_CLIENT_ID` and `OMNIDOCS_GITHUB_CLIENT_SECRET` on the backend, then recreate it. Use HTTPS or localhost. Allow the popup. OAuth requests the broad GitHub repo scope only when private access is selected. Prefer a fine-grained read-only token for limited access. Disconnecting locally does not revoke the GitHub grant.
+
+## Organization
+
+- **Self-hosted Git servers** accepts a name, installation type and HTTPS base URL. An organization owner can register a server without changing the environment. The site administrator verifies the destination and network access in **Admin → Settings → Self-hosted Git servers** and selects **Approve server**. Revoking approval blocks subsequent requests and retains indexed data. Matching deployment-configured hosts are preapproved and managed through the environment. Only projects under this organization see the entry. No Git credential is shared. Remove all project connections before removing the server. Existing project-scoped OMNIDOCS_GITLAB_SERVERS entries continue to work for existing connections. Add an organization approval and register the server for new connections.
+
+- **Jira** uses a dedicated read-only token. Specify allowed project keys such as `OPS,WEB`. Test and save verifies the Jira identity. Anyone with access to a Space in the organization can request issue details from these Jira projects, including a guest who only has access to that Space. Choose keys and token permissions accordingly. Change the URL only with a new token. **Admin → Plans** controls Jira for the organization's owner's plan. Disabling access preserves the configuration.
+- **Organization SSO** provides a separate ZITADEL sign-in link. Approve an issuer and client only after verifying that the provider is authoritative for the exact corporate email domain. Never approve a shared public email domain. This signs users into their normal OmniDocs account, including their other memberships. The email must be verified, the account active, and the user already a member or owner of the organization. Register the displayed callback in ZITADEL, save the issuer, client and optional client IPs, then distribute the sign-in link to members. The organization link has independent IP restrictions. When at least one unarchived organization has SSO configured, the public sign-in page asks for an email first. **Continue** sends just its domain to OmniDocs. Exactly one trusted organization matching that domain and the client IP starts SSO. With zero or multiple matches the form asks for a password. For overlapping domains and networks use the direct organization link. Membership is checked after authentication. Users can also choose **Use a password instead** if they have a password. The optional platform SSO button follows its own network policy. Platform auto-redirect resumes when no unarchived organization has SSO configured. Disabling the organization link invalidates pending organization flows. Existing sessions remain active.
+
+## Project
+
+- **GitHub & GitLab** supports multiple named connections. Connect with GitHub.com when OAuth is enabled, or test a read-only token for a cloud provider or registered server. Select **Assign repositories**. Choose up to 12 revisions per batch and 32 per project. All current and future Spaces inherit the selected repositories, including imported Spaces. Every Space member, including viewers, can preview listed file contents using the project connection. Share links alone cannot access the preview API. Each Space maintains its own rules, sync, review history and webhook. **Remove from project** deletes the corresponding indexes and history across Spaces. Existing single-Space assignments stay private to their original Space until explicitly removed. Saved documents and links remain.
+- **Infrastructure & CI** supports Kubernetes Deployment, Argo CD Application, Grafana dashboard, Prometheus query, Sentry issue list, CI result and repository change responses. Select one or more Spaces for manual preview. For automatic updates select one Space and one existing matching record. Set a polling interval or supply a unique webhook secret of at least 24 characters. Use the displayed webhook URL. Removing the source stops updates and preserves imported fields. Existing environment-defined sources keep their Space assignments.
+
+## Upgrade and recovery
+
+Migration 5 adds connection and repository binding tables. At startup the service uses its keyring to convert each legacy Git index into a separate restricted project connection. It keeps the original Space, repository, revision, index, history and hook. It cannot browse or grant other repositories using the old token. Add a new connection to grant new access. Previously global Jira settings and personal tokens remain dormant. Organization owners must configure fresh credentials. Existing Jira cards retain their original site and key.
+
+Keep the service keyring (`/data/.security-keys` by default) separately from the database backup. The backup encryption key is a different file. Restore matching keys when moving between servers. Convert older backups with the current release before restoring.

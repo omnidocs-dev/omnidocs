@@ -1,0 +1,45 @@
+.visual-bar .logic-button{border:1.5px solid #6f578c;color:#573c73;background:#f4ebff}
+.visual-bar .logic-button:hover{background:#e8d8ff}
+.fragment-picker{width:min(500px,94vw);max-height:90dvh;overflow:auto}
+.fragment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:12px 0}
+.fragment-grid button{padding:7px;border-radius:8px;border:1px solid #ded5c4;text-align:start}
+.fragment-grid button:hover{background:#f8f2e6}
+.fragment-grid button[aria-pressed=true]{border-color:#73578e;background:#f3ecfd;box-shadow:inset 0 0 0 1px #73578e}
+.fragment-grid b,.seq-condition b,.seq-annotation b{font:700 12px ui-monospace,monospace;text-transform:uppercase;padding:5px 8px;border-radius:5px;background:#e8dbf6;color:#50326a}
+.fragment-grid span{font-size:14px;font-weight:650}
+.fragment-grid small{font-weight:500}
+.fragment-picker label{font-size:13px;font-weight:650;white-space:nowrap;gap:12px}
+.fragment-picker label :is(input,select){min-width:0;background:transparent;font:400 15px Figtree,sans-serif}
+.fragment-picker button[type=submit]{margin-left:auto}
+.seq-frame{--edge:#72548b;--tint:#eee1fb;position:relative;margin:12px 0;padding:4px 0 8px}
+.seq-frame[data-kind=par],.seq-frame[data-kind=loop]{--edge:#326d64;--tint:#dcf1e7}
+.seq-frame[data-kind=timeout],.seq-frame[data-kind=break],.seq-frame[data-kind=critical]{--edge:#9c4a31;--tint:#ffe4d7}
+.seq-frame:before{content:'';position:absolute;inset:0 10px;border:1.6px solid var(--edge);border-radius:8px 13px 10px 6px;pointer-events:none}
+.seq-frame .seq-frame:before{inset-inline:21px}
+.seq-frame .seq-frame .seq-frame:before{inset-inline:32px}
+.seq-frame .seq-frame .seq-frame .seq-frame:before{inset-inline:42px}
+.seq-branch{position:relative;min-height:72px}
+.seq-branch+.seq-branch:before{content:'';display:block;margin-inline:5%;border-top:1.6px dashed var(--edge)}
+.seq-branch[data-active=true]{background:#e6d3ff33}
+.seq-condition,.seq-condition>div,.seq-add,.seq-add button,.seq-annotation,.seq-frame button.seq-another{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seq-condition,.seq-annotation{position:relative;margin:4px 16px;padding:4px;background:var(--sketch-paper);font-size:14px;border-radius:7px}
+.seq-frame .seq-frame .seq-condition{margin-inline:28px}
+.seq-frame .seq-frame .seq-frame .seq-condition{margin-inline:48px}
+.seq-condition b{background:var(--tint);color:var(--edge)}
+.seq-condition strong,.seq-annotation strong{overflow-wrap:anywhere;white-space:pre-wrap}
+.seq-condition input,.seq-annotation input{border:0;border-bottom:1px dashed var(--edge,#bca774);background:transparent;flex:1;min-width:118px;color:inherit;font:inherit;padding:5px}
+.seq-condition button,.seq-add button,.seq-annotation button,.seq-frame button.seq-another{padding:5px 7px;border-radius:6px;font-size:12px;font-weight:600;background:#f5f1e6;color:#514a40}
+.seq-frame button.seq-another{position:relative;margin:6px auto 0;background:var(--tint);color:var(--edge)}
+.seq-add{position:relative;justify-content:center;padding-block:4px}
+.seq-add button[aria-pressed=true],.seq-frame :is(.seq-condition,.seq-add) button:hover,.seq-annotation button:hover{background:#ffde9a}
+.seq-frame .signal-tools{right:6%}
+.seq-annotation{margin:12px auto;width:80%;background:#fff0c8;border:1px solid #cea356;padding:8px}
+.seq-annotation b{background:#f6d582;color:#513916}
+@media(max-width:540px){.fragment-grid small{display:none}.fragment-grid b{font-size:10px;padding:4px}.fragment-grid button{padding:5px}.fragment-grid span{font-size:12px}}
+
+.studio .lifelines{scroll-padding-top:112px}
+.studio .life-heads{background:#fcfaf3 radial-gradient(#b9b09e88 .8px,transparent 1px) 0 0/19px 19px;border-bottom:1px dashed #d8d1c1}
+.studio .life-head:after{content:'';position:absolute;top:100%;height:18px;border-left:2px dashed #b6afa1;left:50%}
+.studio .life-head.empty:after{display:none}
+.fragment-picker form .visual-primary{display:flex;align-items:center;gap:6px;border:1.5px solid #34322f;background:#ffc35f;box-shadow:2px 2px #34322f}
+.seq-branch[data-active=true]>.seq-add button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #90670b}

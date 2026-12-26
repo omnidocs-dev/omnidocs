@@ -1,0 +1,48 @@
+.tour {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #123d37;
+  color: white;
+  padding: 8px 18px;
+  font-size: 14px;
+  height: 60px;
+}
+.tour button,
+.tour a {
+  background: #ffcb6e;
+  border-radius: 6px;
+  border: 0;
+  padding: 7px 12px;
+  color: #24271f;
+  font-weight: 650;
+  cursor: pointer;
+}
+.tour span {
+  flex: 1;
+}
+#root .studio {
+  height: calc(100dvh - 60px);
+}
+.practice-target {
+  outline: 3px solid #e47122 !important;
+  outline-offset: 2px;
+}
+.tour ~ * .header-actions button[hidden],
+.tour ~ * [aria-label='Open handbook'] {
+  display: none !important;
+}
+@media (max-width: 750px) {
+  .tour {
+    height: 105px;
+    gap: 6px;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .tour strong {
+    display: none;
+  }
+  #root .studio {
+    height: calc(100dvh - 105px);
+  }
+}

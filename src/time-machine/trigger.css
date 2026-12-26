@@ -1,0 +1,3 @@
+button.tm-trigger.tm-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;white-space:nowrap;min-height:32px;width:auto;padding:6px 11px;font:650 14px/1.3 Figtree,sans-serif;letter-spacing:normal;color:#574021;background:#fff1ce;border:1.5px solid #987343;border-radius:9px 7px;box-shadow:1px 2px #60411e44;cursor:pointer}
+button.tm-trigger.tm-trigger:hover{background:#ffdf92;box-shadow:1px 2px #705328}
+button.tm-trigger.tm-trigger:focus-visible{outline:3px solid #08786d;outline-offset:3px}

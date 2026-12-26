@@ -1,0 +1,25 @@
+.drift-bar{padding:10px 60px 4px 16px;max-height:28%;overflow:auto}
+.drift-bar>div,.drift-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.drift-bar button{padding:5px 10px;background:var(--sketch-paper);font:inherit;font-size:13px;border:1px solid #aa9d89;border-radius:8px;cursor:pointer}
+.drift-bar button[aria-pressed=true]{color:#252018;background:#ffd584;border-color:currentColor}
+.drift-bar small{font-size:12px}
+[data-drift=code]{--delta:#a54c07;--wash:#fff0d6}
+[data-drift=design]{--delta:#1955b1;--wash:#e5efff}
+[data-drift=conflict]{--delta:#aa2638;--wash:#ffe3e5}
+[data-drift=diverged]{--delta:#69459f;--wash:#efe3ff}
+[data-drift=unknown],[data-drift=untracked]{--delta:#545458;--wash:#eeeef1}
+[data-drift=sync]{--delta:#09634e;--wash:#dcf4ea}
+.visual-table .drift-tag{padding:6px 12px;font-size:12px;font-weight:700;color:var(--delta);background:var(--wash)}
+.visual-table>div[data-drift]:not([data-drift=sync]){background:var(--wash);box-shadow:inset 4px 0 var(--delta)}
+.drift-edge-code path.react-flow__edge-path{stroke:#a54c07;stroke-width:3}
+.drift-edge-design path.react-flow__edge-path{stroke:#1955b1;stroke-width:3}
+.drift-edge-conflict path.react-flow__edge-path{stroke:#aa2638;stroke-width:3}
+dialog.drift-review{width:min(1100px,96vw)}
+.drift-review table{border-collapse:collapse;font-size:13px;width:100%;text-align:left}
+.drift-review :is(th,td){padding:10px;border-bottom:1px solid #968b7955;min-width:100px;max-width:235px;white-space:pre-wrap;vertical-align:top}
+.drift-review tbody th{color:var(--delta);background:var(--wash)}
+.drift-review small{display:block;font-weight:400;margin:4px 0}
+.drift-review footer button{flex-shrink:0}
+.drift-review td input{width:100%}
+.drift-review .drift-tools{margin:14px 0}
+[data-drift=local]{--delta:#18579b;--wash:#e1eeff}

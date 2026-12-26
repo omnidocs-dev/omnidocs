@@ -1,0 +1,18 @@
+.wire-document{font-size:13px;color:var(--muted)}
+.wire-heading,.wire-heading button,.wire-indent button{display:flex;align-items:center;text-align:start}
+.wire-heading{border-radius:8px;margin:2px 0}
+.wire-heading:hover,.wire-indent button:hover,.wire-indent summary:hover{background:#f5efdf}
+.wire-heading.active{background:#ffe2a0;color:#3a3123;font-weight:650}
+.wire-heading button{padding:9px 5px}
+.wire-heading button[aria-expanded=true] svg{transform:rotate(90deg)}
+.wire-heading button:last-child{flex:1;min-width:0}
+.wire-document bdi{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wire-indent{padding-left:6px;border-left:1px solid #d8d0bf;margin-left:12px}
+.wire-indent button,.wire-indent summary{cursor:pointer;gap:6px;border-radius:5px;width:100%;padding:6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wire-indent svg{vertical-align:middle;flex:none;margin-inline-end:4px}
+.wire-document .wire-sidebar{--line:#d8d0bf;--paper:transparent;padding:0 0 0 10px;border:0;overflow:visible}
+.wire-sidebar .wf-pages{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:3px 4px 5px 8px}
+.wire-sidebar .wf-tree{max-height:none}
+.wire-sidebar button{border-radius:6px}
+.wire-sidebar button:hover{background:#f5efdf}
+.wire-sidebar button[aria-pressed=true]{color:#095647;background:#dff2e9;font-weight:650}

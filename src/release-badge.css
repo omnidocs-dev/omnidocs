@@ -1,0 +1,11 @@
+.space-release.space-release{display:inline-flex;align-items:center;gap:5px;width:fit-content;max-width:100%;min-width:0;background:#e6f4ec;color:#185446;border:1px solid #a7c7ba;border-radius:6px;padding:4px 7px;text-decoration:none;font:600 12px/1.35 system-ui,sans-serif;white-space:nowrap;box-sizing:border-box}
+.space-release.space-release:hover{background:#d6ecdf;text-decoration:underline}
+.space-release svg{flex:none}
+.space-release bdi,.space-release span{overflow:hidden;text-overflow:ellipsis}
+.space-release bdi{max-width:16ch;font-family:ui-monospace,monospace}
+.space-release:not(:has(bdi)){background:#f6f3eb;border-color:#d6cebe;color:#655f53}
+.hub-card .space-release{margin-bottom:14px;align-self:start}
+.app-header:has(.space-release) .header-project{min-width:0;overflow:hidden}
+.app-header:has(.space-release) .header-project>span:nth-child(3){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1350px){.app-header .space-release:has(bdi) span{display:none}}
+@media(max-width:920px){.space-release:has(bdi) span{display:none}.app-header .space-release{max-width:115px}}

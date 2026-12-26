@@ -1,0 +1,524 @@
+@AccountFrame member-controls
+#Visitors / Account header
+1 OmniDocs logo | Return to the member home or the administrator entry point for the current portal.
+@AcrossSpaces delivery-controls
+#Members / Cross-space work
+1-3 All my spaces | Expand the list. Select a space name to open its work area or a record link to go directly to that item. Unavailable means the list could not be loaded.
+@AdminDashboard admin-controls
+#Platform administrators / Dashboard and registration
+!admin.png Dashboard and registration in the sample workspace
+1 Section tabs | Choose a section. The active tab identifies the management area currently displayed.
+2-3 Registration mode | Choose email verification or administrator approval and save settings. Check the activation method on the next registration.
+4-7 ZITADEL identity | Enter the issuer origin (for example https://example.zitadel.cloud), client ID and optional allowed client IPs or CIDRs. Copy the displayed redirect URI into the provider registration.
+8-9 Save and enable ZITADEL | Save the connection first. Enable sign-in only after verifying the callback. Disable the switch to stop new sign-ins through this connection.
+10-12 Overview shortcuts | Manage users opens the member list. Manage resources opens the hierarchy. Open activity shows the audit feed.
+13-16 Activity source | Choose All activity for both sources, User activity for member events or Administrator actions for management operations.
+17-20 Search and pagination | Enter the filter, submit Search and use Previous page or Next page for adjacent results. A changed filter starts at page one.
+#Platform administrators / Member detail
+!users.png Member detail in the sample workspace
+21-25 Account status | Select Verified, Pending or Suspended to isolate that account state. All statuses clears the restriction.
+26-29 Member name | Open the named user. Change Display name and choose Save name. Verify the new name with Back to users.
+30-31 Activation | Resend activation link queues another message. Approve account authorizes a pending sign-up under manual approval.
+32-33 Session and account access | Revoke sessions ends existing logins. Suspend blocks new access as well. Restore allows the member to sign in again.
+34-38 Invitations and grants | Resend invite link for a pending recipient. In an existing grant choose Viewer for reading or Editor for changes. Revoke removes that direct grant. Check inherited rights separately.
+#Platform administrators / Resources and plans
+!plans.png Resources and plans in the sample workspace
+39-43 Resource kind | Show Organizations, Projects or Workspaces to isolate one level. All types restores the complete list.
+44-47 Resource status | Choose Active or Archived. All statuses includes both, useful when checking a missing space.
+48-50 Owner and availability | Select the owner's name to inspect their account. Edit opens metadata. Archive suspends regular access down the branch. Restore rechecks existing grants.
+51-54 Resource details | Review Name and Description. Save details updates the entry. Cancel closes without submitting.
+55-57 Account plan | Choose a named plan, inspect the proposed usage limits and save the assignment. Check the member dashboard afterward.
+58-59 Plan name and quotas | Name the plan. For each resource enter a whole-number cap. Zero blocks creation. Blank leaves it unlimited.
+60-61 History limits | Set maximum versions and retention days separately. Each accepts positive integers. Leave a field blank for no limit on that dimension.
+62-64 Jira and plan changes | Set whether Jira is available. Cancel abandons edits. Save plan applies the settings to members on this plan.
+65-66 Plan directory | New plan starts an independent definition. Edit opens an existing definition with its current limits.
+#Platform administrators / SMTP settings and test delivery
+!smtp-sni.png Connecting to a private relay by IP with a separate TLS server name
+67-71 SMTP endpoint | Enter the host and port. Set Security to STARTTLS for an upgraded connection or TLS for encryption from connection start. Match the relay configuration.
+72 TLS Server Name (SNI) | When connecting to a private IP, enter the DNS name covered by the relay certificate, such as mail.example.com. Leave blank for the default host check. Re-enter the saved password after changing this name. Save and send a test before enabling delivery.
+73-76 Sender identity | Supply relay username and password when required. Set Sender to the display name and From to the authorized email address.
+77-80 Mail transport | Choose SMTP off to stop using this transport or Use SMTP to activate it. Save mail settings before testing.
+81-82 Test delivery | Replace you@example.com with a recipient you control and choose Send test email. Confirm delivery in the mailbox as well as the queue.
+83 Delivery event | Expand an event name to inspect the recorded details for that message.
+#Platform administrators / Landing analytics
+!settings.png Administrator settings and analytics
+84-87 Landing analytics IDs | Set the Clarity project ID, Google measurement ID or Matomo base URL and numeric site ID for the intended site. The examples abc123xyz4 and G-XXXXXXXXXX show the expected formats. Replace them with your own IDs.
+88-89 Provider switches | Enable only the intended providers, then save analytics settings. Check the public consent prompt in a clean browser.
+90 Git server approval | In Settings, verify the organization, installation type and exact HTTPS URL before approving a server. Revoke approval to pause future Git requests.
+@AdminPanel admin-controls
+#Administrators / Portal sign-in
+1-3 Portal header | Use the logo to return to the admin entry. Sign out ends the administrator session from either header state.
+4 Retry | Request the portal state again after resolving a connection problem.
+5-6 Administrator credentials | Enter the admin username, complete the password and challenge fields and choose Sign in to admin. Complete authenticator setup or verification if prompted.
+@Analytics member-controls
+#Visitors / Landing page consent
+1-3 Analytics preferences | Reopen the consent choice. Decline refuses optional analytics. Allow analytics permits the configured providers on the landing page.
+@App canvas-controls
+#Readers / Studio frame
+1-2 Modal dialog | Inspect the active overlay. Use Close dialog or Escape to return to the canvas.
+3-7 Canvas navigation | Toggle explorer and Toggle details reclaim space on either side. Use Workspace or a named breadcrumb to navigate up. Enter or exit canvas fullscreen without changing the model.
+8-9 Local folder picker and home | Select a directory when prompted by Open folder. Use the brand mark to return to the active model's home view.
+10-11 Service toolbar | A member can open History for published revisions. Owners use Access to inspect invitations, memberships and links.
+12-13 Projects, Spaces and folders | Projects returns to the service dashboard. Spaces opens local choices. Open folder or Change folder starts directory selection outside an active edit.
+14-15 Workspace and model downloads | The service space creator can export published workspace documents or download model JSON. In local Studio, use JSON for model consumers.
+16-19 Explorer header | Select the project name to switch context. Find anything opens search. Expand Application model and select a named entity to locate it on the canvas.
+20-21 Reload and return | Reload current folder rereads connected files. Reload bundled workspace restores the embedded example. Return to local workspace leaves the imported snapshot.
+22-25 Preview and validation | Back to live exits history. View issues lists model errors. Select the information icon beside the diagram title to check the model source and inspection notes. Amber indicates a warning or unverified snapshot. Red indicates reported inspection errors. Browse source documents opens the file list.
+26-29 Canvas footer and inspector | View diagram documentation opens the current view's notes. Canvas guide opens interaction help. Open folder selects a local source. Close details hides the inspector.
+30-33 Inspector tabs | Overview documentation shows the description. Relations lists edges. Code shows implementation references. Markdown source displays the source document.
+34-35 Connection endpoints | Choose the first endpoint for the sender or the second for the receiver. The inspector switches to that element.
+36-39 Drill down | Explore opens the next level. Open in C4 model locates a flow item in its original view. Linked code shows mappings. Select a related view by name to open it.
+40-42 Relationship rows | Select an incoming or outgoing row to inspect the relationship. Inspect source element and Inspect target element move to the respective ends.
+43-45 Diagnostics and search | Open model issues from the status area. In Search application model, enter part of a name and select a result to focus it.
+46-49 Document browser | Open a file path for formatted reading. All documents returns to the list. Raw Markdown shows literal source and Read document restores formatting.
+@AuthenticatorSettings admin-controls
+#Administrators / Authenticator enrollment
+1-3 Setup key and confirmation | Add the private setup key to your authenticator. Enter the current six digits to confirm or change enrollment. Start again resets the pending setup.
+@BpmnCanvas canvas-controls
+#Process readers / Diagram viewport
+1-3 Zoom and fit | Zoom in process enlarges a task. Zoom out process reveals neighbors. Fit process to screen restores the entire process.
+@BpmnProcessEditor change-controls
+#Editors / BPMN palette and pool
+1-4 Process draft | Undo or redo a BPMN change, then fit the diagram to review all branches. Save process records XML and bindings or stages them for review.
+5-7 Pool and element controls | Add pool encloses the process. Enter the selected element's Name. Choose a palette action to append its event, task or gateway.
+8-11 Lanes | Add lane above or below the selected lane. Split into 2 lanes or 3 lanes subdivides the selected region. Verify task placement.
+12 Open linked item | Follow the current binding to confirm the assigned model element.
+@Canvas canvas-controls
+#Readers and editors / Element cards
+1-2 Quick actions | Hover over a card to view its documentation or code and open a child diagram when available. In edit mode, use the pencil to edit that item or the graph icon to draw a connection. More actions opens the same menu as right-click or Shift+F10 on a focused card.
+3-6 Card actions | In edit mode add an item inside an expanded view or add the next flow item. Documentation opens the selected element's notes. Collapse hides its expanded contents.
+7-9 View settings | Toggle Link labels for edge text. Switch deployment to isometric display for depth. Arrange by connections and save layout persists a new arrangement where allowed.
+10-16 Arrangement mode | Auto follows connections. Horizontal flow and Vertical flow orient the sequence. Single row and Single column flatten the layout. Related grid groups nearby items.
+17-20 Arrangement spacing | Choose Compact to reduce gaps, Comfortable for normal reading or Wide spacing to separate crowded labels.
+21-24 Flow focus | Clear focus removes the active focus. Select a named flow to highlight its path. All connections restores every edge. Zoom to the selected data path fits the highlighted route.
+@CanvasContextMenu change-controls
+#Editors / Right-click actions
+1 Context menu item | Right-click the background, a card or an arrow. Check the target at the top, then choose an action. Use the arrow keys to skip disabled options, Enter to select or Escape to close.
+@CatalogHistory delivery-controls
+#Members / Record revisions
+1-4 Difference details | Open History and inspect Version history. Expand an Added, Updated or Removed field to read its change. Close returns to the record.
+5-6 Left and right versions | Select a numbered revision in each list. Compare the timestamp and author before interpreting the field differences.
+7-8 Pin and restore | Where permitted, pin a version to protect it from routine cleanup or unpin it. Restore copies the selected content into a new version.
+@CodeDiagramLinks repo-controls
+#Code readers and editors / Linked diagrams
+1-3 Sequence and ERD links | Expand the list and refresh to reread links. Select a diagram name to open the corresponding sequence or table.
+4 Add participant or link table | With edit rights, add the current code element to the selected diagram. Resolve missing sources before retrying a disabled action.
+@CodeIntelligence repo-controls
+#Space members / Code analysis
+!code-index.png Code analysis in the sample workspace
+1-5 Code intelligence summary | Expand the summary, open coverage and inspect unmapped symbols. Select a symbol for its details or All declarations for the full list.
+6-9 Analysis panel | Open Code intelligence and select a tab. Refresh analysis rereads results. Close code intelligence leaves the active diagram intact.
+10-15 Repository and architecture scope | Select one repository or All repositories, then choose a named scope or Whole Space. Recheck totals after changing either filter.
+16-19 Review repositories | Expand exclusions, counting rules and unresolved links. Compare ignored declarations with files skipped for size or parsing errors before interpreting coverage.
+20-23 Symbol search | Enter a symbol or path and choose a filter option. Compare the remaining declarations across the selected area.
+24-26 Sync and accept | With repository permissions, use Sync now and inspect coverage at the reported revision. Accept reviewed snapshot advances the comparison baseline.
+#Repository managers / Analysis settings
+27-30 Analysis rules | Expand Architecture scopes & analysis rules. Supply the root directory, application area and sync interval in minutes. Zero turns scheduled reads off.
+31-37 Directory mappings | Choose Select element and a named C4 element. Enter a directory or choose a suggested path. Map directory adds a binding. Remove deletes that mapping.
+38-40 Exclusions | Enter excluded paths one per line. Set the Include checkboxes for eligible categories and save settings. Inspect the next index for changed counts.
+41-45 Webhook and sync history | Expand Webhook to create or replace the secret. Copy it immediately and update the sender. Disable webhook stops triggers. Expand Sync history to verify runs.
+#Editors / Bind a declaration
+46-51 Source inspection | View source opens the file. Compare commits opens the provider diff. Follow Mapped to or a linked record and inspect resolved source references. Close dismisses the detail.
+52-57 Destination | Pick a named Destination L4, then a symbol or New element. Open the mapping action to edit that existing element or start a new one. Save the reviewed model change.
+58-59 Exclusion reason | Enter the reason before excluding a symbol. Restore to coverage brings an ignored symbol back into consideration.
+@CodeMappings repo-controls
+#Readers / Linked source
+1-2 Path and provider | Select the code path or Open in action to visit the configured revision. Provider permissions still apply.
+@CodeModel repo-controls
+#Editors / Go import and declaration details
+1-2 Architecture style | Enter the style or choose a suggestion such as Vertical Slice. Verify it describes the selected scope.
+3-6 Go input | Choose files from one package or paste a file including its package clause such as `package create_order`. Clear resets the selection. Preview declarations checks the proposed imports.
+7-11 Declaration choices | Tick eligible declarations. Enable repository links if needed. Include source only when workspace readers may see it in history. Back returns to input. Import changes applies the selection.
+12-16 Language and members | Enter the language and package or module. Add a row with plus, edit a field or method signature and use the cross to remove a row.
+17-18 Shared snippet | Source snippet · shared with workspace readers means everyone who can read the workspace can see this text. Check it for sensitive material. Add a GitLab or configured repository link to preserve the implementation location.
+@ConnectionLegend canvas-controls
+#Readers / Edge key
+1 Connection legend | Expand the key and match line styles with their meaning before following a connection.
+@DatabaseImport design-controls
+#Space editors / Import tables into an ERD
+1-3 Import tables | Open the ERD toolbar and choose Import tables. Close the dialog to leave all tables unchanged.
+4-8 Source and format | Pick a synced repository at its displayed commit or paste declarations. Choose SQL DDL or Prisma. Detected formats reflect filenames.
+9-11 Database and files | Give the database a name to separate schemas. Select up to 20 files or paste a schema, then preview. Use complete declarations because migrations are not replayed.
+12-15 Review tables | Select new tables, open the source line and check columns and constraints. Review warnings before saving. Cyclic and unresolved references remain text.
+16-17 Confirm import | Go back to change the source or import up to 25 selected tables together. Existing records stay unchanged. Open the ERD overview to check connections.
+@DiagramWorkspace design-controls
+#Space editors / Diagram session
+1-5 Diagram draft | Set Diagram name, undo or redo edits and save to keep the new revision. Discard changes returns to the saved state.
+6-8 Advanced, Edit and New | Advanced opens text and link tools. Edit changes the active record. New starts a separate diagram.
+9-13 Diagram navigation | Select a named entry to open it. Right-click for its actions. Close details hides the panel. Details & links opens the record. Numbered links follow sources and related names switch diagrams.
+@DocumentReader page-controls
+#Readers / Document links
+1 Inline destination | Follow a linked resource. External links open separately so the reading position stays available.
+@Engineering delivery-controls
+#Members / Engineering navigation
+1-4 Personal work | Toggle a favorite or path completion, follow its source link and use My workspace to return. Module names open the corresponding record lists.
+5-8 Organization directory | Expand directory teams. Manage opens the directory. Assign sources links responsibilities. With owner permission, add an organization team to make it reusable.
+9-12 Open or create | The diagram shortcut opens the selected ERD, wireframe, machine or sequence. Edit modifies an existing record. New starts a record. New version preserves a separate version.
+13-17 Filter records | Narrow the list, then open a record by environment, name, team source count or link count. Verify the selected identity before editing.
+#Editors / Engineering form
+18-21 Link order and repair | Move up promotes a source. Replace source starts a repair. Cancel replacement stops selection. Remove drops a link and Undo replacement reverts a pending repair.
+22-24 Import preview | Set the record Name. Fetch preview reads the configured source. Import brings the preview into the form. Review it before saving.
+25-30 Record fields | Select a status and fill multiline notes. Use an email for Reviewer, a date for Next review and a valid address in URL fields. Save the record or cancel the pending change.
+#Members / Engineering evidence
+31-35 Record history | Expand Review, Revision or Deployment history. Open the merge request or a named external link for evidence. A qualified table name or relationship arrow follows the linked record.
+36-39 Compare release | Select All changes or a named version as baseline. Download notes exports the comparison. Check the version pair before distribution.
+40-43 Compare event schema | Open a version by its schema status. Select a previous version under Check for breaking changes against and inspect the differences.
+44-47 Continue and trace | Continue opens the next incomplete step. URL links open external evidence, numbered links follow sources and the left arrow follows an incoming reference.
+@EngineeringDiagrams design-controls
+#Editors / Data dictionary canvas
+!new-table.png Data dictionary canvas in the sample workspace
+1-8 Table definition | Enter Table name. Toggle the key icon for a primary key. Enter a column name and type or choose a suggested type. Add column appends a row, the cross deletes it and Reference starts a link.
+9-12 Extract tables from SQL | Expand the importer, paste CREATE TABLE text, read declarations and choose Use on the intended result. Inspect the generated columns before saving.
+13-16 Connect columns | Choose an existing source column or use the suggested table_column name to create a reference. Close picker cancels selection.
+#Editors / Advanced sequence messages
+17-24 Sender, message kind and receiver | Select participants by their linked names. Missing plus a number means a participant cannot be resolved. Repair both endpoints and choose a kind before saving.
+25-28 Message rows | Enter message text and optional group. Remove deletes that row. Add a call, reply or event using the available starter actions once participants exist.
+@ExplorerViews canvas-controls
+#Readers / Explorer hierarchy
+1-4 View tree | Select a view by name. Expand folder headings to reveal children. Choose a diagram category for its overview or a record name to go directly to that diagram.
+@FlowItemPicker change-controls
+#Editors / Binding picker
+1-3 Linked model item | Choose a named item from the grouped list. Select a model item is a prompt. No linked item clears a binding only where allowed.
+@FolderSetup change-controls
+#Local authors / Initialize or inspect a folder
+1-2 Folder validation | Inspect the folder report. Close folder validation or Escape leaves the dialog when creation is idle.
+3-8 Starter model | Enter Project name, Purpose and Primary software system. Expand each proposed new file to inspect it. Cancel leaves the folder unchanged. Confirm creation writes the starter documents.
+9-11 Existing folder | Expand Validation notes and Inspected Markdown files. Continue to project loads compatible input. Close report lets you fix invalid sources first.
+@GitProject repo-controls
+#Editors / Source link form
+1-6 GitLab URL or configured repository | Paste a project or file link and follow its preview. For a self-hosted project keep the port and base path, as in `https://git.company.local:8443/gitlab/team/orders`. Use the repository chooser for direct GitLab, a catalog entry or a configured repository.
+7-11 Branch and target | Enter a branch, tag or commit. Choose File or Directory and supply the matching repository-relative path. Switching type clears incompatible path details.
+12-14 Symbol and lines | Enter a qualified symbol such as Handler.Execute and positive start and end lines for a file. Remove this link detaches the mapping from the draft.
+15-19 Provider | Select GitLab or GitHub and enter the project's HTTPS address, for example `https://github.com/team/orders`. If an existing provider is shown, check its value before changing it.
+20-27 Record target | Choose Project for the whole repository, Directory for a subtree or File for a single source. Set the revision (main, release/2.0 or commit SHA) and path. For a file, check line range and symbol.
+28-30 Merge request and change notes | Expand the section and enter the merge request URL and changes. Verify the saved link points to the intended review.
+@InlineComments page-controls
+#Commenters / Passage discussion
+1-2 Comment on selection | Select a passage and choose the comment action. Open thread on a highlight returns to the attached discussion.
+@Integrations admin-controls
+#Organization owners / Jira connection
+1-6 Jira setup | Enter the approved base URL, access token and permitted project keys. Test & save Jira verifies the account. Disconnect Jira removes the connection. Close exits the panel.
+#Organization owners / Git servers
+7-14 Register a server | Enter a name, choose GitLab Self-Managed or GitHub Enterprise Server and enter the HTTPS base URL. Select Register server. Check the approval status. Remove project connections before removing a server.
+#Project owners / Repository credentials
+15-17 Connect with GitHub | Name the GitHub.com account and authorize in the browser. The optional private repository permission includes write access. For read-only access choose a fine-grained token.
+18-23 Add connection with a token | Name the connection, choose a cloud provider or an organization server, enter a read-only token and select Test & connect.
+24-29 Manage credentials | Remove from project clears indexes and history across all Spaces. Unassign affects one older Space binding. Test & replace verifies a new token. Remove assignments before deleting a connection.
+30-32 Find repositories | Select Assign repositories on a connection. Filter by name or group. Paste a GitHub URL or owner/repository to find an exact match. Short names filter each results page.
+33-39 Assignment | Select up to 12 repositories at a time, choose revisions and areas and browse pages with Previous and Next. Assign repositories makes them available to all current and future Spaces in the project.
+40-46 Project sources | Remove stops future refreshes after confirmation. Add a project source, name it and choose Infrastructure, Requirement test result or Repository changes to match the incoming data.
+47-52 Endpoint and destination | Enter the approved URL and optional token. Select the spaces to receive it. Choose Manual preview for inspection or a named record as the refresh target.
+53-55 Refresh settings | Set the interval in minutes and a separate webhook secret if needed. Save source and verify the first refresh result.
+#Organization owners / Single sign-on
+56-59 Provider registration | Register the displayed Redirect URI. Supply issuer, client ID and allowed client networks matching the approved identity provider.
+60-62 Organization sign-in | Save organization SSO, then select and copy the read-only sign-in link for members. Disable organization SSO to invalidate pending sign-ins through that link.
+@ItemTypePicker change-controls
+#Editors / Item category
+1-2 Search item types | Filter by a name or hint and select the intended type. Check the highlighted option before filling its required fields.
+@Jira page-controls
+#Members / Jira issue cards
+1-5 Self-hosted Jira | Enter an issue key such as OPS-123 and choose Find issue. Verify the project and summary before Insert Jira issue. Close Jira dismisses the picker.
+6-8 Jira links | Open Jira and expand the issue list. With edit rights use Insert Jira issue to attach a further reference.
+9-12 Issue details | Open in Jira follows the provider link. Refresh Jira issue requests current details. Remove Jira issue detaches the card. If prompted, connect Jira to view details.
+@KnowledgeHub delivery-controls
+#Members / Catalog navigation
+1-6 Workspace links | The space name returns to Studio. Pages opens the page tree. My workspace & engineering opens records. Choose a section to switch catalog tools. Retry reloads failed content.
+7-13 Decisions and APIs | Search references and filter by Reference type or status. All statuses resets that filter. Select a record, operation or connected source to open its published context.
+14-18 Catalog list | Enter Filter catalog text, choose Item type or All types, then select a result to inspect it without leaving the list.
+19-22 Inspect a service | Open source follows the original record. See connections opens the graph. Analyze impact traces dependents. Select an incoming or outgoing neighbor to change focus.
+23-28 Connection type | Choose Page references for document links, Hierarchy for containment, Dependencies for model edges or Views for diagram membership. All connections removes this restriction.
+29-34 Impact and health results | Pick a direct or multi-hop dependency to inspect it. Open the linked item, service or page from a finding to verify the reported problem in context.
+@KnowledgeSearch delivery-controls
+#Members / Knowledge search dialog
+!studio-search.png Knowledge search dialog in the sample workspace
+1-5 Search knowledge | Open Search pages, views, code and connections… and type at least two characters. Select a result after checking its space and type. Close search dismisses the dialog.
+6-10 Ask about these results | Select Direct connections or broaden the context up to two or three links away. More hops may include additional sources.
+11-14 Question and evidence | Select a suggested question or type your own. Review the provider before sending. Follow each numbered citation to check the original evidence.
+@Landing tour
+#Visitors / Public site navigation
+1-2 Developer map | Select a system to read what it does. Select it again or choose Clear selection to return to the overview.
+3-4 Role picker | Select a role to change the question and diagram, then open Explore use case to try the example.
+5-9 Studio gallery | Select a view and read the caption below its screenshot. Follow the use case link to try a related scenario. Enlarge the image and use Close preview to return.
+10-12 Case navigation | Use cases and Choose another role return to the picker. All features opens the full catalog.
+13-14 Home and registration | The logo returns home. Open Studio enters local mode and Get started begins registration in service mode.
+15-20 Main navigation | Use cases opens the role picker. Studio shows the gallery. All features opens the searchable catalog. FAQ opens common questions. Sign in starts login. Toggle navigation expands the mobile menu.
+21-24 Questions and links | Expand a question to read its answer. View all questions opens the complete FAQ. Explore all features opens the full list. Back to top returns to the header.
+@LandingExamples tour
+#Visitors / Interactive examples
+1-4 Checkout example | Select a numbered action. Change Amount and Payment approved to test eligibility. The action becomes available when the conditions pass. Reset restores the sample values.
+5-8 Feature finder | Pick a topic and search features by name. Expand a topic count to read its entries. Clear filters restores the full list.
+@LandingImpact tour
+#Visitors / Impact preview
+1 Change scenario | Select a proposed change and compare the affected items shown in the example. This does not edit a workspace.
+@LandingTeams tour
+#Visitors / Team demonstrations
+1-6 Version exercise | Choose a team topic. Pin or unpin a version and select Version to restore. Restore as v13 adds a sample revision. Reset demo returns to the original example.
+7-9 Access exercise | Toggle Office network and Outside the office, then select a member by name. Compare the simulated access result across people and locations.
+@LayerSwitcher canvas-controls
+#Readers / Diagram layers
+1-3 Level picker | Open Diagram layers, choose an available level, then select the named target. The current view is marked. A custom level appears only when provided by the model.
+@LiveDiagram page-controls
+#Page readers and editors / Embedded views
+1-2 Open view and remove | Follow Open view to inspect the published diagram. While editing, Remove deletes the embedding from the document without deleting the model.
+@MachineCanvas design-controls
+#State machine readers and editors / Canvas and simulation
+!new-state.png Canvas and simulation in the sample workspace
+1-3 State and event selection | Select a label to inspect the active item. Follow its source badge to read the linked record. In edit mode change names, events and action text in the inspector.
+4-7 Add state, Variables and Validate | Add a state, inspect the variable count and validate the model. Select Simulate to run. Blocking errors open the check results. Exit returns to inspection.
+8-12 Event and guard inspection | Select an enabled event to advance. A disabled event shows why it cannot run. Open a guard by event name, close it or return to properties. Reset simulation clears the run.
+13-16 State properties | Switch between Details, Actions and Sources. Choose the initial state, mark a terminal state Final and select a color. A final state cannot originate transitions.
+17-18 Transition endpoints | Choose named source and destination states. A final state is disabled in the source list.
+19-23 Assignments and deletion | Open a source by name. The cross removes its current assignment. Manage sources controls diagram-wide links. Select an event arrow to inspect the transition before Delete.
+@MachineFields design-controls
+#Editors / Rules and conditions
+1-5 State rules | Write one rule per line or use Add a rule to append a preset or reusable rule. An option is disabled if the result exceeds the field limit.
+6-10 Combine with and Variable | Choose AND when both tests must pass or OR for alternatives, then pick the named variable. AND is evaluated first.
+11-16 Comparison | Select an allowed Operator. Compare with Value for a literal or choose another compatible variable by name. Remove condition deletes that test.
+17-20 Guard input | Add condition appends a test. Edit expression opens the Guard text. Visual builder returns to structured entry. Open Variables to inspect available types.
+21-25 Add transition | Open New transition and select a non-final origin. Close dismisses the dialog without creating an edge.
+26-31 Choose destination | Select a destination, including the same state for a self-transition. Enter an event such as Approve. Create transition adds the edge. Cancel leaves it out.
+@MachineVariables design-controls
+#Simulation users / Event data
+1-6 Test values | Choose an allowed value or Unset for a missing selection. Enter text or numbers in typed fields. Advanced JSON opens Event data (JSON). Use form returns to the normal controls.
+#Editors / Variable definitions
+!variables.png Variable definitions in the sample workspace
+7-12 Variables panel | Open Variables and follow a source path to inspect the field. Edit modifies a definition. Remove requires clearing its references. Add variable starts a definition. Close variables exits.
+13-18 Variable source | Choose Local variable for manual types, ERD table for a column, API operation for a contract field or Event catalog for a payload. Unavailable signals a source needing repair.
+19-24 Source selectors | Choose a named resource and then a field path. If no matching resources appear, check access and available scalar fields. Reselect to refresh the copied definition.
+25-31 Variable properties | Give the input a distinct name such as amount. Choose a type and enter enum values one per line. Required blocks missing input. Save variable updates the draft. Cancel drops the change.
+@MailHistory admin-controls
+#Authorized mail operators / Message receipt
+1-4 Delivery status | Refresh status to check the latest delivery. If a link is available, select the read-only address or choose Copy link. Keep it private. Dismiss closes the receipt.
+@MemberProfile member-controls
+#Members / Profile form
+!profile.png Profile form in the sample workspace
+1-5 Account details | Dashboard returns home. Change Display name and Save name. The hidden username identifies the existing email for password managers. Change password submits the password fields.
+@ModelProperties canvas-controls
+#Readers / Original model values
+1 Source model properties | Expand the section to inspect metadata carried over from the original source.
+@OrganizationActivity admin-controls
+#Organization owners / Activity report
+1-4 Resource and date range | Open a referenced item in a new tab. Choose a 1, 7, 30 or 90 day window and read timestamps in UTC. Close exits the report.
+5-8 Member scope | Select All members or a specific email. Selecting a member name also narrows the report and restarts pagination.
+9-11 History and changes | Switch between Sign-in history and change activity. Previous and Next move through the selected time range.
+@PageEditor page-controls
+#Page editors / Formatting toolbar
+1-3 Embed live diagram | Open Live diagram and choose the named view. The page stores a reference to the published diagram.
+4-7 Mention, formatting and Image | Mention a member inserts a selected account at the cursor. Undo and Redo step through changes. Choose Paragraph, Title, Heading or Subheading for structure. Apply Bold, Italic, Underline, Strike, Highlight or Inline code to a selection. Use Code block or Quote for a passage. Bullets, Numbered list and Checklist organize steps. Divider separates sections. Insert table creates a three by three grid with headers. Link targets a page, C4 item or URL. Image opens the file picker for PNG, JPEG, GIF or WebP.
+8-13 Table tools | With the cursor in a cell, add or remove a row or column. Header toggles the header treatment. Delete table removes the entire grid.
+14-17 Link destination | Enter a URL and choose Insert URL or select a workspace result by group and label. Remove link detaches the address from the text.
+@PageLinks page-controls
+#Readers and editors / Studio documentation links
+1-4 Link destination | Choose This element for a model-wide reference or This view for the diagram. Select a linked page title to open its content.
+5-8 Page and operation links | New linked page starts a document with the current target. Link existing page uses the picker. Open a page name or operation to inspect its precise section.
+9-11 API references | Create a New API reference or link an existing reference. Copy the element or view link for navigation. If copying fails, select the displayed address.
+12-13 Find a page | Filter by title and choose a page or operation. Already linked or stale results cannot be attached again without a refresh.
+14-16 Linked documents | Card badges count linked pages and API references in both reading and editing mode. Hover to preview titles. Click the badge, then open a title or a linked operation in a separate tab without leaving the diagram.
+@PageOutline page-controls
+#Page readers and editors / Sidebar
+1-3 Page branches | Toggle a title to expand children, open its link to read it or use Add under to start a child where you have write access.
+4-9 Pages heading | Pages returns to the page list. Collapse or expand the tree. New root page and New page start a top-level document. Find a page filters titles.
+@PagePanels page-controls
+#Commenters / Discussion panel
+1-5 Anchor a comment | Select a passage and attach the selection. Clear the quote with the cross for a general comment. Type the comment, optionally mention a teammate and post.
+6-8 Thread actions | Select the quoted text to locate it. Reply continues the discussion. Editors can resolve a completed thread or reopen it.
+#Space owners / Branch access
+9-15 Inherit from and Page permission | Inspect the inheritance source and enter the member email. Choose Edit for authors, Comment for discussion, View for reading or No access to block the branch.
+16-18 Override rows | Add override creates an exception. Remove rule drops that exception. Save permissions and verify the resulting access as the intended member.
+#Authorized authors / Branch and version management
+19-23 New parent and archive | Choose Workspace root or a named parent and move the page with its children. Review inherited access. Confirm Archive or Restore only after checking the whole branch.
+24-29 Version comparison | Choose a version on each side. Pin or unpin where permitted. Preview both versions to compare layout, expand Formatting and link changes and edit a copy to propose a restoration.
+@PageTemplates page-controls
+#Page editors / Templates and APIs
+!new-page.png Templates and APIs in the sample workspace
+1-3 Document type and decision status | Standard page removes special classification. Select an ADR status or API reference for a typed document and verify its metadata before publication.
+4-5 Import Swagger or OpenAPI file | Choose local JSON or YAML. Start with a blank page or append to the current document. Check the generated operations and schema descriptions.
+6-8 Insert template | Choose the template name from the list to insert its sections. Replace placeholders before saving.
+@Pages page-controls
+#Members / Page navigation and links
+1-6 Page header | Toggle page tree changes sidebar visibility. The space link returns to Studio. Pages and breadcrumbs move up the hierarchy. Catalog and My workspace open related tools.
+7-10 Ownership and page results | Follow the owner or review badge to its record. Dismiss an error with the cross. New page starts a document. Select a title to inspect a current or archived entry.
+#Authors / Draft lifecycle
+11-15 Publish or leave | Leave shared draft preserves synced content. Publish shared draft creates a version. Discard draft removes a private draft. Cancel exits editing. Save page publishes the current revision.
+16-21 Reading controls | Copy page URL copies the address. Watch toggles updates. Links, Comments and History open their respective panels. Access shows the available permission controls.
+22-27 Editing and recovery | Edit together opens a shared draft. Edit or Resume draft starts private work. Dismiss messages after reading them. Retry draft save or Retry sync after fixing connectivity. Copy unsynced text before Reload.
+28-32 Branch links | Select a child title or add a child page. Close panel returns to reading. Follow a grouped reference or versioned backlink to inspect the document that refers here.
+@ReleaseBadge delivery-controls
+#Members / Current release
+1 Release badge | Open the most recent visible release or the release list when no specific release is available to this account.
+@ReleaseComparison delivery-controls
+#Members / Frozen differences
+1 Changed record name | Expand a record in the release comparison to inspect changes to the captured content.
+@SequenceBlocks design-controls
+#Sequence editors / Logic blocks
+1-5 Sequence logic | Open the logic dialog, choose a block type and supply the condition or label. Enter a second branch where appropriate. Close logic exits without insertion.
+6-8 Wrap selection | Select the final message in the range. Wrap selection groups the chosen messages. Insert creates a new block at the chosen position.
+9-14 Branch maintenance | Rename a branch, remove an annotation or move a block up or down. Remove block and keep messages unwraps the calls. Merge with previous branch combines paths.
+15-17 Add content | Message adds an exchange to the branch. Nested block inserts another condition. The branch action appends another alternative where supported.
+@ServiceRoot member-controls
+#Members / Session and activation
+1-5 Connection and account | Retry loads service mode again. Projects and Back to dashboard return to resource navigation. Switch account changes identity. Sign in or verify when a shared destination requires it.
+6-9 Verification status | In development use Open local verification link. Request a resend when needed. I verified my email refreshes account status. Sign out ends the session.
+10-15 Dashboard shortcuts | The logo returns home. Profile opens account details. Handbook opens contextual help. Sign out closes the session. Accept invitation grants the listed role. Jump to projects moves to the project section.
+16-21 Resource creation dialog | Choose a name and answer “What will you document here?” with a short purpose. Create submits the resource if quota permits. Close creation form, Cancel or Escape dismisses an idle dialog.
+#Visitors / Sign-in methods
+22-25 Registration and email discovery | Enter Name when registering and Email for the account. Change email corrects the identity. Follow the form's current submit action to continue, register or sign in.
+26-30 Login alternatives | Use a password instead switches to local credentials. Login with SSO starts the configured provider flow. Return to sign in, create an account or start password recovery as needed.
+#Owners / Invitations and shared URLs
+!share.png Invitations and shared URLs in the sample workspace
+31-36 Invite a member | Enter a verified account email. Select Viewer for reading or Editor for changes. Send invitation creates a pending offer. Close exits access management.
+37-40 Invitation receipt | Select the invitation link or use Copy link immediately. Revoke removes a grant. Cancel invitation withdraws an outstanding invitation.
+41-44 Choose what to share | Choose a named diagram for Diagram only. Entire published workspace including source files has a broader scope. Check the selection before creating a URL.
+45-50 Visibility and expiry | Choose restricted sign-in and list the exact verified addresses separated by commas (one@example.com, two@example.com), or select public for access by link. Set Expires in days. Create read-only link issues the URL.
+51-53 Link receipt | Select Copy this link now or choose Copy while the URL is visible. Revoke link disables that URL.
+@SignInCaptcha member-controls
+#Visitors / Sign-in challenge
+1 New image | Replace the challenge and enter the characters from the replacement image.
+@SignInFields member-controls
+#Account holders / Credentials
+1-3 Verification code and password | Enter all six digits including leading zeros. Use Show or Hide beside a password to check it privately without changing the value.
+@RepoPreview repo-controls
+#Space members / File preview
+1-2 Read-only file viewer | Open a synced file inside Code intelligence. Use Ctrl+F or Command+F to find text. Close file preview returns to the same tree.
+@SourceBrowser repo-controls
+#Editors / Source browser
+1-4 Source mode and repository | Select an available entry, then choose indexed browsing or manual entry. Switching the repository changes the root and available files.
+5-10 Files and breadcrumbs | Search files and symbols. Use Root to start over or follow a path segment to return to a folder. Show more loads additional entries. Open the linked path to verify it on the provider.
+@SourceList delivery-controls
+#Editors / Source assignment
+1-6 Source type | Choose All sources or a named category. Find a source filters results. Select a matching row to apply the indicated action. Show more reveals the remaining choices.
+@SourceTree repo-controls
+#Readers / File hierarchy
+1-3 Tree controls | Collapse all hides descendants. Expand all reveals them. Select a file name to preview it. Use its arrow to show declarations. Select a symbol and choose View source to jump to its lines.
+@SpaceHistory change-controls
+#Space owners / Review configuration
+1-5 Review settings | Expand Review settings, enter reviewer emails and choose whether review is required. Save review settings persists the policy. Close history returns to Studio.
+#Members / History timeline
+!history.png History timeline in the sample workspace
+6-9 Timeline navigation | Choose a history filter. Use Older change and Newer change or select a timeline row. Check the highlighted entry before comparing.
+10-15 Compare architecture from | Choose a baseline version or compare with the parent. Pin or unpin the selected version where allowed. Restore creates a revision or a review request. Follow the related request to inspect earlier work.
+16-22 Before and After | Choose the snapshot side. Expand the view and changed item, then Show on canvas. Under Markdown files expand a path for the file-level difference.
+23-27 Review note | Comment records feedback. The author can Update request against the latest base. A reviewer can Request changes or Approve & publish after checking the exact diff.
+@SpaceManager change-controls
+#Local users / Space chooser
+1-5 Spaces dialog | Open New space and enter Space name, Purpose and Primary software system. Close spaces dismisses the chooser when idle.
+6-9 Create space | Back returns to the list. Create space writes the starter documents. Select a named space to switch to it. New space starts another setup.
+@StudioRail controls
+#Studio users / Tool rail
+1-2 Tool buttons | Architecture and Pages toggle their panels. Catalog and My workspace open service sections. Files and Search inspect the model. Studio guide shows quick tips. Open handbook loads the current lesson.
+@TeamDirectory delivery-controls
+#Organization owners / Team contacts
+!new-team.png Team contacts in the sample workspace
+1-5 Escalation and contacts | Follow Escalation to verify the address. Set the lead, contact, members one per line and an escalation URL. These entries describe responsibility only.
+6-11 Directory changes | Choose New team or Edit team. Enter Team name and choose Save team to update the directory. Cancel drops edits. Close returns to the organization.
+@TechnologyField change-controls
+#Editors / Technology tags
+1-3 Technology entry | Enter a technology and confirm it or choose a suggested name. Remove beside a tag deletes just that selection. Required items must keep a technology.
+@ViewLevelPicker change-controls
+#Editors / Destination view
+1-2 Level and view | Select an available architecture level, then the named view. Check item type again after changing the destination.
+@VisualSequence design-controls
+#Sequence authors / Participants and arrows
+!new-sequence.png Participants and arrows in the sample workspace
+1-5 Participant picker | Open the add action, search sources and choose a result to insert it. Close picker dismisses the dialog without adding anything.
+6-11 Draw a message | Select Call, Reply or Event. Choose sender then receiver. Logic opens control flow and Cancel stops drawing. Remove beside a participant drops it. Suggested source names add participants.
+12-16 Message text and order | Edit an arrow label or its text line. Move up and Move down change execution order. Wrap in logic groups the selected calls.
+17-20 Message actions | Change message kind switches notation. Add reply inserts a return. Delete message removes it. The quick action adds the selected message kind from participant 1 to 2.
+@WireCanvas wire-controls
+#Wireframe editors / Canvas and layers
+!new-wire.png Canvas and layers in the sample workspace
+1 Interaction handle | Drag to a different frame to connect screens or click to edit the interaction.
+2-6 Layer tree | Tick several layers or select a name to focus it. Expand a parent to find its children. Lock protects placement and Hide removes the layer from view.
+7-11 ＋ Frame and Visual style | Choose a frame preset to add a screen. Change Visual style to compare its appearance.
+12-15 Multi-select, Group, Ungroup and Snap | Enable additive selection and pick sibling layers. Group moves them together. Ungroup · ⌘/Ctrl Shift G restores individual layers. Toggle Snap for precise placement.
+16-20 Zoom, Fit all and Play | Use − and ＋ to change scale, the percentage (%) to reset it or Fit all to locate distant frames. Play opens the prototype.
+21-25 Selection trail | Choose a frame or ancestor to move focus up the tree. Exit group leaves the nested selection. Clear deselects. Lock or Unlock applies to the selected layers.
+26-28 Align & distribute | Pick an edge or center axis for alignment. Select at least three layers for even spacing.
+29-32 ＋ Insert and Layers | Switch between the component library and the layer tree. ↑ Earlier and ↓ Later adjust the selected layer’s order.
+33-35 Find a component | Filter the library. Click or drag a component onto the canvas. Choose a diamond (◇) entry to reuse a saved component.
+36-38 Duplicate, Delete and panels | Duplicate makes another instance. Verify the selection before Delete. Switch inspector tabs to inspect properties, actions or history.
+@WirePages wire-controls
+#Wireframe editors / Screens and folders
+1-4 Pages | Open the page list, expand folders and pick a page to switch screens. Select a folder name to target it for changes.
+5-12 Folder, Page, Rename, Move and Remove | Choose Folder and submit a nonempty name or choose Page and a size preset. Rename applies a new name. Move opens destination selection. Remove opens the folder removal prompt.
+13-18 Move to | Choose Pages for the root or follow a folder path for a nested destination. Check the selected folder before confirming Remove folder. Cancel leaves the pending dialog.
+@WirePanel wire-controls
+#Wireframe authors / Inspector
+1-3 Refresh, Restore to draft and Older versions | Refresh the saved list or load earlier entries. Restore a version to inspect it as a draft before saving.
+4-7 Trace links | Filter by field or source. Follow a source link or select a screen and layer to focus the linked component. Inspect the arrow entries for destinations.
+8-12 Source field | Open the linked record to check its schema. Choose Entire source or narrow the link to a field. Unlink removes the association.
+13-18 Machine and State rules | Select a machine or None. Reset missing state rules after reviewing stale references. Expand State rules and tick allowed states per column. An empty column applies in every state.
+19-26 Trigger, Action and Destination | Choose an event and its response. For navigation pick a screen, for a layer action pick a component and for a machine event pick the transition.
+27-30 ＋ Add interaction | Add a response, enter a Toast message or mock JSON when requested and set a condition to limit when it runs. Remove action deletes that response.
+31-37 Label and layout | Enter a label and numeric bounds. Fill available width adapts to the parent. Select a layout, then set the gap and grid columns when offered.
+38-44 Direction, binding and format | Inherit direction or force RTL or LTR. Type a variable name, e.g. amount, or choose a suggestion. For tables separate cells with commas and rows with newlines. Choose the input format for preview.
+45-48 Validation and components | Set Required, Max length and Error message, then test invalid input in Play. Make component adds a reusable symbol. Detach component breaks that link.
+@WireSidebar wire-controls
+#Readers / Wireframe navigation
+1-4 Wireframe tree | Expand the wireframe and its folders. Choose a page to open its own route or the wireframe name to open the design. Wait for navigation to unlock during pending edits.
+@WireTeam wire-controls
+#Collaborators / Conflicting wireframe changes
+1-2 Merge team changes and Save draft as copy | Merge to bring team edits into the draft and inspect the combined result. Save as a copy when the designs should remain separate.
+@WireView wire-controls
+#Reviewers / Prototype preview
+1-10 Form inputs | Toggle switches, select a radio choice, enter text or choose dates and times. Use multiple selection for several values and Choose… for a single option. A file input records the selected name in preview.
+11-17 Interactive widgets | Tick grid rows, choose a segment or open a menu. Activate a button to exercise its actions. Close a visible popup with ×.
+18-25 Prototype, Screen and Preview width | Switch screens and compare Original, Mobile, Tablet and Desktop widths. Back retraces navigation. Reset starts the test again. Exit preview closes the dialog.
+26-28 Simulate API error and state | Enable failure simulation before running the mock request. Pick a machine state to inspect state-dependent controls. Clear simulation for the success path.
+@WorkOverview member-controls
+#Members / Dashboard work lists
+!dashboard.png Organizations and recent work on the member dashboard
+1-4 Retry, tabs and Show all | Retry a failed load. Select a category to see its first three entries. Expand the list to see more, then select an item to open it.
+@WorkspaceBrowser member-controls
+#Members / Project browser
+1-4 Resource tree | Expand a parent, select its name for details or use the plus action to create a child. View opens a read-only space. Open starts the editor when permitted.
+5-9 Refresh and breadcrumbs | Refresh projects and invitations after an access change. Return to All organizations or select an ancestor. New organization opens the creation form.
+10-11 Search | Enter an organization, project or space name. Clear search restores the hierarchy.
+12 Team handbook | Open the private guides for the selected organization. Only organization members can read them.
+13-19 Resource actions | Select the resource before opening Manage access, Integrations, Activity reports or Teams. Open the space to work, invite people or create a viewing link to share, or start Import workspace in a project.
+20-25 New, Explore and Open editor | Use New or the creation tile for the next level. Explore or select a child name to drill down. View diagrams or Open editor enters a space. Clear search if a child is missing.
+@WorkspaceEditor change-controls
+#Editors / Model editing toolbar
+1 Toolbar commands | Add item creates a definition. Add existing item reuses one. Draw connection starts endpoint selection and Cancel drawing stops it. New manual data flow, New process and New deployment view open naming forms. Choose C3 · Components or C4 · Code for a scoped view, then Import Go in Code. Open or Create next level drills into the selection. Organize view folders stages file moves. Edit selected changes details. Remove from flow affects the flow, while Delete item or Delete connection targets the model. Undo reverses a staged command. Review & save or Review & submit shows the diff. Finish editing leaves edit mode. Discard draft abandons changes.
+2-6 Edit, Auto-save and New process | Start editing an eligible model and check Auto-save before making changes. Create a process or review staged files after finishing process edits. Check for pending changes before leaving.
+7-14 Editor dialog | Give the new flow, process or deployment a name and description and submit. For a connection, confirm the endpoints with Continue. Cancel or Close editor dismisses the pending form.
+15-21 Add connection | Reuse an existing relationship or create a model connection. Describe the data transferred and supply a known protocol. Back revisits the choice. Add connection applies the step.
+22-27 Flow layer | Choose All layers for the full flow or L1 through L4 to limit the layer.
+28-33 Find existing items and deletion | Filter by name and tick one or more items to include. Confirm the addition or cancel. For deletion check dependencies first. A blocked deletion cannot be confirmed.
+34-39 Scoped view | Choose an eligible parent, supply a view name and description and submit to open or create the view. Cancel keeps the current view.
+40-44 Review | Summarize the change and expand each file for Before and After. Back to draft resumes work. Save to files writes locally. Publish now publishes directly when allowed. Submit for review sends a request for approval.
+45-48 Code details | Edit the implementation snippet or enter a field or method signature. Follow the C4 or C3 shortcut to create or open the associated view.
+49-53 Item identity | Enter the name and description. Check the stable ID used by references. Choose the target interface when modeling an implementation.
+54-59 Relationship and submission | Describe the relationship. Expand Advanced to specify a documented protocol (REST / HTTPS, gRPC, TCP, WebSocket…). Submit to apply the form or cancel to abandon the entry.
+@WorkspaceImport change-controls
+#Project authors / Import preview
+1-4 Choose Markdown folder or OmniDocs export | Select the matching source and expand Validation notes to inspect compatibility. Close import leaves the preview.
+5-8 Import workspace | Check the workspace name and description. Resolve compatibility problems before importing. Cancel abandons the preview.
+@WorkspaceInbox delivery-controls
+#Members / Notification inbox
+1-5 Notifications | Open the notification panel, select an entry to follow its link or mark all as read to clear unread indicators. Close notifications returns to the workspace.
+@MailDebug admin-controls
+#Platform administrators / Mail diagnostics
+!mail-debug.png Mail diagnostics with the active countdown and Stop debugging button
+1 Enable debug for 15 minutes | In Admin → Mail, start a time-limited trace for all outgoing mail. Follow backend logs with `./omnidocs logs -f backend` and look for `mail.debug`. Send a test or reproduce the failed action. Group entries by mailId and attempt. Compare the last command, status and elapsed time. Stop debugging ends the window early. The countdown expires automatically.
+
+@SchemaDrift design-controls
+#Space members / Compare schema revisions
+1-6 Drift mode | Open the ERD overview and check the last synced Git commit or select a source. Filter by direction or risk. Additional declarations are outside the current comparison.
+7-10 Schema review | Select a table to review its saved baseline, design revision and source. Inspect the source file and close the review to return to the canvas.
+11-16 Compare versions | Choose the start and end revisions and the snapshot to use on each side. Show unchanged properties for context. Live review returns to the current differences.
+#Space editors / Resolve differences
+17-21 Resolve a property | Keep unresolved changes pending. Accept agreement advances a common value. Use code updates the design and baseline. Keep design records your decision without writing to Git.
+22-25 Record decisions | Mark planned work or enter a reason to ignore a difference. Save a snapshot or apply selected resolutions. Establish a first baseline only when both sides agree.
+@Preview controls
+#Space members / Historical views
+1-2 Snapshot view | Choose a diagram available at the selected architecture revision. This preview does not edit the live workspace.
+@TimelineButton controls
+#Space members / History for this item
+1 Time Machine | Open the timeline next to the current title. A page, diagram, engineering record or selected repository starts with its own retained history.
+@TimeMachine controls
+#Space members / Time Machine
+1-2 Open and return | Choose Time Machine in the page or diagram header. Return to live closes the read-only timeline and preserves your work.
+3-8 Find a revision | Choose a section or all workspace sections. Search by title, author or commit and select a dated event. Only retained versions you can access are listed.
+9-11 Compare revisions | Choose Preview, Changes or Side by side. Pick an earlier version of the same item to compare. ERD compares the available tables at both times.
+12-17 Travel in time | Step backward and forward or play through the filtered events. Choose playback speed or drag the timeline to a specific event.

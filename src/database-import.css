@@ -1,0 +1,18 @@
+.db-import{width:min(720px,94vw);max-height:88dvh;padding:0;border:2px solid currentColor;border-radius:16px;background:var(--paper,#fffdf7);color:inherit;box-shadow:6px 6px #0003}
+.db-import[open]{display:flex;flex-direction:column}
+.db-import::backdrop{background:#17151066;backdrop-filter:blur(3px)}
+.db-import header,.db-import footer{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;gap:12px}
+.db-import header{font-size:20px;border-bottom:1px dashed #978c7999}
+.db-import footer{border-top:1px dashed #978c7999}
+.db-import section{padding:18px 22px;overflow:auto;overflow-wrap:anywhere}
+.db-import fieldset,.db-import label{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
+.db-import fieldset{gap:16px}
+.db-import :is(button,input:not([type=checkbox]),textarea,select){min-width:0;padding:9px 12px;border:1px solid #978c79;border-radius:8px;background:transparent;color:inherit;font:inherit}
+.db-import button,.db-import summary{cursor:pointer}
+.db-import footer button:last-child{margin-left:auto;background:#ffc35c;color:#211d18;font-weight:700}
+.db-import button:disabled{opacity:.5;cursor:default}
+.db-import article{padding:12px 0;border-bottom:1px solid #978c7955}
+.db-import article button{font-size:13px;border:none;text-decoration:underline;text-align:left;overflow-wrap:anywhere}
+.db-import .db-choice{display:flex;align-items:center;padding:7px 0;cursor:pointer}
+.db-import code{display:block;font-size:13px;padding:4px 8px;white-space:pre-wrap}
+.db-import [role=alert]{padding:0 22px;color:#b73035}

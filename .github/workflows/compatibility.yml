@@ -1,0 +1,31 @@
+name: Backward compatibility
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci --prefix tests/assurance --ignore-scripts
+      - run: npm run test:coverage
+      - run: node --import tsx --test tests/gitlab-https.integration.ts
+      - run: npm run test:browser-access
+      - run: npm run test:browser-routes
+      - run: npm run test:upgrade
+      - name: Test PostgreSQL upgrade and restore
+        run: |
+          echo "Using a temporary PostgreSQL cluster"
+          export PATH="$(pg_config --bindir):$PATH"
+          OMNI_TEST_DOCKER_BACKUP=1 npm run test:upgrade:postgres
+      - run: bash -n omnidocs && bash -n scripts/test-upgrade.sh
