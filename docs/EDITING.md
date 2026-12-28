@@ -130,7 +130,13 @@ Auto-save persists confirmed deletion immediately with backups; manual mode keep
 
 ## Flexible boundary frames
 
-Cards can be dragged down/right past a frame's previous edge; the frame expands to contain them, including enclosing scopes when nested. Header and side padding prevent cards covering frame titles. Returning to a view preserves its manual positions and expanded frame dimensions in the current Studio session. Adding items keeps existing manual positions and places new cards into available space, expanding their frames as needed. Arrange rebuilds the automatic layout; coordinate and frame-size persistence to Markdown is not enabled.
+Cards can be dragged down/right past a frame's previous edge; the frame expands to contain them, including enclosing scopes when nested. Header and side padding prevent cards covering frame titles. Returning to a view preserves its manual positions and expanded frame dimensions in the current Studio session. Adding items keeps existing manual positions and places new cards into available space, expanding their frames as needed. Arrange rebuilds the automatic layout. Studio stores saved positions and frame sizes in `studio/layout.md`.
+
+## Groups in C4 views
+
+Open the context, container, component or code view directly and choose **Edit workspace**. Close any inline drill-downs before editing groups. Choose **Groups → Add group** and draw an area on the canvas, or select cards and press **Ctrl+G** (**Cmd+G** on macOS). A drawn area includes fully enclosed cards. Drag a card or another group by its header until its center crosses the destination border. Drag the group header to move everything inside. Select the frame to resize it. Right-click for color, name, description, **Fit to content** and **Ungroup**. Ungrouping preserves members and nested groups.
+
+Click the arrow or double-click the title to fold a group. Internal links disappear and external links with the same visible endpoints and direction share a count. Expanding restores the original cards and links. Folding keeps neighboring cards in place. Use **Arrange** to rebuild the layout. Group membership and the designer's initial setting are saved with the view layout. Each account can override the folded state in this browser and reset it with **Use designer defaults**. **Undo group change** and **Redo group change** work within the current view.
 
 ## Foreground ordering for expanded scopes
 

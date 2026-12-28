@@ -522,3 +522,20 @@
 3-8 Find a revision | Choose a section or all workspace sections. Search by title, author or commit and select a dated event. Only retained versions you can access are listed.
 9-11 Compare revisions | Choose Preview, Changes or Side by side. Pick an earlier version of the same item to compare. ERD compares the available tables at both times.
 12-17 Travel in time | Step backward and forward or play through the filtered events. Choose playback speed or drag the timeline to a specific event.
+
+@Area canvas-controls
+#C4 editors and readers / Organize a view into groups
+1 Group arrow | Toggle the group or double-click its header. External links stay visible and internal links return when you expand.
+2 Group options | Edit the name, color or size. Right-clicking the frame opens the same controls.
+3 Groups | Open group actions in a C4 view. Edit the workspace to create or change groups.
+4 Add group | Drag a rectangle around cards or draw in an empty space. Drag the header to move all members.
+5 Group selection | Select cards or groups and press Ctrl or Command plus G to enclose them together.
+6-7 Undo and redo | Step through recent group changes in the current view.
+8-9 Collapse or expand all | Change all groups for this account in this browser without moving neighboring cards.
+10 Use designer defaults | Clear your personal choices for this view.
+11-13 Group details | Enter a name and optional description for the area.
+14-15 Color | Choose a coordinated border and background.
+16 Collapsed by default | Start this group closed for readers without a personal preference.
+17 Fit to content | Resize the frame around its members.
+18 Ungroup | Remove the frame and keep the cards and nested groups.
+19-20 Cancel or save | Discard the form or apply the changes to this view.

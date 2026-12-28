@@ -1,3 +1,6 @@
+import {AreaActions,AreaBox,AreaForm,AreaTools,type Rect} from './Area';
+import {enclosing,reparent} from './area-layout';
+import {groupsSchema,groupedView,isC4,foldedParents,frameKey,foldLinks,type Area} from '../shared/c4-groups';
 import {EntityLinks} from './PageLinks';
 import {IndexBadge} from './CodeIntelligence';
 import {DeploymentPlane} from './DeploymentPlane';
@@ -83,7 +86,8 @@ function NodeActions({id,name,actions,more,keep,leave,close}:{
   }}><DotsThree size={22} weight="bold"/></button>
  </div>,host);
 }
-function BoundaryFrame({ data }: NodeProps<FrameNode>) {
+function BoundaryFrame({ data,selected }: NodeProps<FrameNode>) {
+ if(data.area)return <AreaBox area={data.area as Area} selected={selected} folded={!!data.folded} count={Number(data.count)}/>;
  return <div className="deployment-frame" data-tone={data.tone} data-context-envelope={data.contextEnvelope}><div className="frame-title"><strong dir="auto">{data.name}</strong><span>{data.category}</span>{data.add&&<button className="flow-band-add nodrag nopan" onClick={event=>{event.stopPropagation();data.add?.();}}>＋ Add item</button>}</div><p dir="auto">{data.description}</p></div>;
 }
 function EntityNode({ id,data }: NodeProps<DiagramNode>) {
@@ -172,7 +176,7 @@ function DirectedEdge(props: EdgeProps) {
  const [path, labelX, labelY] = angled
   ? deploymentEdgePath(sourceX,sourceY,targetX,targetY,Number(data?.routeIndex??0),Number(data?.routeCount??1))
   : validRoute ? [orthogonalPath(route.points), route.labelX, route.labelY] : channel ? [channel.path, channel.labelX, channel.labelY] : smooth;
- const showLabel = selected || hover || (showLinkLabels && !data?.focusMuted);
+ const showLabel = Number(data?.groupCount)>1 || selected || hover || (showLinkLabels && !data?.focusMuted);
  const communication = data?.communication as Communication | undefined;
  const color = communication ? protocolStyle(communication.protocol).color : diagramColor('--diagram-edge');
  const textLines = showLabel ? edgeLabelLines(String(label ?? ''), 36, 4, data?.protocolLabel as string | undefined) : [];
@@ -198,7 +202,7 @@ function absolutePositions(nodes: CanvasNode[]) {
 function arrangeConnections(nodes: CanvasNode[], edges: Edge[], automatic = false) {
  const byId = new Map(nodes.map(node => [node.id, node]));
  const absolute = absolutePositions(nodes);
- const routes = routeConnections(nodes.filter(node => node.type === 'entity').map(node => ({ id: node.id, ...absolute.get(node.id)!, width: Number(node.style?.width), height: Number(node.style?.height), obstacle: !node.data.expanded })), edges.map(edge=>({...edge,sourceHandle:edge.data?.sourceHandle as string|undefined,targetHandle:edge.data?.targetHandle as string|undefined})), automatic);
+ const routes = routeConnections(nodes.filter(node => !node.hidden&&(node.type === 'entity'||node.data.folded)).map(node => ({ id: node.id, ...absolute.get(node.id)!, width: Number(node.style?.width), height: Number(node.style?.height), obstacle: !node.data.expanded })), edges.map(edge=>({...edge,sourceHandle:edge.data?.sourceHandle as string|undefined,targetHandle:edge.data?.targetHandle as string|undefined})), automatic);
  return edges.map(edge => { const route = routes.get(edge.id), source = byId.get(edge.source);
   return { ...edge, sourceHandle: route?.sourceHandle ?? (source?.data.direction === 'DOWN' ? 'source-bottom' : 'source-right'), targetHandle: route?.targetHandle ?? (source?.data.direction === 'DOWN' ? 'target-top' : 'target-left'), data: { ...edge.data, route } };
  });
@@ -234,7 +238,7 @@ function ResponsiveViewport({ layoutKey, revision, positions, animate }: {
  const { fitView, setViewport, getViewport } = useReactFlow();
  const previous = useRef<{ layoutKey: string; revision: number; width: number; height: number } | null>(null);
  useEffect(() => {
-  if (!initialized || !nodes.length || width <= 0 || height <= 0 || nodes.some(node => node.data.layoutKey !== layoutKey || Math.abs((node.measured?.width ?? 0) - Number(node.style?.width)) > 1 || Math.abs((node.measured?.height ?? 0) - Number(node.style?.height)) > 1)) return;
+  if (!initialized || !nodes.length || width <= 0 || height <= 0 || nodes.filter(node=>!node.hidden).some(node => node.data.layoutKey !== layoutKey || Math.abs((node.measured?.width ?? 0) - Number(node.style?.width)) > 1 || Math.abs((node.measured?.height ?? 0) - Number(node.style?.height)) > 1)) return;
   const last = previous.current;
   if (last?.layoutKey === layoutKey && last.revision === revision && last.width === width && last.height === height) return;
   previous.current = { layoutKey, revision, width, height };
@@ -252,8 +256,8 @@ function ResponsiveViewport({ layoutKey, revision, positions, animate }: {
  }, [initialized, nodes, width, height, layoutKey, revision, positions, animate, fitView, setViewport,getViewport]);
  return null;
 }
-export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=false, model, view, selection, onEntity, onRelation, positions, navigationRevision, editing = false, connecting = false, onConnecting, onConnection, onAction, onNavigate,connectionPorts,onLayoutSave }: {
- historyChanges?:CanvasChanges;readOnly?:boolean;fullscreen?:boolean; model: Model; view: View; navigationRevision: number; selection: string | null; onEntity: (id: string) => void; onRelation: (r: Relation) => void; positions: Map<string, CanvasPosition>;
+export function DiagramCanvas({ preferenceKey,onPage,historyChanges,readOnly=false,fullscreen=false, model, view, selection, onEntity, onRelation, positions, navigationRevision, editing = false, connecting = false, onConnecting, onConnection, onAction, onNavigate,connectionPorts,onLayoutSave }: {
+ preferenceKey?:string;historyChanges?:CanvasChanges;readOnly?:boolean;fullscreen?:boolean; model: Model; view: View; navigationRevision: number; selection: string | null; onEntity: (id: string) => void; onRelation: (r: Relation) => void; positions: Map<string, CanvasPosition>;
  connectionPorts:Record<string,{sourceHandle:string;targetHandle:string}>;onLayoutSave:(command:Extract<EditCommand,{op:'layout.save'}>)=>void;
  onPage?:(target:CanvasTarget,action:PageAction)=>void;
  onAction?: (request:Omit<EditorRequest,'nonce'>)=>void; onNavigate?: (id:string)=>void;
@@ -273,7 +277,10 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
   catch { /* The preference still works for this session. */ }
  }
  const [nodes, setNodes] = useNodesState<CanvasNode>([]);
- const onNodesChange=useCallback((changes:NodeChange<CanvasNode>[])=>setNodes(current=>fitParentFrames(applyNodeChanges(changes,current))),[setNodes]);
+ const onNodesChange=useCallback((changes:NodeChange<CanvasNode>[])=>setNodes(current=>{
+  const updated=applyNodeChanges(changes,current);
+  return fitParentFrames(updated.map(n=>n.dragging||n.data.freeDrag?{...n,data:{...n.data,freeDrag:n.dragging||!!beforeDrag.current}} as CanvasNode:n));
+ }),[setNodes]);
  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
  const [layoutError, setLayoutError] = useState(''), [loading, setLoading] = useState(true);
  const activeStackId=useRef<string|null>(null);
@@ -281,7 +288,7 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
  const promote=useCallback((id:string)=>{
   activeStackId.current=id;
   const current=instance.current?.getNodes();if(!current)return;
-  const stacked=canvasStacking(current,view.id,id);setNodes(stacked.nodes);setEdges(edges=>stackEdges(edges,stacked.layers,view.id));
+  const stacked=canvasStacking(current,view.id,id);setNodes(latest=>{const z=new Map(stacked.nodes.map(n=>[n.id,n.zIndex]));return latest.map(n=>({...n,zIndex:z.get(n.id)}));});setEdges(edges=>stackEdges(edges,stacked.layers,view.id));
  },[view.id,setNodes,setEdges]);
  const [expansions, setExpansions] = useState<{ model: Model; viewId: string; navigationRevision: number; ids: Set<string> }>(() => ({ model, viewId: view.id, navigationRevision, ids: new Set() }));
  const expanded = (expansions.model === model || editing && expansions.model.project.id === model.project.id) && expansions.viewId === view.id && expansions.navigationRevision === navigationRevision ? expansions.ids : undefined;
@@ -340,11 +347,12 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
  }
  function snapshotFor(nodes: CanvasNode[], viewport: Viewport, size: CanvasPosition['size']): CanvasPosition {
   return {
+   ...(layoutKey===view.id&&positions.get(view.id)?.groups?{groups:positions.get(view.id)?.groups}:{}),
    viewport, size, arrangement: arrangementRef.current, routing: automaticRouting.current ? 'automatic' : undefined,
    positions: Object.fromEntries(nodes.map(node => [node.id, node.position])),
    parents: Object.fromEntries(nodes.flatMap(node => node.parentId ? [[node.id, node.parentId]] : [])),
    dimensions: Object.fromEntries(nodes.filter(node => node.type === 'frame' || node.data.expanded)
-    .map(node => [node.id, {width: Number(node.style?.width), height: Number(node.style?.height)}])),
+    .map(node => [node.id, (node.data.full as {width:number;height:number}|undefined)??{width: Number(node.style?.width), height: Number(node.style?.height)}])),
   };
  }
  const savePosition = useCallback((viewport = instance.current?.getViewport(),persist=false) => {
@@ -352,7 +360,7 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
   const snapshot = snapshotFor(instance.current.getNodes(), viewport, canvasSize());
   positions.set(renderedKeyRef.current,snapshot);
   if(persist)layoutSaveRef.current({op:'layout.save',viewId:view.id,key:renderedKeyRef.current,layout:snapshot});
- }, [positions,view.id]);
+ }, [positions,view.id,layoutKey]);
  function runArrange(options=arrangeOptions){setArrangeChoice({key:layoutKey,options});persistArrange.current=layoutKey;setAnimating(true);setArrangement(value=>value+1);}
  const toggle = useCallback((id: string) => {
   if (loadingRef.current) return;
@@ -368,6 +376,147 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
   setAnimating(true);
  }, [model, view.id, navigationRevision, savePosition]);
  useEffect(() => { if (!animating) return; const timer = setTimeout(() => setAnimating(false), 950); return () => clearTimeout(timer); }, [animating, layoutKey]);
+ const canGroup=isC4(view)&&editing&&!readOnly&&layoutKey===view.id;
+ const areas=positions.get(view.id)?.groups??[];
+ const storageKey='omnidocs.groups.'+preferenceKey;
+ const personal=useMemo(()=>{
+  try{return new Map<string,boolean>(JSON.parse(localStorage.getItem(storageKey)??'[]'));}
+  catch{return new Map<string,boolean>();}
+ },[storageKey]);
+ const [form,setForm]=useState<{area:Area;rect?:Rect;children?:string[]}>();
+ const history=useMemo(()=>({past:[] as CanvasPosition[],future:[] as CanvasPosition[]}),[model,view.id]);
+ const beforeDrag=useRef<CanvasPosition|undefined>(undefined);
+ useEffect(()=>{setForm(undefined);beforeDrag.current=undefined;},[view.id,editing,layoutKey]);
+ function currentLayout(){
+  const flow=instance.current!;
+  return snapshotFor(flow.getNodes(),flow.getViewport(),canvasSize());
+ }
+ function fold(value?:boolean,id?:string){
+  if(loadingRef.current)return;
+  savePosition();
+  for(const area of areas)if(!id||area.id===id){
+   if(value===undefined)personal.delete(area.id);else personal.set(area.id,value);
+  }
+  try{localStorage.setItem(storageKey,JSON.stringify([...personal]));}catch{/* Session only */}
+  setFocusChoice(null);setArrangement(n=>n+1);
+ }
+ function boundsOf(items:CanvasNode[]){
+  const points=absolutePositions(items);
+  return new Map(items.map(n=>[n.id,{...points.get(n.id)!,width:Number(n.style?.width),height:Number(n.style?.height),...(n.data.full as {width:number;height:number}|undefined)}]));
+ }
+ function publish(layout:CanvasPosition){
+  positions.set(view.id,layout);
+  layoutSaveRef.current({op:'layout.save',viewId:view.id,key:view.id,layout});
+  setForm(undefined);setFocusChoice(null);setArrangement(n=>n+1);
+ }
+ function commit(groups:Area[],bounds:Map<string,Rect>,previous=currentLayout()){
+  if(!canGroup)return;
+  const checked=groupsSchema.safeParse(groups);
+  if(!checked.success){setLayoutError(checked.error.issues[0].message);return;}
+  history.past.push(previous);if(history.past.length>50)history.past.shift();history.future=[];
+  const layout=reparent(model,view,currentLayout(),checked.data,bounds);
+  if(form?.rect){
+   // Keep the new header reachable below the fixed toolbars, even at the edge of the canvas.
+   const {x,y,width,height}=enclosing([...bounds.values()]);
+   const size=layout.size;
+   const viewport=getViewportForBounds({x,y,width,height},Math.max(1,size.width-136),Math.max(1,size.height-146),0.05,layout.viewport.zoom,0.04);
+   layout.viewport={...viewport,x:viewport.x+68,y:viewport.y+80};
+  }
+  publish(layout);
+ }
+ function travel(redo=false){
+  if(!canGroup||loadingRef.current)return;
+  const target=(redo?history.future:history.past).pop();if(!target)return;
+  (redo?history.past:history.future).push(currentLayout());publish(target);
+ }
+ const eligible=(n:CanvasNode)=>!n.hidden&&n.data.viewId===view.id&&(n.type==='entity'||!!n.data.area);
+ const areaId=(n?:CanvasNode)=>(n?.data.area as Area|undefined)?.id;
+ function createArea(box?:Rect){
+  if(!canGroup||loadingRef.current)return;
+  const flow=instance.current!,items=flow.getNodes(),bounds=boundsOf(items);
+  let rect:Rect|undefined;
+  if(box){
+   const zoom=flow.getZoom();
+   rect={...flow.screenToFlowPosition(box),width:Math.max(390,box.width/zoom),height:Math.max(240,box.height/zoom)};
+  }
+  const picked=items.filter(n=>{
+   if(!eligible(n))return false;
+   if(!rect)return n.selected;
+   const r=bounds.get(n.id)!;
+   return r.x>=rect.x&&r.y>=rect.y&&r.x+r.width<=rect.x+rect.width&&r.y+r.height<=rect.y+rect.height;
+  });
+  const selected=picked.filter(n=>{
+   for(let p=n.parentId;p;p=items.find(item=>item.id===p)?.parentId)if(picked.some(other=>other.id===p))return false;
+   return true;
+  });
+  if(!rect&&!selected.length)return;
+  const parent=items.filter(n=>n.data.area&&!n.hidden&&!n.data.folded&&!picked.includes(n)).reverse().find(n=>{
+   if(!rect)return selected.every(s=>s.parentId===n.id);
+   const p=bounds.get(n.id)!;
+   return rect.x>=p.x&&rect.y>=p.y&&rect.x+rect.width<=p.x+p.width&&rect.y+rect.height<=p.y+p.height;
+  });
+  const id='area-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
+  setForm({area:{id,name:'Group '+(areas.length+1),description:'',tone:'blue',collapsed:false,parent:areaId(parent),
+   nodes:selected.flatMap(n=>n.type==='entity'?[n.data.entity.id]:[])},
+   rect:rect??enclosing(selected.map(n=>bounds.get(n.id)!)),children:selected.flatMap(n=>areaId(n)??[])});
+ }
+ function updateArea(area:Area,mode:'save'|'fit'|'remove'){
+  const items=instance.current!.getNodes(),bounds=boundsOf(items),key=frameKey(area.id);
+  if(form?.rect)bounds.set(key,form.rect);
+  if(mode==='fit'){
+   const children=items.filter(n=>n.parentId===key);
+   if(children.length)bounds.set(key,enclosing(children.map(n=>bounds.get(n.id)!)));
+   else bounds.set(key,{...bounds.get(key)!,width:310,height:160});
+  }
+  const next:Area[]=areas.filter(g=>g.id!==area.id).map(g=>{
+   if(mode==='remove')return {...g,parent:g.parent===area.id?area.parent:g.parent,nodes:g.id===area.parent?[...g.nodes,...area.nodes]:g.nodes};
+   return {...g,parent:form?.children?.includes(g.id)?area.id:g.parent,nodes:g.nodes.filter(n=>!area.nodes.includes(n))};
+  });
+  if(mode!=='remove')next.push(area);
+  commit(next,bounds);
+ }
+ function startMove(){if(canGroup)beforeDrag.current=currentLayout();}
+ function drop(moving:CanvasNode[]){
+  const before=beforeDrag.current;beforeDrag.current=undefined;
+  if(!before||!canGroup||!areas.length)return false;
+  const items=instance.current!.getNodes(),bounds=boundsOf(items);
+  const movingIds=new Set(moving.map(n=>n.id));
+  const insideMoving=(node:CanvasNode)=>{
+   for(let p=node.parentId;p;p=items.find(n=>n.id===p)?.parentId)if(movingIds.has(p))return true;
+   return false;
+  };
+  let changed=false,next=areas;
+  for(const n of items.filter(n=>movingIds.has(n.id)&&eligible(n)&&!insideMoving(n))){
+   const r=bounds.get(n.id)!,x=r.x+Number(n.style?.width)/2,y=r.y+Number(n.style?.height)/2;
+   const target=items.slice().reverse().find(t=>{
+    if(!t.data.area||t.hidden||movingIds.has(t.id)||insideMoving(t))return false;
+    const b=bounds.get(t.id)!;
+    return x>b.x&&x<b.x+Number(t.style?.width)&&y>b.y&&y<b.y+Number(t.style?.height);
+   });
+   const dest=areaId(target),source=areaId(items.find(t=>t.id===n.parentId));
+   if(dest===source&&!areaId(n)&&!source)continue;
+   changed=true;
+   if(n.type==='entity'){
+    const id=n.data.entity.id;
+    next=next.map(g=>({...g,nodes:g.id===dest?[...new Set([...g.nodes,id])]:g.nodes.filter(v=>v!==id)}));
+   }else next=next.map(g=>g.id===areaId(n)?{...g,parent:dest}:g);
+  }
+  if(changed)commit(next,bounds,before);
+  return changed;
+ }
+ useEffect(()=>{
+  if(!canGroup)return;
+  const key=(e:KeyboardEvent)=>{
+   if(!(e.ctrlKey||e.metaKey)||form||(e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+   const k=e.key.toLowerCase();
+   if(k==='g'){e.preventDefault();createArea();}
+   else if(k==='z'||k==='y'){
+    const redo=e.shiftKey||k==='y';
+    if((redo?history.future:history.past).length){e.preventDefault();travel(redo);}
+   }
+  };
+  window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
+ });
  const selectionRef = useRef(selection); selectionRef.current = selection;
  const onEntityRef = useRef(onEntity); onEntityRef.current = onEntity;
  const onActionRef=useRef(onAction);onActionRef.current=onAction;
@@ -377,7 +526,10 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
   loadingRef.current = true; setLoading(true); setLayoutError('');
   async function layout() {
    try {
-    const result = await layoutCanvas(model, view, expanded ?? new Set(),undefined,new Set(),new Map(),arrangeOptions,isometric);
+    const groups=isC4(view)?positions.get(view.id)?.groups??[]:[];
+    const byFrame=new Map(groups.map(a=>[frameKey(a.id),a]));
+    const closed=new Set(groups.filter(g=>personal.get(g.id)??g.collapsed).map(g=>frameKey(g.id)));
+    const result = await layoutCanvas(model, groupedView(view,groups), expanded ?? new Set(),undefined,new Set(),new Map(),arrangeOptions,isometric);
     if (cancelled) return;
     const saved = persistArrange.current === layoutKey ? undefined : positions.get(layoutKey);
     automaticRouting.current = persistArrange.current === layoutKey || saved?.routing === 'automatic';
@@ -395,16 +547,35 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
      style: { width: frame.width, height: frame.height }, draggable: false, selectable: false, focusable: false, connectable: false,
      data: { viewId:frame.view.id, name: frame.name, description: frame.description, category: frame.category, tone: frame.tone, flowLevel:view.layout==='levels'?frame.id.slice(-2):undefined, contextEnvelope:frame.description.startsWith('Context envelope ·'), add:editing&&view.layout==='levels'?()=>onAction?.({action:'include',viewId:view.id,level:frame.id.slice(-2)}):undefined, layoutKey },
     }));
+    const hidden=foldedParents([...frameNodes,...entityNodes],closed);
+    for(const node of frameNodes){
+     const area=byFrame.get(node.id);if(!area)continue;
+     Object.assign(node,{draggable:canGroup,selectable:true,focusable:true,dragHandle:'.area-heading',ariaLabel:'Group '+area.name});
+     Object.assign(node.data,{area,count:0});
+    }
+    const frames=new Map(frameNodes.map(n=>[n.id,n]));
+    for(const node of entityNodes.filter(n=>n.data.viewId===view.id)){
+     for(let p=node.parentId;p;p=frames.get(p)?.parentId){
+      const f=frames.get(p);if(f?.data.area)f.data.count=Number(f.data.count)+1;
+     }
+    }
     const restored=new Set([...frameNodes,...entityNodes].filter(node=>saved?.positions[node.id]&&saved.parents?.[node.id] === node.parentId).map(node=>node.id));
-    const sized=[...frameNodes,...entityNodes].map(node=>{const dimension=saved?.dimensions?.[node.id];return dimension&&(node.type==='frame'||node.data.expanded)?{...node,style:{...node.style,width:Math.max(Number(node.style?.width),dimension.width),height:Math.max(Number(node.style?.height),dimension.height)}}:node;});
-    const allNodes = reconcileFrameChildren(sized,restored);
+    const sized=[...frameNodes,...entityNodes].map(node=>{const dimension=saved?.dimensions?.[node.id];if(dimension&&node.data.area)return {...node,style:{...node.style,...dimension}};return dimension&&(node.type==='frame'||node.data.expanded)?{...node,style:{...node.style,width:Math.max(Number(node.style?.width),dimension.width),height:Math.max(Number(node.style?.height),dimension.height)}}:node;});
+    const allNodes = groups.length&&saved?fitParentFrames(sized):reconcileFrameChildren(sized,restored);
+    for(const node of allNodes){
+     if(hidden.has(node.id))node.hidden=true;
+     if(closed.has(node.id)){
+      node.data.full={width:Number(node.style?.width),height:Number(node.style?.height)};
+      node.data.folded=true;node.style={width:310,height:96};
+     }
+    }
     const correctedBands = view.layout === 'levels' && saved && allNodes.some(node =>
      node.data.flowLevel && saved.positions[node.id] && node.position.x !== saved.positions[node.id].x);
     if (persistArrange.current === layoutKey || correctedBands) {
      persistArrange.current = null;
      const size = canvasSize();
      const absolute = absolutePositions(allNodes);
-     const bounds = allNodes.reduce((bounds, node) => {
+     const bounds = allNodes.filter(n=>!n.hidden).reduce((bounds, node) => {
       const {x, y} = absolute.get(node.id)!;
       return {
        left: Math.min(bounds.left, x), top: Math.min(bounds.top, y),
@@ -424,10 +595,11 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
     const stacked=canvasStacking(allNodes.sort((a,b)=>depth(a)-depth(b)),view.id,activeStackId.current);
     setNodes(stacked.nodes);
     const pairs = new Map<string, string[]>();
-    for (const edge of result.edges) { const pair = [edge.source, edge.target].sort().join('|'); pairs.set(pair, [...(pairs.get(pair) ?? []), edge.id]); }
-    setEdges(stackEdges(arrangeConnections(allNodes, result.edges.map(({ id, source, target, relation: r, view: edgeView, index }) => ({ id, source, target,
+    const shown=foldLinks(result.edges,hidden);
+    for (const edge of shown) { const pair = [edge.source, edge.target].sort().join('|'); pairs.set(pair, [...(pairs.get(pair) ?? []), edge.id]); }
+    setEdges(stackEdges(arrangeConnections(allNodes, shown.map(({ id, source, target, relation: r, view: edgeView, index,changed,originals }) => ({ id, source, target,
      ...(edgeView.type === 'context' && edgeView.direction === 'RIGHT' && (byId.get(source)?.position.x ?? 0) > (byId.get(target)?.position.x ?? 0) ? { sourceHandle: 'source-left', targetHandle: 'target-right' } : {}),
-     data: { ...connectionPorts[r.id],viewId:edgeView.id, relationId: r.id, protocolLabel: edgeView.type !== 'context' ? communicationText(r) : undefined, communication: resolveCommunication(r, model.entities), routeIndex: pairs.get([source, target].sort().join('|'))!.indexOf(id), routeCount: pairs.get([source, target].sort().join('|'))!.length, defaultLabel: `${edgeView.type === 'dataflow' ? `${index + 1}. ` : ''}${r.label}${communicationText(r) && edgeView.type !== 'context' ? `\n${communicationText(r)}` : ''}`, baseLabel: `${r.label}${communicationText(r) && edgeView.type !== 'context' ? `\n${communicationText(r)}` : ''}` },
+     data: { ...(!changed&&connectionPorts[r.id]),viewId:edgeView.id, relationId: originals.length>1?undefined:r.id, groupCount:originals.length,protocolLabel: originals.length>1?undefined:edgeView.type !== 'context' ? communicationText(r) : undefined, communication: resolveCommunication(r, model.entities), routeIndex: pairs.get([source, target].sort().join('|'))!.indexOf(id), routeCount: pairs.get([source, target].sort().join('|'))!.length, defaultLabel: originals.length>1?originals.length+' connections':`${edgeView.type === 'dataflow' ? `${index + 1}. ` : ''}${r.label}${communicationText(r) && edgeView.type !== 'context' ? `\n${communicationText(r)}` : ''}`, baseLabel: `${r.label}${communicationText(r) && edgeView.type !== 'context' ? `\n${communicationText(r)}` : ''}` },
      label: `${edgeView.type === 'dataflow' ? `${index + 1}. ` : ''}${r.label}${communicationText(r) && edgeView.type !== 'context' ? `\n${communicationText(r)}` : ''}`,
      type: 'directed', selected: selectionRef.current === r.id,
      markerEnd: { type: MarkerType.ArrowClosed, color: diagramColor('--diagram-edge'), width: 17, height: 17 },
@@ -450,7 +622,7 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
   setEdges(edges => edges.map(edge => decorateEdge(edge, selection, activeFlow, focus)));
  }, [selection, activeFlow, focusTarget, revision, setNodes, setEdges]);
  useEffect(() => { const clear = (event: KeyboardEvent) => { if (event.key === 'Escape') { hover(null); connectionCancelled.current = true; setDrawing(false); setFocusChoice(null); setNodes(nodes=>nodes.map(node=>({...node,selected:false}))); setEdges(edges=>edges.map(edge=>({...edge,selected:false}))); onConnecting?.(false); } }; window.addEventListener('keydown', clear); return () => window.removeEventListener('keydown', clear); }, [onConnecting]);
- const finishDrag=()=>{requestAnimationFrame(()=>{if(instance.current)setEdges(edges=>arrangeConnections(instance.current!.getNodes(),edges,automaticRouting.current));savePosition(undefined,true);});};
+ const finishDrag=(_event:unknown,moving:CanvasNode[])=>{requestAnimationFrame(()=>{if(drop(moving))return;if(instance.current)setEdges(edges=>arrangeConnections(instance.current!.getNodes(),edges,automaticRouting.current));savePosition(undefined,true);});};
  const selectedCount=nodes.filter(node=>node.type==='entity'&&node.selected).length;
  const contextEntity=model.entities.find(entity=>entity.id===context?.entityId), contextRelation=model.relations.find(relation=>relation.id===context?.relationId);
  const child=contextEntity&&view.layout!=='levels'?childView(model,contextEntity.id):undefined;
@@ -524,6 +696,12 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
    symbol={contextEntity?entityIcons[contextEntity.kind]:contextRelation?Path:SelectionBackground}
    subtitle={contextEntity?elementTypeLabel(contextEntity):contextRelation?'Relationship':viewLabels[view.type]}
    x={menu.x} y={menu.y} title={contextEntity?.name??contextRelation?.label??'Canvas'} actions={actions} onClose={()=>setContext(null)}/>}
+  {isC4(view)&&<AreaTools key={'groups:'+layoutKey} edit={canGroup} any={!!areas.length} selected={nodes.some(n=>n.selected&&eligible(n))}
+   create={()=>createArea()} draw={createArea} all={value=>fold(value)} undo={history.past.length?()=>travel():undefined} redo={history.future.length?()=>travel(true):undefined}/>}
+  {form&&canGroup&&<AreaForm initial={form.area} existing={!form.rect} close={()=>setForm(undefined)} save={a=>updateArea(a,'save')} remove={()=>updateArea(form.area,'remove')} fit={()=>updateArea(form.area,'fit')}/>}
+  <AreaActions.Provider value={{edit:canGroup,start:startMove,open:id=>setForm({area:areas.find(a=>a.id===id)!}),
+   toggle:id=>fold(!(personal.get(id)??areas.find(a=>a.id===id)?.collapsed),id),
+   resize:()=>requestAnimationFrame(()=>{commit(areas,boundsOf(instance.current!.getNodes()),beforeDrag.current);beforeDrag.current=undefined;})}}>
   <DeploymentAngle.Provider value={isometric}>
   <LinkLabels.Provider value={showLinkLabels}>
   <ReactFlow ariaLabelConfig={{'controls.fitView.ariaLabel':'Fit diagram to canvas (changes zoom)'}} connectionMode={ConnectionMode.Loose} zIndexMode="manual" elevateNodesOnSelect={false} elevateEdgesOnSelect={false} nodes={displayNodes} edges={displayEdges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
@@ -531,16 +709,16 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
    onNodeMouseLeave={leaveActions}
    onMoveStart={hideActions}
    onInit={flow => { instance.current = flow; }}
-   onNodeClick={(event, node) => { event.stopPropagation(); if (loadingRef.current || node.type !== 'entity') return; promote(node.id); if(event.shiftKey||event.metaKey||event.ctrlKey){setFocusChoice(null);return;} focusOn({ kind: 'node', id: node.id }); onEntity(node.data.entity.id); }}
+   onNodeClick={(event, node) => { event.stopPropagation(); if(node.data.area){setFocusChoice(null);return;} if (loadingRef.current || node.type !== 'entity') return; promote(node.id); if(event.shiftKey||event.metaKey||event.ctrlKey){setFocusChoice(null);return;} focusOn({ kind: 'node', id: node.id }); onEntity(node.data.entity.id); }}
    onNodeDoubleClick={(event, node) => { event.stopPropagation(); if (loadingRef.current || node.type !== 'entity' || view.layout==='levels' || node.data.expanded || !node.data.drill) return; toggle(node.id); }}
-   onNodeContextMenu={(event,node)=>{hideActions();event.preventDefault();event.stopPropagation();if(node.type!=='entity'){setContext({x:event.clientX,y:event.clientY,viewId:String(node.data.viewId??view.id)});return;}promote(node.id);onEntity(node.data.entity.id);setContext({x:event.clientX,y:event.clientY,entityId:node.data.entity.id,nodeId:node.id,viewId:node.data.viewId});}}
+   onNodeContextMenu={(event,node)=>{hideActions();event.preventDefault();event.stopPropagation();if(canGroup&&node.data.area){setForm({area:node.data.area as Area});return;}if(node.type!=='entity'){setContext({x:event.clientX,y:event.clientY,viewId:String(node.data.viewId??view.id)});return;}promote(node.id);onEntity(node.data.entity.id);setContext({x:event.clientX,y:event.clientY,entityId:node.data.entity.id,nodeId:node.id,viewId:node.data.viewId});}}
    onEdgeContextMenu={(event,edge)=>{event.preventDefault();event.stopPropagation();const relation=model.relations.find(relation=>relation.id===edge.data?.relationId);if(relation){onRelation(relation);setContext({x:event.clientX,y:event.clientY,relationId:relation.id,viewId:view.id});}}}
    onPaneContextMenu={event=>{event.preventDefault();setContext({x:event.clientX,y:event.clientY,viewId:view.id});}}
    onPaneClick={() => {setContext(null);setFocusChoice(null);}}
-   onNodeDragStart={(_event,node)=>{hideActions();promote(node.id);setFocusChoice(null);}}
+   onNodeDragStart={(_event,node)=>{startMove();hideActions();promote(node.id);setFocusChoice(null);}}
    selectionOnDrag={!connecting} selectionMode={SelectionMode.Full} panOnDrag={[1]} panActivationKeyCode="Space" multiSelectionKeyCode={['Shift','Meta','Control']}
    onSelectionStart={()=>{setContext(null);setFocusChoice(null);}}
-   onSelectionDragStart={()=>setFocusChoice(null)} onSelectionDragStop={finishDrag}
+   onSelectionDragStart={()=>{startMove();setFocusChoice(null);}} onSelectionDragStop={finishDrag}
    nodesDraggable={!connecting&&!readOnly}
    onConnectStart={() => { connectionCancelled.current = false;setDrawing(true); }} onConnectEnd={()=>setDrawing(false)}
    isValidConnection={connection => {
@@ -555,7 +733,7 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
     if (candidate) onConnection?.({ source: source.data.entity.id, target: target.data.entity.id, viewId: candidate.id,sourceHandle:connection.sourceHandle??undefined,targetHandle:connection.targetHandle??undefined });
    }}
    onEdgeClick={(_event, edge) => { const relation = model.relations.find(relation => relation.id === edge.data?.relationId); if (relation) { focusOn({ kind: 'edge', id: edge.id }); onRelation(relation); } }}
-   onMoveEnd={(_event, viewport) => { if (!animating) savePosition(viewport); }} onNodeDragStop={finishDrag}
+   onMoveEnd={(_event, viewport) => { if (!animating) savePosition(viewport); }} onNodeDragStop={(event,node,list)=>finishDrag(event,list.length?list:[node])}
    minZoom={0.05} maxZoom={2} zoomOnDoubleClick={false} connectOnClick={false} nodesConnectable={editing} deleteKeyCode={null} proOptions={{ hideAttribution: false }}>
    {quickNode&&contextEntity&&<NodeActions key={quickNode.id} id={quickNode.id} name={contextEntity.name}
     actions={actions.filter(a=>a.quick&&!a.disabled&&(a.inspect||editing&&onAction)).sort((a,b)=>Number(a.quick===FilePlus)-Number(b.quick===FilePlus)).slice(0,5)}
@@ -567,7 +745,7 @@ export function DiagramCanvas({ onPage,historyChanges,readOnly=false,fullscreen=
    <MiniMap pannable zoomable nodeBorderRadius={4} nodeColor={node => node.type === 'frame' ? diagramColor(`--frame-${node.data.tone}-bg`) : node.data.expanded ? diagramColor(`--scope-${String(node.data.scopeTone).toLowerCase()}-bg`) : (node.data.entity as Entity).kind === 'system' ? diagramColor('--accent') : diagramColor('--diagram-map-node')} maskColor={diagramColor('--diagram-map-mask')}/>
   </ReactFlow>
   </LinkLabels.Provider>
-  </DeploymentAngle.Provider>
+  </DeploymentAngle.Provider></AreaActions.Provider>
   <button type="button" className="canvas-link-labels nodrag nopan" aria-label="Link labels"
    aria-pressed={showLinkLabels} title={showLinkLabels ? 'Show labels only on hover or selection' : 'Show link labels'}
    onClick={toggleLinkLabels}><TextT size={17} aria-hidden="true"/><span>Link labels</span></button>

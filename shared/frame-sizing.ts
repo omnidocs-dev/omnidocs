@@ -12,7 +12,7 @@ export function fitParentFrames<T extends FrameShape>(input:T[]):T[]{
  const byId=new Map(input.map(node=>[node.id,node]));
  const depth=(node:T,seen=new Set<string>()):number=>{if(!node.parentId||seen.has(node.id))return 0;seen.add(node.id);const parent=byId.get(node.parentId);return parent?1+depth(parent,seen):0;};
  for(const original of [...input].sort((a,b)=>depth(b)-depth(a))){
-  let node=byId.get(original.id)!;const parent=node.parentId?byId.get(node.parentId):undefined;if(!parent||!isFrame(parent))continue;
+  let node=byId.get(original.id)!;const parent=node.parentId?byId.get(node.parentId):undefined;if(!parent||!isFrame(parent)||parent.data?.folded||parent.data?.area&&node.data?.freeDrag)continue;
   const point={x:Math.max(framePadding.left,node.position.x),y:Math.max(parent.type==='frame'?framePadding.top:framePadding.expandedTop,node.position.y)};
   if(point.x!==node.position.x||point.y!==node.position.y){node={...node,position:point};byId.set(node.id,node);}
   const width=Math.max(size(parent,'width'),point.x+size(node,'width')+framePadding.right);

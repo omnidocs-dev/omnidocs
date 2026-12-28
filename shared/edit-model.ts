@@ -1,3 +1,4 @@
+import {isC4} from './c4-groups.ts';
 import {bpmnBindingIds,starterBpmn} from './bpmn-document.ts';
 import {canIncludeEntity,isC4FlowItem} from './view-membership.ts';
 import {readLayoutState,writeLayoutState} from './layout-state.ts';
@@ -379,6 +380,15 @@ export function prepareEdits(source: SourceFile[], inputs: unknown[]) {
   if (command.op === 'workspace.organize') { files = organizeViewDocuments(files); continue; }
   if(command.op==='layout.save'){
    if(!model.views.some(view=>view.id===command.viewId)||!(command.key===command.viewId||command.key.startsWith(`${command.viewId}:`)))throw new Error('Layout must belong to an existing view.');
+   if(command.layout.groups){
+    const target=model.views.find(v=>v.id===command.viewId)!;
+    if(command.key!==target.id||!isC4(target))throw new Error('Groups belong to a C4 view.');
+    const allowed=new Set(target.nodes);
+    for(const group of command.layout.groups){
+     if(target.boundaries.some(b=>b.id===group.id)||group.nodes.some(n=>!allowed.has(n)))
+      throw new Error('Invalid group or member outside this view.');
+    }
+   }
    const state=readLayoutState(files);state.layouts[command.key]=command.layout;files=writeLayoutState(files,state);continue;
   }
   if((command.op==='relation.create'||command.op==='relation.update')&&command.includeEndpoints){
@@ -481,7 +491,22 @@ export function prepareEdits(source: SourceFile[], inputs: unknown[]) {
   const next = compileModel(files); if (next.errors.length) throw new Error(next.errors.join('\n'));
  }
  const model = compileModel(files);
- if(semanticChanges)files = refreshPreviews(files, model);
+ if(semanticChanges){
+  const state=readLayoutState(files);
+  let pruned=false;
+  for(const [key,layout] of Object.entries(state.layouts)){
+   if(!layout.groups)continue;
+   const view=model.views.find(v=>v.id===key);
+   if(!view){delete state.layouts[key];pruned=true;continue;}
+   const allowed=new Set(view.nodes);
+   for(const g of layout.groups){
+    const remaining=g.nodes.filter(n=>allowed.has(n));
+    if(remaining.length!==g.nodes.length){g.nodes=remaining;pruned=true;}
+   }
+  }
+  if(pruned)files=writeLayoutState(files,state);
+  files = refreshPreviews(files, model);
+ }
  const final = compileModel(files); if (final.errors.length) throw new Error(final.errors.join('\n'));
  return { files, model: final, changes: fileChanges(source, files) };
 }

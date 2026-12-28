@@ -136,7 +136,7 @@ export function WorkspaceEditor(props: Props) {
   try {
    const writable = props.practice || props.apiToken || props.directoryHandle;
    if (command.op === 'layout.save' && editing && commands.length && !autoSave && writable &&
-    compileModel(base).views.some(view => view.id === command.viewId)) {
+    compileModel(base).views.some(view => view.id === command.viewId && !command.layout.groups?.some(group=>group.nodes.some(id=>!view.nodes.includes(id))))) {
     // Save presentation independently while keeping pending architecture changes in the draft.
     const pending = commands.filter(change => change.op !== 'layout.save' || change.key !== command.key);
     setBusy(true);

@@ -1,0 +1,28 @@
+.studio .deployment-frame.c4-area{pointer-events:auto;overflow:visible;background:color-mix(in srgb,var(--frame-bg) 76%,transparent)}
+.c4-area[data-folded=true]{background:var(--frame-bg);border-style:solid}
+.c4-area .react-flow__handle{opacity:0;pointer-events:none}
+.area-heading,.area-dialog form>div{display:flex;align-items:center;gap:8px}
+.area-heading{cursor:grab;padding:12px 14px;color:var(--ink);font-size:18px}
+.area-heading strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.area-heading span{font-size:13px;font-weight:600}
+.area-heading button,.area-menu button{display:flex;align-items:center;justify-content:center;padding:7px;background:transparent;border:0;border-radius:6px;color:inherit}
+.area-heading button:hover,.area-menu button:hover{background:#92897626}
+.react-flow__node-frame.selected .c4-area{outline:2px solid var(--accent)}
+.canvas-link-labels.area-button{top:112px}
+.area-menu,.area-dialog,.area-draw span{color:var(--ink);background:var(--sketch-paper,#fffdf7);border:1px solid #afa690;box-shadow:0 6px 24px #28241924;border-radius:12px}
+.area-menu{position:absolute;top:151px;right:14px;z-index:12;padding:6px}
+.area-menu button{justify-content:flex-start;width:100%;font-size:13px;padding:9px}
+.area-menu button:disabled{opacity:.45}
+.area-draw{position:absolute;inset:0;z-index:20;cursor:crosshair;touch-action:none}
+.area-draw span{position:absolute;top:14%;left:50%;transform:translateX(-50%);padding:10px;font-size:13px;pointer-events:none}
+.area-draw div{border:2px dashed #4779ab;background:#4779ab22;pointer-events:none}
+.area-dialog{width:min(380px,92vw);padding:24px;margin:auto}
+.area-dialog::backdrop{background:#28241942}
+.area-dialog form{display:grid;gap:16px;font-size:14px}
+.area-dialog form>div{justify-content:flex-end}
+.area-dialog label:has(input:not([type=checkbox]),textarea,select){display:grid;gap:6px}
+.area-dialog :is(input:not([type=checkbox]),textarea,select){padding:9px;font:inherit;border:1px solid #aaa395;border-radius:6px;background:transparent;color:inherit;width:100%}
+.c4-area .react-flow__resize-control.handle{width:11px;height:11px;border-radius:4px}
+.c4-area .react-flow__resize-control.line{border-width:3px;opacity:.5}
+.studio .c4-area[data-folded=true]{background:var(--frame-bg);border-style:solid}
+@media(max-width:720px){.canvas-link-labels.area-button{top:98px}.area-menu{top:137px}}
