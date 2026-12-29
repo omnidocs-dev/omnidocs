@@ -242,12 +242,14 @@
 10-12 Case navigation | Use cases and Choose another role return to the picker. All features opens the full catalog.
 13-14 Home and registration | The logo returns home. Open Studio enters local mode and Get started begins registration in service mode.
 15-20 Main navigation | Use cases opens the role picker. Studio shows the gallery. All features opens the searchable catalog. FAQ opens common questions. Sign in starts login. Toggle navigation expands the mobile menu.
-21 Security guide | Open the administrator guide to review OmniShield protection and policy options.
-22-25 Questions and links | Expand a question to read its answer. View all questions opens the complete FAQ. Explore all features opens the full list. Back to top returns to the header.
+21-22 Product videos | Watch the one-minute overview or open the feature catalog to choose a short demonstration.
+23 Security guide | Open the administrator guide to review OmniShield protection and policy options.
+24-27 Questions and links | Expand a question to read its answer. View all questions opens the complete FAQ. Explore all features opens the full list. Back to top returns to the header.
 @LandingExamples tour
 #Visitors / Interactive examples
 1-4 Checkout example | Select a numbered action. Change Amount and Payment approved to test eligibility. The action becomes available when the conditions pass. Reset restores the sample values.
-5-8 Feature finder | Pick a topic and search features by name. Expand a topic count to read its entries. Clear filters restores the full list.
+5-8 Video player | Pick a video to play it. Select the current title to replay it. Try again reloads a failed video. Close video or press Escape to return.
+9-13 Feature finder | Select a preview to watch its 12-second video. Pick a topic and search features by name. Expand a topic count to read its entries. Clear filters restores the full list.
 @LandingImpact tour
 #Visitors / Impact preview
 1 Change scenario | Select a proposed change and compare the affected items shown in the example. This does not edit a workspace.

@@ -1,6 +1,23 @@
+import overview from './assets/tours/OmniDocs.mp4';
+import clip1 from './assets/tours/01-C4-and-Deployment.mp4';
+import clip2 from './assets/tours/02-Processes-and-Sequences.mp4';
+import clip3 from './assets/tours/03-Connected-Wireframes.mp4';
+import clip4 from './assets/tours/04-State-Machines.mp4';
+import clip5 from './assets/tours/05-Collaborative-Pages.mp4';
+import clip6 from './assets/tours/06-API-and-Event-Catalogs.mp4';
+import clip7 from './assets/tours/07-Service-Catalog-and-Graph.mp4';
+import clip8 from './assets/tours/08-GitHub-GitLab-and-Coverage.mp4';
+import clip9 from './assets/tours/09-ERD-and-Data-Dictionary.mp4';
+import clip10 from './assets/tours/10-Requirements-and-Jira.mp4';
+import clip11 from './assets/tours/11-Teams-and-Ownership.mp4';
+import clip12 from './assets/tours/12-Reviews-and-Releases.mp4';
+import clip13 from './assets/tours/13-Guided-Onboarding.mp4';
+import clip14 from './assets/tours/14-Infrastructure-and-Delivery.mp4';
+import clip15 from './assets/tours/15-Access-and-Administration.mp4';
+import clip16 from './assets/tours/16-Local-and-Self-Hosted.mp4';
 import {guardResult} from '../shared/machine-variables';
-import {MagnifyingGlass,Plus,Users,Notebook,Graph,Cloud} from '@phosphor-icons/react';
-import {useState} from 'react';
+import {Play,X,MagnifyingGlass,Plus,Users,Notebook,Graph,Cloud} from '@phosphor-icons/react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {ArrowRight,Globe,HardDrives,CreditCard,Database,Queue,FileMd,Code,GitBranch,Check,LinkSimple,FolderOpen,Cursor,TreeStructure,Stack,BracketsCurly,FileCode,User,Eye,PencilSimple} from '@phosphor-icons/react';
 
 const steps=[
@@ -76,11 +93,12 @@ export function PaymentExample(){
 
 const topics=['Architecture','Knowledge','Engineering','Teamwork','Platform'] as const;
 type Feature={
+ video:string;
  topic:typeof topics[number];title:string;copy:string;sketch:React.ReactNode;
  details:[string,string][];
 };
 const features:Feature[]=[
- {topic:'Architecture',title:'C4 and deployment',sketch:
+ {video:clip1,topic:'Architecture',title:'C4 and deployment',sketch:
   <div className="od-levels"><b><Stack/>Commerce Platform</b><b><HardDrives/>Backend API</b><b><TreeStructure/>Checkout</b><Cursor weight="fill"/></div>,
   copy:'Start at the system boundary and drill down to a handler. Switch to deployment to see where the service runs.',
   details:[
@@ -89,7 +107,7 @@ const features:Feature[]=[
    ['Data flows','Select a connection to inspect its direction, protocol, payload and description.'],
    ['Canvas editing','Create elements and connections visually, adjust layout and inspect the underlying Markdown.']
   ]},
- {topic:'Architecture',title:'Processes and sequences',sketch:
+ {video:clip2,topic:'Architecture',title:'Processes and sequences',sketch:
   <div className="od-sequence"><b>Checkout API <ArrowRight/> Gateway</b><span>Authorize payment</span><span>Approval received</span></div>,
   copy:'Show the business steps in BPMN and the calls between services in a sequence diagram.',
   details:[
@@ -97,7 +115,7 @@ const features:Feature[]=[
    ['Visual sequence editor','Choose workspace participants, draw calls, replies or events and reorder messages by dragging.'],
    ['Alternative paths','Group interactions into branches, loops, parallel sections, critical regions and timeouts. Edit the notation in Advanced.']
   ]},
- {topic:'Architecture',title:'Connected wireframes',sketch:
+ {video:clip3,topic:'Architecture',title:'Connected wireframes',sketch:
   <div className="od-state"><b>Checkout <ArrowRight/> Receipt</b><code>Amount · Orders.total</code><span><Check/> Pay → Paid</span></div>,
   copy:'Build a clickable flow from real workspace sources and try it with local test data.',
   details:[
@@ -108,7 +126,7 @@ const features:Feature[]=[
    ['Interactive prototypes','Validate inputs, open dialogs and simulate API success or failure. Connect buttons to state machine guards and test which actions are available.'],
    ['Version history','Restore a saved version as a draft, merge independent layer edits or save a separate copy when edits conflict.']
   ]},
- {topic:'Architecture',title:'State machines',sketch:
+ {video:clip4,topic:'Architecture',title:'State machines',sketch:
   <div className="od-state"><b>Registered <ArrowRight/> Paid</b><code>amount &gt;= total</code><span><Check/> Payment approved</span></div>,
   copy:'Draw a lifecycle, attach sources to states and events, then try different paths in the simulator.',
   details:[
@@ -117,7 +135,7 @@ const features:Feature[]=[
    ['Guard builder','Compare numbers, strings, booleans and enums. Combine conditions with AND or OR, or edit the expression directly.'],
    ['Validation and simulation','Find unreachable states and conflicting transitions. Test values in a form or JSON and follow the event history.']
   ]},
- {topic:'Knowledge',title:'Collaborative Pages',sketch:<div className="od-note"><b><Notebook/>Payment retries</b><span>Decision · Accepted</span><code>@maya Review draft</code></div>,
+ {video:clip5,topic:'Knowledge',title:'Collaborative Pages',sketch:<div className="od-note"><b><Notebook/>Payment retries</b><span>Decision · Accepted</span><code>@maya Review draft</code></div>,
   copy:'Write a decision next to the diagram it explains. Invite another editor into a shared draft and publish a version together.',
   details:[
    ['Rich text and templates','Start with a decision, meeting, incident, runbook or API template. Add tables, images, code blocks and checklists. Mix right-to-left (RTL) Persian and left-to-right English on the same page.'],
@@ -125,7 +143,7 @@ const features:Feature[]=[
    ['Drafts and discussion','Resume a private draft or edit together. Comment on a passage, mention teammates and resolve or reopen threads.'],
    ['Versions and permissions','Compare published versions and restore a copy. Set reader, commenter and editor access on a page or branch.']
   ]},
- {topic:'Knowledge',title:'API and event catalogs',sketch:<div className="od-note"><b><BracketsCurly/>POST /orders</b><code>201 Created</code><span><Queue/>OrderPlaced</span></div>,
+ {video:clip6,topic:'Knowledge',title:'API and event catalogs',sketch:<div className="od-note"><b><BracketsCurly/>POST /orders</b><code>201 Created</code><span><Queue/>OrderPlaced</span></div>,
   copy:'Follow an HTTP operation to its implementation and inspect the event that starts fulfillment.',
   details:[
    ['API reference','Import OpenAPI 3 or Swagger 2 from YAML or JSON into editable Pages. Browse operations and link individual endpoints to code.'],
@@ -133,7 +151,7 @@ const features:Feature[]=[
    ['Schema changes','Compare event versions for potential breaking changes such as a type change or a new required field.'],
    ['Decision records','Keep architecture decisions and their status alongside API references in the library.']
   ]},
- {topic:'Knowledge',title:'Service catalog and graph',sketch:<div className="od-note"><b><Graph/>Checkout API</b><span><Database/>Commerce DB</span><span><Users/>Checkout team</span></div>,
+ {video:clip7,topic:'Knowledge',title:'Service catalog and graph',sketch:<div className="od-note"><b><Graph/>Checkout API</b><span><Database/>Commerce DB</span><span><Users/>Checkout team</span></div>,
   copy:'Find a service by technology or owner. Explore the knowledge graph to see connected pages, teams and dependencies.',
   details:[
    ['Impact analysis','Follow direct and indirect callers by distance. Check for dependency cycles before changing a service.'],
@@ -141,7 +159,7 @@ const features:Feature[]=[
    ['Workspace search','Use Ctrl or Cmd + K to find accessible workspaces and search visible pages and architecture elements.'],
    ['Optional AI assistant','Ask a question about search results and follow links back to the supporting sources. Requires a configured model endpoint.']
   ]},
- {topic:'Engineering',title:'GitHub, GitLab and code coverage',sketch:
+ {video:clip8,topic:'Engineering',title:'GitHub, GitLab and code coverage',sketch:
   <div className="od-source"><b><Code/>Checkout handler</b><span><FileCode/>internal/http/checkout.go</span><code>Lines 20–84</code></div>,
   copy:'Assign GitHub and GitLab repositories to Spaces, map them to C4 scopes and see which packages and symbols still need documentation.',
   details:[
@@ -151,7 +169,7 @@ const features:Feature[]=[
    ['Change review','Compare indexed declarations against a baseline. Inspect repository changes, review mapping gaps and accept a new comparison point.'],
    ['Sync options','Refresh manually, on a schedule or from configured GitLab push webhooks.']
   ]},
- {topic:'Engineering',title:'ERD and data dictionary',sketch:
+ {video:clip9,topic:'Engineering',title:'ERD and data dictionary',sketch:
   <div className="od-note"><b><Database/>Payments</b><code>id · UUID · PK<br/>order_id → Orders.id<br/>amount · DECIMAL</code></div>,
   copy:'Import SQL or edit columns directly on tables. Connect foreign keys to show how payments relate to orders.',
   details:[
@@ -159,14 +177,14 @@ const features:Feature[]=[
    ['Relationships','Drag between columns, inspect related tables and resolve ambiguous references.'],
    ['Field reuse','Pick a column when defining a simulation variable and trace the variable back to its table.']
   ]},
- {topic:'Engineering',title:'Requirements and Jira',sketch:<div className="od-note"><b><LinkSimple/>SHOP-42</b><span>Payment retries</span><code>Test · passed</code></div>,
+ {video:clip10,topic:'Engineering',title:'Requirements and Jira',sketch:<div className="od-note"><b><LinkSimple/>SHOP-42</b><span>Payment retries</span><code>Test · passed</code></div>,
   copy:'Connect acceptance criteria to a Jira issue, the process it changes and the test that verifies it.',
   details:[
    ['Traceability matrix','Check requirements for missing BPMN, C4, API, implementation and test evidence. Keep failing results visible.'],
    ['Jira Server and Data Center','Embed read-only issue cards in Pages. Connected readers can refresh status, summary and assignee with their own credentials.'],
    ['CI evidence','Attach a test URL and result. Configure an optional read-only status source to refresh the recorded outcome.']
   ]},
- {topic:'Teamwork',title:'Teams and ownership',sketch:
+ {video:clip11,topic:'Teamwork',title:'Teams and ownership',sketch:
   <div className="od-tree"><b><FolderOpen/>Orbit Commerce</b><span><FolderOpen/>Storefront</span><span><Stack/>Production</span></div>,
   copy:'Organize spaces inside projects and organizations. Assign the team responsible for a service, page or contract.',
   details:[
@@ -174,7 +192,7 @@ const features:Feature[]=[
    ['My workspace','Find assigned reviews, favorite sources, watched pages, mentions and recent work across accessible spaces.'],
    ['Notifications','Watch a page for changes and comments. Space creators can receive a daily activity digest when their spaces change.']
   ]},
- {topic:'Teamwork',title:'Reviews and releases',sketch:
+ {video:clip12,topic:'Teamwork',title:'Reviews and releases',sketch:
   <div className="od-review"><b><GitBranch/>Checkout API</b><span>−  HTTP</span><span>+ HTTPS / JSON</span><Check weight="bold"/></div>,
   copy:'Compare a proposed architecture change with the published map. Capture a release and explain what changed.',
   details:[
@@ -184,20 +202,20 @@ const features:Feature[]=[
    ['Document lifecycle','Assign a reviewer, record approval or requested changes and schedule the next review for a page or operation.'],
    ['Release management','Freeze selected sources in a versioned bundle. Compare content across releases and download release notes.']
   ]},
- {topic:'Teamwork',title:'Guided onboarding',sketch:<div className="od-note"><b><Users/>Checkout team</b><span><Check/>Read the runbook</span><span><ArrowRight/>Trace a payment</span></div>,
+ {video:clip13,topic:'Teamwork',title:'Guided onboarding',sketch:<div className="od-note"><b><Users/>Checkout team</b><span><Check/>Read the runbook</span><span><ArrowRight/>Trace a payment</span></div>,
   copy:'Turn the diagrams and pages your team already maintains into an ordered learning path.',
   details:[
    ['Learning paths','Pick workspace sources, arrange them in order and assign a path to individual learners.'],
    ['Progress','Continue from the next incomplete step. Space owners can review completion totals for each learner.']
   ]},
- {topic:'Platform',title:'Infrastructure and delivery',sketch:<div className="od-note"><b><Cloud/>Production</b><code>checkout · v2.4</code><span><Check/>Revision matches</span></div>,
+ {video:clip14,topic:'Platform',title:'Infrastructure and delivery',sketch:<div className="od-note"><b><Cloud/>Production</b><code>checkout · v2.4</code><span><Check/>Revision matches</span></div>,
   copy:'Compare the revision you expected with the one deployed. Open the dashboard and review earlier deployment snapshots.',
   details:[
    ['Deployment imports','Read Kubernetes Deployment, Argo CD Application or GitLab pipeline JSON into an environment record.'],
    ['Operational context','Record health and dashboard links. Import supported Prometheus results, Grafana dashboard versions and Sentry issue summaries.'],
    ['Refresh and webhooks','Configure selected sources for scheduled reads or webhook-triggered refreshes. Send page publication notices to an optional webhook.']
   ]},
- {topic:'Platform',title:'Access and administration',sketch:
+ {video:clip15,topic:'Platform',title:'Access and administration',sketch:
   <div className="od-grants"><b><User/>Maya <PencilSimple/> Editor</b><b><User/>Leo <Eye/> Viewer</b><span><LinkSimple/>Read-only link</span></div>,
   copy:'Invite editors and viewers, inspect inherited permissions or share a read-only diagram link with an expiry date.',
   details:[
@@ -207,7 +225,7 @@ const features:Feature[]=[
    ['Accounts and retention','Configure email verification or administrator approval. Set version history limits by plan and keep pinned versions.'],
    ['Service administration','Set resource limits, archive or restore resources, configure SMTP delivery and review recent mail attempts.']
   ]},
- {topic:'Platform',title:'Local and self-hosted',sketch:
+ {video:clip16,topic:'Platform',title:'Local and self-hosted',sketch:
   <div className="od-note"><b><FileMd/>api.md</b><code>id: api<br/>kind: container<br/>name: Backend API</code></div>,
   copy:'Open a Markdown folder in Local Studio, run a personal service with SQLite or host a team installation with Docker.',
   details:[
@@ -218,7 +236,53 @@ const features:Feature[]=[
   ]},
 ];
 
-export function FeatureGallery(){
+export const intro={title:'OmniDocs overview',video:overview};
+export type Tour=typeof intro;
+const tours=[intro,...features];
+
+export function TourPlayer({tour,watch,close}:{tour:Tour;watch:(tour:Tour)=>void;close:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const active=useRef<HTMLButtonElement>(null);
+ const [failed,setFailed]=useState(false);
+ useLayoutEffect(()=>{
+  const el=dialog.current!;
+  el.showModal();
+  return ()=>el.close();
+ },[]);
+ useLayoutEffect(()=>{
+  setFailed(false);
+  active.current?.scrollIntoView({block:'nearest'});
+ },[tour.video]);
+ return <dialog ref={dialog} className="od-player" aria-labelledby="od-playing"
+  onClose={()=>{if(!dialog.current?.open)close()}}
+  onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+  <div className="od-player-head">
+   <strong id="od-playing" aria-live="polite">{tour.title}</strong>
+   <button autoFocus aria-label="Close video" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+  </div>
+  <div className="od-screen">
+   {failed?<p>Video unavailable. <button onClick={()=>setFailed(false)}>Try again</button></p>:
+    <video key={tour.video} src={tour.video} aria-label={tour.title} controls playsInline autoPlay onError={()=>setFailed(true)}/>}
+  </div>
+  <div className="od-playlist" role="group" aria-label="Video playlist">
+   {tours.map((item,i)=>{
+    const current=item.video===tour.video;
+    return <button key={item.video} ref={current?active:null} aria-current={current?'true':undefined}
+     onClick={()=>{
+      if(!current){watch(item);return}
+      const video=dialog.current?.querySelector('video');
+      if(video){video.currentTime=0;void video.play().catch(()=>{})}
+      else setFailed(false);
+     }}>
+     {current?<Play weight="fill" size={16}/>:<span>{String(i).padStart(2,'0')}</span>}
+     {item.title}<small>{i?'0:12':'1:00'}</small>
+    </button>
+   })}
+  </div>
+ </dialog>;
+}
+
+export function FeatureGallery({watch}:{watch:(tour:Tour)=>void}){
  const [topic,filter]=useState<string>('All'),[query,search]=useState('');
  const terms=query.trim().toLowerCase().split(/\s+/);
  const matches=features.filter(f=>{
@@ -237,8 +301,12 @@ export function FeatureGallery(){
   <div role="status" className="od-found">{shown.length} of {features.length} feature groups
    {(query||topic!=='All')&&<button onClick={()=>{search('');filter('All');}}>Clear filters</button>}</div>
   {!shown.length&&<p>No matches. Try “API”, “GitLab” or “onboarding”.</p>}
-  <div className="od-gallery">{shown.map(({title,copy,sketch,details,topic})=><article key={title}>
-   <div className="od-sketch" aria-hidden="true">{sketch}</div><h3>{title}</h3><p>{copy}</p>
+  <div className="od-gallery">{shown.map(({title,video,copy,sketch,details,topic})=><article key={title}>
+   <div className="od-sketch">{sketch}
+    <button className="od-preview" aria-label={'Watch '+title+' video'} aria-haspopup="dialog" onClick={()=>watch({title,video})}>
+     <span><Play weight="fill"/>0:12</span>
+    </button>
+   </div><h3>{title}</h3><p>{copy}</p>
    <details key={query} open={query.trim()?true:undefined}>
     <summary>{topic} · {details.length} features <Plus size={17}/></summary>
     <dl>{details.map(([name,body])=><div key={name}><dt>{name}</dt><dd>{body}</dd></div>)}</dl>

@@ -1,12 +1,12 @@
 import {LandingTeams} from './LandingTeams';
 import {Analytics} from './Analytics';
 import {useEffect,useLayoutEffect,type CSSProperties,useRef,useState} from 'react';
-import {ShieldCheck,ArrowRight,ArrowLeft,Target,Graph,UsersThree,Code,Check,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
+import {Play,ShieldCheck,ArrowRight,ArrowLeft,Target,Graph,UsersThree,Code,Check,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
 import brand from './assets/brand/omnidocs-mark.svg';
 import studio from '../docs/images/studio.webp';
 import deployment from '../docs/images/deployment.webp';
 import processView from '../docs/images/checkout-process.webp';
-import {CheckoutExample,PaymentExample,FeatureGallery} from './LandingExamples';
+import {CheckoutExample,PaymentExample,FeatureGallery,TourPlayer,intro,type Tour} from './LandingExamples';
 import sequence from '../docs/images/orbit-sequence.png';
 import erd from '../docs/images/orbit-erd.png';
 import wireframes from '../docs/images/orbit-wireframes.png';
@@ -261,6 +261,7 @@ function CasePage({item}:{item:UseCase}){
 export default function Landing({local=false}:{local?:boolean}){
  const [hash,setHash]=useState(location.hash);
  const [selected,choose]=useState(useCases[0]);
+ const [tour,watch]=useState<Tour>();
  const [menu,setMenu]=useState(false);
  const page=useRef<HTMLDivElement>(null);
  const [,section,slug]=hash.replace(/^#\/?/,'').split('/');
@@ -271,7 +272,7 @@ export default function Landing({local=false}:{local?:boolean}){
  const target=section==='roles'||section==='studio'?section:'top';
  const title=item?item.role+' use case':features?'All features':faq?'Common questions':'Connected engineering documentation';
  useEffect(()=>{
-  const change=()=>{setHash(location.hash);setMenu(false);};
+  const change=()=>{setHash(location.hash);setMenu(false);watch(undefined);};
   window.addEventListener('hashchange',change);
   return ()=>window.removeEventListener('hashchange',change);
  },[]);
@@ -305,11 +306,15 @@ export default function Landing({local=false}:{local?:boolean}){
    </div>
   </div></header>
   <main tabIndex={-1}>
-   {item?<CasePage key={item.slug} item={item}/>:features?<FeatureGallery/>:faq?null:<>
+   {item?<CasePage key={item.slug} item={item}/>:features?<FeatureGallery watch={watch}/>:faq?null:<>
     <div className="od-intro"><div className="od-wrap">
      <div className="od-hero"><Sketches/>
       <h1>Shared understanding.<br/><span>Better software.</span></h1>
       <p>Connect architecture, documentation, and code so everyone on your team can see how a change affects their work.</p>
+      <div className="od-watch">
+       <button className="od-start" aria-haspopup="dialog" onClick={()=>watch(intro)}><Play weight="fill" size={18}/>Watch overview <small>1:00</small></button>
+       <a href={home+'/features'}>16 feature videos <ArrowRight size={18}/></a>
+      </div>
      </div>
      <RolePicker selected={selected} choose={choose}/>
     </div></div>
@@ -331,6 +336,7 @@ export default function Landing({local=false}:{local?:boolean}){
    </section>}
    <section className="od-end"><h2>Start with one service.</h2><p>Map its dependencies, link its docs and invite the people who maintain it.</p>{start}</section>
   </main>
+  {tour&&<TourPlayer tour={tour} watch={watch} close={()=>watch(undefined)}/>}
   <footer className="od-wrap">{logo}{!local&&<Analytics/>}<button onClick={()=>jump('top')}>Back to top <ArrowUp/></button></footer>
  </div>;
 }
