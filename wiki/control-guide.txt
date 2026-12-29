@@ -242,7 +242,8 @@
 10-12 Case navigation | Use cases and Choose another role return to the picker. All features opens the full catalog.
 13-14 Home and registration | The logo returns home. Open Studio enters local mode and Get started begins registration in service mode.
 15-20 Main navigation | Use cases opens the role picker. Studio shows the gallery. All features opens the searchable catalog. FAQ opens common questions. Sign in starts login. Toggle navigation expands the mobile menu.
-21-24 Questions and links | Expand a question to read its answer. View all questions opens the complete FAQ. Explore all features opens the full list. Back to top returns to the header.
+21 Security guide | Open the administrator guide to review OmniShield protection and policy options.
+22-25 Questions and links | Expand a question to read its answer. View all questions opens the complete FAQ. Explore all features opens the full list. Back to top returns to the header.
 @LandingExamples tour
 #Visitors / Interactive examples
 1-4 Checkout example | Select a numbered action. Change Amount and Payment approved to test eligibility. The action becomes available when the conditions pass. Reset restores the sample values.
@@ -539,3 +540,25 @@
 17 Fit to content | Resize the frame around its members.
 18 Ungroup | Remove the frame and keep the cards and nested groups.
 19-20 Cancel or save | Discard the form or apply the changes to this view.
+
+@ShieldPanel admin-controls
+#Platform administrators / OmniShield API protection
+1 Refresh | Check the live firewall, rate limiter, policy storage and response screening.
+2 Security views | Review runtime health, API policies, security events, blocked addresses, rules, contract coverage and client IP resolution.
+3-5 WAF blocking | Pause blocking for one, five or fifteen minutes. Resume early or wait for automatic enforcement.
+6 View events | Open the latest rule matches and policy decisions.
+7 Search security | Find matching routes or events.
+8-10 Filter by mode | Narrow the policy list to one protection mode or show all modes.
+11 Unblock | Confirm the address and release only the displayed restriction. A later incident can block it again.
+12-13 Blocked IP pages | Browse active restrictions and check the remaining time.
+14 Rule family | Expand a rule family to inspect its loaded numeric identifiers.
+15 All editable matches | Select all eligible routes across pages. Changing the search or filter clears the selection.
+16-18 Apply to selected | Choose a mode and confirm the group change. Strict mode requires approved samples on each route.
+19 Select route | Include or exclude a single editable route.
+20 Route details | Compare observed input and output shapes, size peaks and approved baseline counts.
+21-23 Apply mode | Select a route mode and apply it. The gateway has separate controls.
+24 Approve shapes | Review all listed samples before replacing the baseline. Do not approve unexpected changes.
+25 Roll back | Restore the previous policy for this route and review recent events.
+26-27 Previous or next | Move between pages of matching policies.
+28 Country data | Visit the provider of the local network country estimates.
+29 Request details | Inspect the client, request ID, redacted body outline and matched rules.

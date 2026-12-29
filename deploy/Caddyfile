@@ -12,24 +12,10 @@
 		path /admin /admin/*
 		not remote_ip {$OMNIDOCS_ADMIN_NETWORKS:127.0.0.1/32 ::1/128}
 	}
-	@backend path / /index.html /api /api/* /admin/api /admin/api/*
 	route {
 		respond @blockedAdmin 404
-		handle @backend {
-			reverse_proxy backend:4174
-		}
-		handle {
-			header {
-				Permissions-Policy "camera=(), microphone=(), geolocation=()"
-				Referrer-Policy no-referrer
-				X-Content-Type-Options nosniff
-				X-Frame-Options DENY
-				Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
-				-Server
-			}
-			root * /srv
-			try_files {path} /index.html
-			file_server
+		reverse_proxy backend:4174 {
+			header_up X-OmniDocs-Caddy "v2.11.9"
 		}
 	}
 }
@@ -37,6 +23,8 @@
 http://:9080 {
 	handle /healthz {
 		rewrite * /api/health
-		reverse_proxy backend:4174
+		reverse_proxy backend:4174 {
+			header_up Host {$OMNIDOCS_PUBLIC_AUTHORITY:localhost:8443}
+		}
 	}
 }

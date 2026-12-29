@@ -34,9 +34,10 @@ async function postWebhook(url:string,message:unknown,token?:string){
  await response.body?.cancel();
  if(!response.ok)throw Object.assign(new Error('Webhook delivery failed.'),{httpStatus:response.status});
 }
+const gateway=serviceMode&&process.env.OMNISHIELD_GATEWAY==='1';
 const admin=serviceMode?adminCredentialsFromEnvironment(process.env):undefined;
 const service=serviceMode?await (await import('./service/app.ts')).createServiceApp({
- admin,root:path.resolve(process.env.OMNIDOCS_SERVICE_DATA||path.join(root,'.service-data')),
+ gateway,shieldMode:process.env.OMNISHIELD_MODE,admin,root:path.resolve(process.env.OMNIDOCS_SERVICE_DATA||path.join(root,'.service-data')),
  origin:publicURL,lanHttp:process.env.OMNIDOCS_LAN_HTTP==='1',
  databaseURL:serviceDatabaseURL(process.env),devMail:process.env.OMNIDOCS_DEV_MAIL==='1',
  trustProxyHops:process.env.OMNIDOCS_BEHIND_PROXY==='1'?1:undefined,
@@ -61,8 +62,8 @@ if (process.argv.includes('--production')) {
   app.use(express.static(path.join(root, 'dist')));
   app.get('/{*path}', (_req, res) => res.sendFile(path.join(root, 'dist/index.html')));
 }
-const port = Number(process.env.OMNIDOCS_PORT || 4174);
-const host=process.env.OMNIDOCS_HOST||'127.0.0.1';
+const port = gateway?4175:Number(process.env.OMNIDOCS_PORT || 4174);
+const host=gateway?'127.0.0.1':process.env.OMNIDOCS_HOST||'127.0.0.1';
 let server:Server;
 try{
  server=await new Promise<Server>((resolve,reject)=>{const instance=createServer(app);instance.once('error',reject);instance.listen(port,host,()=>{instance.removeListener('error',reject);resolve(instance);});});
@@ -73,5 +74,38 @@ try{
  console.error(code==='EADDRINUSE'?`Cannot start OmniDocs: port ${port} is already in use. Stop the other OmniDocs instance or set OMNIDOCS_PORT and OMNIDOCS_PUBLIC_URL to a free port.`:`Cannot start OmniDocs on ${host}:${port}: ${code??String(error)}`);
  process.exit(1);
 }
-function close() { for (const res of subscribers) res.end(); void watcher?.close(); server.close(()=>{void service?.close();}); }
+let stopping=false;
+let gatewayProcess:import('node:child_process').ChildProcess|undefined;
+if(gateway&&service){
+ const {spawn}=await import('node:child_process');
+ const {createInterface}=await import('node:readline');
+ const keys=['OMNIDOCS_SERVICE_DATA','OMNISHIELD_BLOCK_MINUTES','OMNIDOCS_PUBLIC_URL','OMNIDOCS_BEHIND_PROXY','OMNIDOCS_WAF_NETWORKS','OMNISHIELD_MODE','OMNISHIELD_CDN_HEADER','OMNISHIELD_PROXY_PROFILES'];
+ gatewayProcess=spawn('/usr/local/bin/omnishield',[],{
+  env:Object.fromEntries(keys.filter(k=>process.env[k]!==undefined).map(k=>[k,process.env[k]])),
+  stdio:['pipe','pipe','inherit'],
+ });
+ const input=gatewayProcess.stdin!;
+ let serial=0,pending:{id:number;finish:(until?:number)=>void}|undefined;
+ input.on('error',()=>pending?.finish());
+ const control=(command:string)=>new Promise<number>((resolve,reject)=>{
+  if(pending||!input.writable){reject();return}
+  const id=++serial;
+  const timer=setTimeout(()=>pending?.id===id&&pending.finish(),2000);
+  pending={id,finish(until){
+   clearTimeout(timer);pending=undefined;
+   if(until===undefined)reject();else resolve(until);
+  }};
+  input.write(id+' '+command+'\n');
+ });
+ service.shield.controlWindow=minutes=>control(String(minutes));
+ service.shield.release=(ip,until)=>control('release '+ip+' '+until);
+ createInterface({input:gatewayProcess.stdout!}).on('line',line=>{
+  const ack=/^window (\d+) (\d+)$/.exec(line);
+  if(ack&&pending?.id===Number(ack[1]))pending.finish(Number(ack[2]));
+  if(!ack)service.shield.ingest(line);
+ });
+ const failed=()=>{if(!stopping){console.error('OmniShield unavailable. Stopping the private service.');process.exitCode=1;close();}};
+ gatewayProcess.on('error',failed);gatewayProcess.on('exit',failed);
+}
+function close() { if(stopping)return;stopping=true;gatewayProcess?.kill('SIGTERM'); for (const res of subscribers) res.end(); void watcher?.close(); server.close(()=>{void service?.close();}); }
 process.on('SIGINT', close); process.on('SIGTERM', close);

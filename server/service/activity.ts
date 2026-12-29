@@ -74,7 +74,7 @@ export function registerActivity(route:IntegrationRoute){
     SUM(CASE WHEN action LIKE 'login.%.failed' THEN 1 ELSE 0 END) AS failed,
     SUM(CASE WHEN action NOT LIKE 'login.%' THEN 1 ELSE 0 END) AS changes FROM events WHERE at>=? GROUP BY member`,[...ids,since]);
   const byId=new Map(counts.map(c=>[c.member,c]));
-  const rows=await sql.all<{at:number}>(events+` SELECT e.*,u.name,u.email FROM events e LEFT JOIN users u ON u.id=e.member
+  const rows=await sql.all<{at:number;id:string;member:string|null;action:string;location:string;project:string|null;title:string|null;revision:number|string|null;space:string|null;target:string|null;name:string|null;email:string|null}>(events+` SELECT e.*,u.name,u.email FROM events e LEFT JOIN users u ON u.id=e.member
    WHERE at>=? AND action ${tab==='changes'?'NOT ':''}LIKE 'login.%' ${member?'AND e.member=?':''}
    ORDER BY at DESC,e.id DESC LIMIT 51 OFFSET ?`,[...ids,since,...(member?[member]:[]),offset]);
   return {body:{since,now,more:rows.length>50,events:rows.slice(0,50).map(r=>({...r,at:Number(r.at)})),

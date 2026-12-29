@@ -14,7 +14,7 @@ ssh "${ssh_options[@]}" "$target" 'docker compose version'
 COPYFILE_DISABLE=1 tar --format ustar -C "$root" -czf - -- \
   Dockerfile compose.yaml compose.direct.yaml compose.lan.yaml compose.waf.yaml compose.external.yaml .dockerignore .env.example deploy omnidocs \
   package.json package-lock.json tsconfig.json vite.config.ts index.html \
-  src shared server scripts |
+  src shared server scripts wiki docs |
   ssh "${ssh_options[@]}" "$target" 'umask 077; mkdir -p /opt/omnidocs; tar -xzf - -C /opt/omnidocs'
 
 if [[ -t 0 ]]; then

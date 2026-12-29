@@ -61,7 +61,7 @@ export async function inbox(sql:SQL,user?:User){
  const rows=await sql.all<PageNotice>(`SELECT n.id,n.page,n.actor,n.kind,n.thread,n.created,n.seen,p.title,p.space_id AS space
   FROM wiki_notices n JOIN wiki_pages p ON n.page=p.id WHERE n.recipient=? ORDER BY n.created DESC LIMIT 100`,[user.id]);
  const roles=new Map<string,Role|null>(),allowed=new Map<string,boolean>();
- const result:PageNotice[]=[];
+ const result:(PageNotice&{repo?:string})[]=[];
  for(const item of rows){
   if(!roles.has(item.space))roles.set(item.space,(await access(sql,user,item.space)).role);
   const role=roles.get(item.space);

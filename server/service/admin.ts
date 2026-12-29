@@ -178,6 +178,7 @@ export async function registerAdminRoutes(route:ManagementRoute,secure:boolean,o
   const current=await session(sql,req,admin,otp?.id);
   if(!current)fail(401,'Sign in to the administrator panel.');
   if(write&&req.get('x-omnidocs-token')!==current.csrf)fail(403,'Invalid administrator request token.');
+  if(write&&req.res?.locals.checkShield&&!req.res.locals.checkShield())fail(422,'Request does not match the API policy.');
   return current;
  }
  const codeInput=z.string().regex(/^\d{6}$/);

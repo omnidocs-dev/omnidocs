@@ -67,7 +67,7 @@ if $interactive; then
   printf '\n%s  ╭─ OmniDocs Setup ────────────────────╮%s\n' "$blue" "$reset" >&2
   section '1  Access'
   if [[ -z "${OMNIDOCS_ACCESS_OVERRIDE:-}" ]]; then
-    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n  3. HTTP on all IPv4 interfaces (trusted LAN only)\n  4. HTTPS through an external WAF (HTTP backend)\n' >&2
+    printf '  1. HTTPS with Caddy\n  2. Local preview over SSH\n  3. HTTP on all IPv4 interfaces (trusted LAN only)\n  4. Behind CDN or WAF (HTTPS edge, HTTP origin, built-in OmniShield)\n' >&2
     default_mode=1
     case "$access" in direct) default_mode=2;; lan) default_mode=3;; waf) default_mode=4;; esac
     case "$(ask 'Choose access mode' "$default_mode")" in
@@ -79,7 +79,9 @@ if $interactive; then
     [[ "$host" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || fail 'Enter a host without a scheme or port.'
     bind="$(ask 'Listen on IPv4 address' "$(setting OMNIDOCS_BIND_ADDRESS 127.0.0.1)")"
     [[ "$bind" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || fail 'Enter a listen address such as 0.0.0.0.'
-    port="$(ask 'HTTPS port' "$(setting OMNIDOCS_HTTPS_PORT 8443)")"
+    default_port=443
+    if [[ "$host" == localhost || "$bind" == 127.* ]]; then default_port=8443; fi
+    port="$(ask 'HTTPS port' "$(setting OMNIDOCS_HTTPS_PORT "$default_port")")"
     [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port>=1 && 10#$port<=65535)) || fail 'Choose a port from 1 to 65535.'
     save OMNIDOCS_SITE_HOST "$host"
     save OMNIDOCS_BIND_ADDRESS "$bind"
@@ -87,11 +89,17 @@ if $interactive; then
   elif [[ "$access" == waf ]]; then
     domain="$(ask 'Public HTTPS domain' "$(setting OMNIDOCS_WAF_DOMAIN)")"
     [[ "$domain" =~ ^([a-zA-Z0-9][a-zA-Z0-9-]*\.)+[a-zA-Z]{2,}$ ]] || fail 'Enter a domain without a scheme, port or path.'
-    sources="$(ask 'WAF source IPs or CIDRs, separated by spaces' "$(setting OMNIDOCS_WAF_NETWORKS)")"
+    sources="$(ask 'Trusted CDN or WAF source IPs or CIDRs, separated by spaces' "$(setting OMNIDOCS_WAF_NETWORKS)")"
     [[ "$sources" =~ ^[0-9A-Fa-f.:/[:space:]]+$ && "$sources" =~ [0-9A-Fa-f] ]] || fail 'Enter the WAF source addresses.'
     save OMNIDOCS_WAF_DOMAIN "${domain,,}"
     save OMNIDOCS_WAF_NETWORKS "$sources"
-    printf '  Forward https://%s to HTTP port 8417. Restrict this port to the WAF.\n' "$domain" >&2
+    header="$(ask 'Client IP header set by the trusted edge' "$(setting OMNISHIELD_CDN_HEADER X-Forwarded-For)")"
+    [[ "$header" =~ ^[A-Za-z0-9+-]+$ ]] || fail 'Invalid header name.'
+    save OMNISHIELD_CDN_HEADER "$header"
+    profiles="$(ask 'Optional trusted CIDR=header overrides, separated by spaces' "$(setting OMNISHIELD_PROXY_PROFILES)")"
+    [[ "$profiles" =~ ^[a-zA-Z0-9.:/=+[:space:]-]*$ ]] || fail 'Invalid proxy profile.'
+    save OMNISHIELD_PROXY_PROFILES "$profiles"
+    printf '  Forward https://%s to HTTP port 8417. Restrict this port to the CDN or WAF.\n' "$domain" >&2
   elif [[ "$access" == lan ]]; then
     printf '  HTTP exposes passwords and sessions in transit. Restrict TCP 8417 to trusted clients.\n' >&2
     ip="$(ask 'Private IPv4 address of this server' "$(setting OMNIDOCS_LAN_IP)")"

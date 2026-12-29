@@ -800,6 +800,7 @@ test('HTTPS administrator can enroll and rotate from the panel with limited boot
  assert.equal(signed.status,200);assert.equal(signed.data.enrollmentRequired,true);
  assert.match(signed.setCookie,/Max-Age=600; Secure$/);
  const bootstrap={cookie:signed.cookie,csrf:signed.data.csrf};
+ assert.equal((await call('GET','me',undefined,bootstrap)).data.enrollmentRequired,true);
  assert.equal((await call('GET','overview',undefined,bootstrap)).status,403);
  assert.equal((await call('POST','mfa/start',{},{...bootstrap,csrf:'invalid'})).status,403);
  const started=await call('POST','mfa/start',{},bootstrap);
@@ -810,6 +811,7 @@ test('HTTPS administrator can enroll and rotate from the panel with limited boot
  assert.equal(confirmed.status,200);assert.equal(confirmed.data.mfaRequired,true);
  assert.equal((await call('GET','overview',undefined,bootstrap)).status,401);
  const signedIn={cookie:confirmed.cookie,csrf:confirmed.data.csrf};
+ assert.equal((await call('GET','me',undefined,signedIn)).data.mfaRequired,true);
  assert.equal((await call('GET','overview',undefined,signedIn)).status,200);
  assert.equal((await call('POST','login',credentials)).status,401);
  assert.equal((await call('POST','mfa/start',{code:firstCode},signedIn)).status,401);

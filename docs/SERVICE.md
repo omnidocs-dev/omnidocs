@@ -193,11 +193,39 @@ If Compose reports an unhealthy backend, check `docker compose ps -a` and `docke
 
 Frontend health checks use the internal HTTP proxy path. Verify TLS on the published frontend port with a client that trusts the configured CA. Caddy uses the configured site host to select the certificate when a client connects by IP without SNI.
 
-### HTTPS through an external WAF
+### HTTPS through a CDN with an HTTP origin
 
-Choose option 4 in `./omnidocs setup` and run `./omnidocs update`. The WAF terminates HTTPS on port 443 for `OMNIDOCS_WAF_DOMAIN` (required, for example `docs.example.com`) and forwards all paths to the backend over HTTP on port 8417. Point public DNS at the WAF. Keep the backend connection on a private network and restrict inbound TCP 8417 to the WAF.
+Choose option 4 in `./omnidocs setup` and run `./omnidocs update`. The CDN can run with its own WAF disabled. Terminate HTTPS at the CDN for `OMNIDOCS_WAF_DOMAIN` and forward every path to port 8417 over a private network or encrypted tunnel. Plain HTTP does not protect data between the CDN and origin. Restrict inbound TCP 8417 to the CDN and keep DNS pointing to the CDN.
 
-Enter the WAF source addresses as seen by the backend in `OMNIDOCS_WAF_NETWORKS`. The backend accepts one proxy hop. Configure the WAF to overwrite X-Forwarded-For with the actual client address, preserve the browser Origin and public Host, and set X-Forwarded-Proto to https. Disable caching for /api/ and /admin/. Use client addresses for `OMNIDOCS_ADMIN_NETWORKS`. Configure SMTP in Admin or an HTTPS mail webhook and update any SSO callback URLs to match the public domain.
+Set `OMNIDOCS_WAF_NETWORKS` to the trusted CDN source addresses as seen by the backend. Set `OMNISHIELD_CDN_HEADER` to a header the CDN overwrites with one client IP on every request. Supported headers include X-Forwarded-For, CF-Connecting-IP, X-Real-IP and True-Client-IP. Preserve the public Host and browser Origin. Disable caching for /api/ and /admin/. Use client addresses for `OMNIDOCS_ADMIN_NETWORKS`. Update SSO callbacks to match the public domain.
+
+### OmniShield
+
+The Docker backend runs Coraza with OWASP CRS on 4174 and keeps the application on loopback port 4175. For direct HTTPS choose option 1 with a public domain, DNS pointing to Caddy and reachable port 443. Caddy manages the certificate. Both setups keep the same API policies.
+
+Review successful request and response shapes in Admin → Security before approving them. Learning records structure without drift alerts. Monitor reports differences. Enforce blocks explicit contract violations and selected sensitive response fields. Strict also rejects unapproved request shapes and read responses after approval. Changes after writes are reported to avoid retrying committed operations. Gateway rules run independently. Rich documents and signed webhook bodies use application validation.
+
+`OMNISHIELD_MODE` defaults to enforce. Learning and monitor put gateway rules into detection mode. Existing route policies persist in the data volume in `.omnishield-v1.json`. This file is intended for a single backend instance. Each route keeps up to 24 distinct successful shape pairs and one previous policy. Avoid enabling strict checks until different roles and optional fields are represented. Review the operation inventory in `docs/omnishield.openapi.json`. Run `npm run shield:generate` after changing a handler, review the generated OpenAPI and wire definitions, then run `npm run build`, `npm run shield:calibrate` and `npm run shield:verify`. Rebuild before releasing new calibration data. CI compares the extracted contracts, operation inventory and synthetic test evidence. Only test route templates, status categories and validation results are used for calibration. No live traffic becomes an approved baseline automatically.
+
+**Coverage** separates successful test responses and 4xx cases from live observations and administrator approvals. Contracts combine inferred TypeScript shapes with explicit schemas. Free-form content, maps and unknown nested values remain open. The application checks business rules, permissions and webhook signatures. Enforce screens body shapes, repeated query values, JSON error envelopes and successful read responses. Unexpected path or query formats are observed and passed to the application in Enforce. Strict rejects request deviations. Transport checks on callbacks and webhooks record status and media type after delivery. Review false positives across roles before tightening any policy.
+
+**Client IP** reports the current dashboard connection and the configuration emitted by the gateway. For direct LAN access the TCP peer is authoritative. In direct HTTPS mode only isolated Caddy should reach the backend. In CDN mode restrict origin access and select a header that the trusted edge replaces. For multiple providers, configure the following example with actual egress ranges and verified header names.
+
+```dotenv
+OMNIDOCS_WAF_NETWORKS=192.0.2.0/24 2001:db8:1::/48
+OMNISHIELD_CDN_HEADER=X-Forwarded-For
+OMNISHIELD_PROXY_PROFILES=192.0.2.0/25=CF-Connecting-IP+X-Forwarded-For 2001:db8:1::/48=Forwarded
+```
+
+The most specific matching profile wins. Each profile must fit inside the trusted networks. A plus sign requires agreement. Missing, duplicate or conflicting selected headers fail closed. For Forwarded and X-Forwarded-For, the gateway walks up to 16 hops from right to left until the first address outside trusted ranges. Only configure trusted infrastructure ranges. Keep the HTTP origin on a protected network. Recreate the backend after changes and compare Client IP with the expected address before relying on IP blocks.
+
+### Investigating gateway events
+
+Set `OMNISHIELD_BLOCK_MINUTES` to an integer from 1 to 1440 (default 15). The gateway refuses repository, secret and backup paths immediately. Three CRS rejections in a one-minute window also block the verified source address. Loopback is excluded from automatic IP bans. A block returns 429 with Retry-After on subsequent requests. Release an address in Admin → Security → Blocked IPs. Active restrictions are stored in `.omnishield-blocks.json` on the single backend volume. The in-memory limit is 4096 active addresses. The short rejection counters restart with the process. Use a protected origin and a CDN client header that the trusted edge overwrites.
+
+To check the request path without banning your address, request `/.well-known/omnishield-check`. Expect 403, X-OmniShield-Rule OD-100 and a request ID. This is a gateway diagnostic, independent of the Coraza blocking threshold. Verify Coraza separately with a harmless unsupported media type in a test instance.
+
+The rule inventory is read from Coraza at startup. The configured Caddy version is reported only when a direct Caddy connection supplies it. The last 100 events include network metadata, time and redacted structure for eligible JSON up to 4096 bytes. Do not send secrets in paths or user agents. Restrict the administrator network and data volume. [IP Geolocation by DB-IP](https://db-ip.com) uses a local December 2026 snapshot. See deploy/shield/NOTICE.md for licensing and update instructions.
 
 ### HTTP on a trusted LAN
 

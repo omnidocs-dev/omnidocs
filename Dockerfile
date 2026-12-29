@@ -26,7 +26,16 @@ COPY deploy/Caddyfile /etc/caddy/Caddyfile
 RUN OMNIDOCS_SITE_HOST=localhost caddy adapt --config /etc/caddy/Caddyfile >/dev/null
 COPY --from=build /app/dist /srv
 
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS shield-build
+WORKDIR /shield
+COPY deploy/shield/go.mod deploy/shield/go.sum ./
+RUN go mod download && go mod verify
+COPY deploy/shield/*.go deploy/shield/country.csv.gz ./
+RUN CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go build -mod=readonly -trimpath -o /out/omnishield .
+
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS backend
+COPY --from=shield-build /out/omnishield /usr/local/bin/omnishield
+ENV OMNISHIELD_GATEWAY=1 OMNISHIELD_MODE=enforce
 # Patch the pinned Debian base. npm and its bundled tar are only needed at build time.
 RUN apt-get update --error-on=any \
     && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \

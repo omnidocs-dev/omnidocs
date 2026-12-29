@@ -42,7 +42,8 @@ const email=z.string().trim().email().max(254).transform(normalizeEmail),passwor
 const resourceInput=z.object({kind:z.enum(['organization','project','space']),parentId:z.string().uuid().optional(),name,description:z.string().trim().min(1).max(2000)}).strict();
 export type {Mail} from './mail.ts';
 export type SecurityEvent={time:string;level:'info'|'warn';event:string;route:string;status?:number};
-export type ServiceOptions={gitRead?:import('./git-client.ts').GitRead;root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
+import {OmniShield} from './omni-shield.ts';
+export type ServiceOptions={gateway?:boolean;shieldMode?:string;gitRead?:import('./git-client.ts').GitRead;root:string;origin:string;lanHttp?:boolean;databaseURL?:string;mail?:(message:Mail)=>Promise<void>;devMail?:boolean;admin?:AdminCredentials;trustProxyHops?:number;wafNetworks?:string;adminNetworks?:string;securityAlert?:(event:SecurityEvent)=>Promise<void>};
 type Context={sql:SQL;user:User|undefined;session:{hash:string;csrf:string;passwordLogin:boolean}|undefined;req:express.Request;prepared?:unknown};
 type Reply={afterCommit?:()=>Promise<void>;status?:number;body?:unknown;cookie?:string};
 export async function createServiceApp(options:ServiceOptions){
@@ -60,7 +61,8 @@ export async function createServiceApp(options:ServiceOptions){
  const mail=mailService(root,origin,options.devMail?'Development mailbox':options.mail?'Webhook':'None');
  let db=await connectDatabase(path.join(root,'metadata.sqlite'),options.databaseURL);
  try{await migrate(db);db=await protectStorage(db,root);}catch(error){await db.close();throw error;}
- const app=express();app.disable('x-powered-by');app.set('trust proxy',options.trustProxyHops??'loopback');
+ const shield=new OmniShield(root,options.shieldMode,options.gateway);
+ const app=express();app.locals.shield=shield;app.disable('x-powered-by');app.set('trust proxy',options.trustProxyHops??'loopback');
  app.use((_req,res,next)=>{
   res.set({
    'Referrer-Policy':'no-referrer',
@@ -72,7 +74,7 @@ export async function createServiceApp(options:ServiceOptions){
   next();
  });
  app.use(['/api','/admin/api'],(_req,res,next)=>{res.set('Cache-Control','no-store');next();});
- if(wafAllowed)app.use((req,res,next)=>{
+ if(wafAllowed&&!options.gateway)app.use((req,res,next)=>{
   const peer=req.socket.remoteAddress;
   if(req.method==='GET'&&req.path==='/api/health'&&isLoopback(peer))return next();
   if(!wafAllowed(peer)){res.sendStatus(403);return;}
@@ -190,6 +192,9 @@ export async function createServiceApp(options:ServiceOptions){
      await rateLimit(sql,'route:user:'+method+':'+url+':'+identity.user!.id,routeBudget(method.toUpperCase(),url),60000);
     },'independent');
    }
+   // Restricted admin handlers run their policy after the admin session and CSRF checks.
+   const adminGuard=url.startsWith('/admin/api/')&&!['login','logout','captcha'].includes(url.split('/').pop()!);
+   if(method!=='get'&&!adminGuard&&res.locals.checkShield&&!res.locals.checkShield()){res.status(422).json({error:'Request does not match the API policy.'});return;}
    const prepared=await prepare?.(req);
    const scoped=url.startsWith('/api/spaces/:id/')&&(method!=='get'||url==='/api/spaces/:id/history');
    const mode:TransactionMode=captchaIssuer?'independent':scoped?{space:String(req.params.id)}:method==='get'?'read':'global';
@@ -231,8 +236,8 @@ export async function createServiceApp(options:ServiceOptions){
  function ssoAllowed(req:express.Request,networks:string){
   if(!networks)return true;
   // A missing forwarded client must never match the proxy's own address.
-  if(options.trustProxyHops&&!req.ips.length)return false;
-  return adminIPCheck(networks)(options.trustProxyHops?req.ip:req.socket.remoteAddress);
+  if((options.trustProxyHops||options.gateway)&&!req.ips.length)return false;
+  return adminIPCheck(networks)(options.trustProxyHops||options.gateway?req.ip:req.socket.remoteAddress);
  }
  route('get','/api/auth/registration',async({sql,req})=>{
   const {config,generation,allowedNetworks}=await readZitadelSettings(sql);
@@ -750,5 +755,6 @@ export async function createServiceApp(options:ServiceOptions){
  retention.unref();
  const reminder=setInterval(()=>void db.transaction(sql=>remindReviews(sql)).catch(()=>logSecurity('review.reminder_failed','reviews')),15*60_000);
  reminder.unref();
- return{app,db,drainMail,async close(){stopping=true;clearInterval(retention);await sweeping;clearInterval(reminder);await git.close();await integrations.close();clearInterval(timer);while(draining)await new Promise(resolve=>setTimeout(resolve,10));await db.close();}};
+ shield.inventory(app);
+ return{app,db,shield,drainMail,async close(){shield.close();stopping=true;clearInterval(retention);await sweeping;clearInterval(reminder);await git.close();await integrations.close();clearInterval(timer);while(draining)await new Promise(resolve=>setTimeout(resolve,10));await db.close();}};
 }

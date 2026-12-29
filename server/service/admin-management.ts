@@ -126,6 +126,13 @@ export function registerManagementRoutes(register:ManagementRoute,origin:string,
   await sql.run('INSERT INTO admin_events(id,actor,action,user_id,resource_id,created_at) VALUES(?,?,?,?,?,?)',
    [randomUUID(),actor,action,userId,resourceId,Date.now()]);
  }
+ route('get',`${prefix}/shield`,async({req})=>({body:{...req.app.locals.shield.report(),runtime:req.app.locals.shield.runtime(req,req.res)}}),false);
+ route('post',`${prefix}/shield`,async({req,sql,actor})=>{
+  await req.app.locals.shield.administer(req.body);
+  const action=req.body.action==='firewall'?'firewall.'+(req.body.minutes||'resume'):req.body.action==='batch'?'batch.'+req.body.mode:req.body.action;
+  await log(sql,actor,'admin.shield.'+action,null,null);
+  return {body:{ok:true}};
+ },false);
  route('get',`${prefix}/git-servers`,async ctx=>{
   return {body:await serverRequests(ctx.sql)};
  },false);

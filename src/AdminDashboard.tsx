@@ -1,16 +1,17 @@
+import {ShieldPanel} from './ShieldPanel';
 import {MailDebug} from './MailDebug';
 import type {AnalyticsSettings} from '../shared/analytics';
 import {LinkReceipt,MailHistory,type MailReceipt} from './MailHistory';
 import type {MailSetup} from '../shared/mail';
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {kinds,initialPlans,quota,type Plan} from "../shared/plans";
-import {ChartLine,Envelope, Cards,ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
+import {ShieldCheck,ChartLine,Envelope, Cards,ArrowLeft,ArrowRight,Buildings,ChartBar,ClockCounterClockwise,FolderSimple,GearSix,MagnifyingGlass,Stack,Users} from '@phosphor-icons/react';
 import {AdminRequestError,adminRequest} from './admin-client';
 import type {AdminActivity,AdminOverview,AdminPage,AdminResource,AdminUser,AdminUserDetails,ResourceCounts} from '../shared/admin-directory';
 import {registrationModes,type RegistrationMode,type RegistrationSettings} from '../shared/registration';
 import {AuthenticatorSettings,type AuthenticatorSession} from './AuthenticatorSettings';
 
-const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},plans:{label:'Plans',Icon:Cards},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},mail:{label:'Mail',Icon:Envelope},analytics:{label:'Analytics',Icon:ChartLine},settings:{label:'Settings',Icon:GearSix}};
+const tabs={overview:{label:'Overview',Icon:ChartBar},users:{label:'Users',Icon:Users},plans:{label:'Plans',Icon:Cards},resources:{label:'Resources',Icon:FolderSimple},activity:{label:'Activity',Icon:ClockCounterClockwise},mail:{label:'Mail',Icon:Envelope},analytics:{label:'Analytics',Icon:ChartLine},shield:{label:'Security',Icon:ShieldCheck},settings:{label:'Settings',Icon:GearSix}};
 type Tab=keyof typeof tabs;
 type Mutation=(endpoint:string,body:unknown)=>Promise<void>;
 const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'});
@@ -86,6 +87,7 @@ export function AdminDashboard({token,onExpired,sessionError,mfaEnabled,onEnroll
    {(error||sessionError)&&<p role="alert" className="editor-error">{error||sessionError}</p>}
    {notice&&<p role="status" className="admin-feedback">{notice}</p>}
    {receipt&&<LinkReceipt receipt={receipt} onExpired={onExpired} onClose={()=>setReceipt(undefined)}/>}
+   {tab==='shield'&&<ShieldPanel token={token} onExpired={onExpired}/>}
    {tab==='overview'&&<>
     <DashboardTitle title="Overview" description="Accounts, workspaces and recent activity"/>
     <DataFeedback state={summary}/>

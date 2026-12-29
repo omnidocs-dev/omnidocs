@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "shield:generate": "node scripts/shield-extract.mjs && node --import tsx scripts/shield-contracts.ts",
+    "shield:calibrate": "node scripts/shield-calibrate.mjs",
+    "shield:verify": "node scripts/shield-extract.mjs --check && node scripts/shield-calibrate.mjs --check",
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && vite build && npm run build:wiki",
     "start": "node --import tsx server/index.ts --production",

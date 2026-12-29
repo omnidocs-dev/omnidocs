@@ -1,0 +1,954 @@
+{
+ "DELETE /api/invitations/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "DELETE /api/memberships/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "DELETE /api/shares/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/activity": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/analytics": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/git-servers": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/mail": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/mail/debug": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/mail/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/me": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/overview": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/plans": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/registration": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/resources": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/shield": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/users": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/users/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /admin/api/zitadel": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/analytics": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/auth/me": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/auth/registration": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/auth/zitadel/callback": {
+  "success": true,
+  "status": [
+   303
+  ],
+  "error": true
+ },
+ "GET /api/auth/zitadel/start": {
+  "success": true,
+  "status": [
+   303
+  ],
+  "error": true
+ },
+ "GET /api/dashboard": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/git/github/callback": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/git/github/return.js": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/health": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/invitations": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/mode": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/notifications": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/activity": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/git": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/jira": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/sso": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/teams": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/organizations/:id/teams/:record/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/profile": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/projects/:id/git": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/projects/:id/sources": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/resources/:id/access": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/share/:token/workspace": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/assistant": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/code-index": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/engineering": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/engineering/:record/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/engineering/latest-release": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/engineering/releases/:record": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/engineering/wireframes/:record/versions": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/history/proposals/:entry": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/history/versions/:entry": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/jira": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/jira/issues/:key": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/library": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages/:page": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages/:page/backlinks": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages/:page/live": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages/:page/versions/:version": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/pages/writing/:target": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/search": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/share-views": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/timeline": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/workspace": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/spaces/:id/workspace/export": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/tree": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "GET /api/wiki/:scope": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/analytics": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/captcha": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/git-servers": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/login": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/logout": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/mail": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/mail/debug": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/mail/test": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/mfa/confirm": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/mfa/start": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/plans": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/registration": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/resources/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/shield": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/users/:id": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/users/:id/memberships/:membership": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/zitadel": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /admin/api/zitadel/config": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/activity/pulse": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/captcha": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/change-password": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/discover": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/forgot": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/login": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/logout": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/register": {
+  "success": true,
+  "status": [
+   202
+  ],
+  "error": true
+ },
+ "POST /api/auth/resend": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/reset": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/auth/verify": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/engineering/hooks/:record": {
+  "success": true,
+  "status": [
+   202
+  ],
+  "error": true
+ },
+ "POST /api/engineering/hooks/:space/:record": {
+  "success": true,
+  "status": [
+   202
+  ],
+  "error": true
+ },
+ "POST /api/github/hooks/:key": {
+  "success": true,
+  "status": [
+   202
+  ],
+  "error": true
+ },
+ "POST /api/gitlab/hooks/:key": {
+  "success": true,
+  "status": [
+   202
+  ],
+  "error": true
+ },
+ "POST /api/invitations/:id/accept": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/notifications/read": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/organizations/:id/git": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/organizations/:id/jira": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/organizations/:id/sso": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/organizations/:id/teams": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/organizations/:id/teams/:record/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/profile": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/projects/:id/git": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/projects/:id/sources": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/resources": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/resources/:id/invitations": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/assistant": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/code-index": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/code-index/preview": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/edits": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/engineering": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/engineering/:record/history": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/engineering/preview": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/history/proposals": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/history/proposals/:entry": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/history/settings": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/history/versions/:entry": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/comments": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/live": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/manage": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/pins": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/resolve": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/save": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/:page/watch": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/pages/writing/:target": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/spaces/:id/shares": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/spaces/import": {
+  "success": true,
+  "status": [
+   201
+  ],
+  "error": true
+ },
+ "POST /api/wiki-assistant": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ },
+ "POST /api/wiki/:scope": {
+  "success": true,
+  "status": [
+   200
+  ],
+  "error": true
+ }
+}

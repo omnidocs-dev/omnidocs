@@ -444,3 +444,9 @@
  .od-example h2 {font-size:30px}
  .od-home .od-hero p {margin-top:17px}
 }
+.od-home .od-shield {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:26px;padding:32px clamp(18px,4vw,48px);background:#eff6ed;border:var(--edge);border-radius:16px 10px 24px 12px;box-shadow:4px 5px var(--ink);margin:40px auto}
+.od-home .od-shield>svg {color:#326457}
+.od-home .od-shield h2 {font:800 clamp(23px,2.4vw,32px)/1.2 Figtree,sans-serif;margin-bottom:8px}
+.od-home .od-shield p {font-size:16px;max-width:70ch}
+.od-home .od-shield a {border-bottom:1px solid;white-space:nowrap}
+@media(max-width:800px){.od-home .od-shield{grid-template-columns:1fr;justify-items:start;gap:16px}}

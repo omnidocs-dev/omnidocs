@@ -11,6 +11,7 @@ export const wikiSchema = [
   'CREATE INDEX IF NOT EXISTS wiki_feedback_scope ON wiki_feedback(scope,created)',
 ];
 type Row = {
+  scope: string;
   slug: string;
   revision: number;
   stage: string;

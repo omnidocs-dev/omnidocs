@@ -1,0 +1,11533 @@
+{
+ "routes": {
+  "GET /api/organizations/:id/activity": {
+   "output": {
+    "$ref": "#/components/schemas/Wire1"
+   },
+   "query": {
+    "$ref": "#/components/schemas/Wire0"
+   }
+  },
+  "GET /admin/api/shield": {
+   "output": {}
+  },
+  "POST /admin/api/shield": {
+   "output": {
+    "$ref": "#/components/schemas/Wire5"
+   }
+  },
+  "GET /admin/api/git-servers": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire6"
+    }
+   }
+  },
+  "POST /admin/api/git-servers": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire323"
+   }
+  },
+  "GET /admin/api/analytics": {
+   "output": {
+    "$ref": "#/components/schemas/Wire7"
+   }
+  },
+  "POST /admin/api/analytics": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire11"
+   }
+  },
+  "GET /admin/api/plans": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire15"
+    }
+   }
+  },
+  "POST /admin/api/plans": {
+   "output": {
+    "$ref": "#/components/schemas/Wire19"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire17"
+   }
+  },
+  "GET /admin/api/mail/history": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire21"
+    }
+   },
+   "query": {
+    "$ref": "#/components/schemas/Wire20"
+   }
+  },
+  "GET /admin/api/mail": {
+   "output": {
+    "$ref": "#/components/schemas/Wire22"
+   }
+  },
+  "POST /admin/api/mail": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire324"
+   }
+  },
+  "GET /admin/api/mail/debug": {
+   "output": {
+    "$ref": "#/components/schemas/Wire25"
+   }
+  },
+  "POST /admin/api/mail/debug": {
+   "output": {
+    "$ref": "#/components/schemas/Wire27"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire26"
+   }
+  },
+  "POST /admin/api/mail/test": {
+   "output": {
+    "$ref": "#/components/schemas/Wire29"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire28"
+   }
+  },
+  "GET /admin/api/registration": {
+   "output": {
+    "$ref": "#/components/schemas/Wire30"
+   }
+  },
+  "POST /admin/api/registration": {
+   "output": {
+    "$ref": "#/components/schemas/Wire32"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire31"
+   }
+  },
+  "GET /admin/api/zitadel": {
+   "output": {
+    "$ref": "#/components/schemas/Wire33"
+   }
+  },
+  "POST /admin/api/zitadel/config": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire34"
+   }
+  },
+  "POST /admin/api/zitadel": {
+   "output": {
+    "$ref": "#/components/schemas/Wire36"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire35"
+   }
+  },
+  "GET /admin/api/overview": {
+   "output": {
+    "$ref": "#/components/schemas/Wire37"
+   }
+  },
+  "GET /admin/api/activity": {
+   "output": {
+    "$ref": "#/components/schemas/Wire42"
+   },
+   "query": {
+    "$ref": "#/components/schemas/Wire41"
+   }
+  },
+  "GET /admin/api/users": {
+   "output": {
+    "$ref": "#/components/schemas/Wire44"
+   },
+   "query": {
+    "$ref": "#/components/schemas/Wire43"
+   }
+  },
+  "GET /admin/api/users/:id": {
+   "output": {
+    "$ref": "#/components/schemas/Wire46"
+   }
+  },
+  "POST /admin/api/users/:id": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire54"
+     },
+     {
+      "$ref": "#/components/schemas/Wire55"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire50"
+     },
+     {
+      "$ref": "#/components/schemas/Wire51"
+     },
+     {
+      "$ref": "#/components/schemas/Wire52"
+     },
+     {
+      "$ref": "#/components/schemas/Wire53"
+     }
+    ]
+   }
+  },
+  "POST /admin/api/users/:id/memberships/:membership": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire56"
+     },
+     {
+      "$ref": "#/components/schemas/Wire57"
+     }
+    ]
+   }
+  },
+  "GET /admin/api/resources": {
+   "output": {
+    "$ref": "#/components/schemas/Wire59"
+   },
+   "query": {
+    "$ref": "#/components/schemas/Wire58"
+   }
+  },
+  "POST /admin/api/resources/:id": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire60"
+     },
+     {
+      "$ref": "#/components/schemas/Wire61"
+     }
+    ]
+   }
+  },
+  "GET /admin/api/me": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire62"
+     },
+     {
+      "$ref": "#/components/schemas/Wire63"
+     }
+    ]
+   }
+  },
+  "POST /admin/api/login": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire65"
+     },
+     {
+      "$ref": "#/components/schemas/Wire66"
+     },
+     {
+      "$ref": "#/components/schemas/Wire67"
+     }
+    ]
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire64"
+   }
+  },
+  "POST /admin/api/logout": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "POST /admin/api/mfa/start": {
+   "output": {
+    "$ref": "#/components/schemas/Wire69"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire68"
+   }
+  },
+  "POST /admin/api/mfa/confirm": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire65"
+     },
+     {
+      "$ref": "#/components/schemas/Wire66"
+     },
+     {
+      "$ref": "#/components/schemas/Wire67"
+     }
+    ]
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire70"
+   }
+  },
+  "GET /api/analytics": {
+   "output": {
+    "$ref": "#/components/schemas/Wire71"
+   }
+  },
+  "GET /api/health": {
+   "output": {
+    "$ref": "#/components/schemas/Wire73"
+   }
+  },
+  "GET /api/auth/registration": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire74"
+     },
+     {
+      "$ref": "#/components/schemas/Wire75"
+     },
+     {
+      "$ref": "#/components/schemas/Wire76"
+     }
+    ]
+   }
+  },
+  "POST /api/auth/discover": {
+   "output": {
+    "$ref": "#/components/schemas/Wire78"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire77"
+   }
+  },
+  "POST /api/auth/captcha": {
+   "output": {
+    "$ref": "#/components/schemas/Wire80"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire79"
+   }
+  },
+  "POST /admin/api/captcha": {
+   "output": {
+    "$ref": "#/components/schemas/Wire80"
+   }
+  },
+  "POST /api/auth/register": {
+   "output": {
+    "$ref": "#/components/schemas/Wire82"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire81"
+   }
+  },
+  "POST /api/auth/login": {
+   "output": {
+    "$ref": "#/components/schemas/Wire84"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire83"
+   }
+  },
+  "GET /api/wiki/:scope": {
+   "output": {
+    "$ref": "#/components/schemas/Wire86"
+   }
+  },
+  "POST /api/wiki/:scope": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire90"
+     },
+     {
+      "$ref": "#/components/schemas/Wire91"
+     }
+    ]
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire317"
+     },
+     {
+      "$ref": "#/components/schemas/Wire318"
+     },
+     {
+      "$ref": "#/components/schemas/Wire319"
+     },
+     {
+      "$ref": "#/components/schemas/Wire320"
+     }
+    ]
+   }
+  },
+  "POST /api/wiki-assistant": {
+   "output": {
+    "$ref": "#/components/schemas/Wire92"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire321"
+   }
+  },
+  "GET /api/auth/me": {
+   "output": {
+    "$ref": "#/components/schemas/Wire93"
+   }
+  },
+  "GET /api/profile": {
+   "output": {
+    "$ref": "#/components/schemas/Wire95"
+   }
+  },
+  "POST /api/profile": {
+   "output": {
+    "$ref": "#/components/schemas/Wire97"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire96"
+   }
+  },
+  "POST /api/auth/change-password": {
+   "output": {
+    "$ref": "#/components/schemas/Wire99"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire98"
+   }
+  },
+  "POST /api/auth/logout": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "POST /api/auth/verify": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire100"
+   }
+  },
+  "POST /api/auth/resend": {
+   "output": {
+    "$ref": "#/components/schemas/Wire101"
+   }
+  },
+  "POST /api/auth/forgot": {
+   "output": {
+    "$ref": "#/components/schemas/Wire103"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire102"
+   }
+  },
+  "POST /api/auth/reset": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire100"
+   }
+  },
+  "GET /api/dashboard": {
+   "output": {
+    "$ref": "#/components/schemas/Wire104"
+   },
+   "fields": [
+    "offset"
+   ]
+  },
+  "GET /api/tree": {
+   "output": {
+    "$ref": "#/components/schemas/Wire109"
+   }
+  },
+  "POST /api/resources": {
+   "output": {},
+   "input": {
+    "$ref": "#/components/schemas/Wire115"
+   }
+  },
+  "POST /api/spaces/import": {
+   "output": {},
+   "input": {
+    "$ref": "#/components/schemas/Wire116"
+   }
+  },
+  "GET /api/resources/:id/access": {
+   "output": {
+    "$ref": "#/components/schemas/Wire119"
+   }
+  },
+  "POST /api/resources/:id/invitations": {
+   "output": {
+    "$ref": "#/components/schemas/Wire122"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire121"
+   }
+  },
+  "GET /api/invitations": {
+   "output": {
+    "$ref": "#/components/schemas/Wire123"
+   }
+  },
+  "POST /api/invitations/:id/accept": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "DELETE /api/invitations/:id": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "DELETE /api/memberships/:id": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "GET /api/spaces/:id/workspace/export": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire125"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/workspace": {
+   "output": {
+    "$ref": "#/components/schemas/Wire127"
+   }
+  },
+  "POST /api/activity/pulse": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire128"
+   }
+  },
+  "POST /api/spaces/:id/edits": {
+   "output": {
+    "$ref": "#/components/schemas/Wire129"
+   }
+  },
+  "GET /api/spaces/:id/share-views": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire131"
+    }
+   }
+  },
+  "POST /api/spaces/:id/shares": {
+   "output": {
+    "$ref": "#/components/schemas/Wire133"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire132"
+   }
+  },
+  "DELETE /api/shares/:id": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "GET /api/share/:token/workspace": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire134"
+     },
+     {
+      "$ref": "#/components/schemas/Wire151"
+     }
+    ]
+   }
+  },
+  "GET /api/projects/:id/sources": {
+   "output": {
+    "$ref": "#/components/schemas/Wire152"
+   }
+  },
+  "POST /api/projects/:id/sources": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire154"
+   }
+  },
+  "GET /api/projects/:id/git": {
+   "output": {
+    "$ref": "#/components/schemas/Wire155"
+   }
+  },
+  "POST /api/projects/:id/git": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire88"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire168"
+     }
+    ]
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire160"
+     },
+     {
+      "$ref": "#/components/schemas/Wire161"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/code-index": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire169"
+     },
+     {
+      "$ref": "#/components/schemas/Wire170"
+     }
+    ]
+   },
+   "fields": [
+    "version"
+   ]
+  },
+  "POST /api/spaces/:id/code-index/preview": {
+   "output": {
+    "$ref": "#/components/schemas/Wire182"
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire180"
+     },
+     {
+      "$ref": "#/components/schemas/Wire181"
+     }
+    ]
+   }
+  },
+  "POST /api/spaces/:id/code-index": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire88"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire184"
+     }
+    ]
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire160"
+     },
+     {
+      "$ref": "#/components/schemas/Wire161"
+     },
+     {
+      "$ref": "#/components/schemas/Wire163"
+     },
+     {
+      "$ref": "#/components/schemas/Wire167"
+     }
+    ]
+   }
+  },
+  "GET /api/organizations/:id/git": {
+   "output": {
+    "$ref": "#/components/schemas/Wire185"
+   }
+  },
+  "POST /api/organizations/:id/git": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire188"
+   }
+  },
+  "GET /api/spaces/:id/history": {
+   "output": {
+    "$ref": "#/components/schemas/Wire189"
+   }
+  },
+  "POST /api/spaces/:id/history/settings": {
+   "output": {
+    "$ref": "#/components/schemas/Wire191"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire190"
+   }
+  },
+  "GET /api/spaces/:id/history/versions/:entry": {
+   "output": {
+    "$ref": "#/components/schemas/Wire192"
+   },
+   "fields": [
+    "from"
+   ]
+  },
+  "POST /api/spaces/:id/history/versions/:entry": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire195"
+     }
+    ]
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire193"
+     },
+     {
+      "$ref": "#/components/schemas/Wire194"
+     }
+    ]
+   }
+  },
+  "POST /api/spaces/:id/history/proposals": {
+   "output": {
+    "$ref": "#/components/schemas/Wire226"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire196"
+   }
+  },
+  "GET /api/spaces/:id/history/proposals/:entry": {
+   "output": {
+    "$ref": "#/components/schemas/Wire227"
+   }
+  },
+  "POST /api/spaces/:id/history/proposals/:entry": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire226"
+     },
+     {
+      "$ref": "#/components/schemas/Wire229"
+     }
+    ]
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire228"
+   }
+  },
+  "GET /api/organizations/:id/jira": {
+   "output": {}
+  },
+  "POST /api/organizations/:id/jira": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire231"
+     }
+    ]
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire230"
+   }
+  },
+  "GET /api/spaces/:id/jira": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire232"
+     },
+     {
+      "$ref": "#/components/schemas/Wire233"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/jira/issues/:key": {
+   "output": {
+    "$ref": "#/components/schemas/Wire234"
+   },
+   "fields": [
+    "site"
+   ]
+  },
+  "GET /api/spaces/:id/pages/:page/backlinks": {
+   "output": {
+    "$ref": "#/components/schemas/Wire140"
+   }
+  },
+  "GET /api/spaces/:id/library": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire235"
+    }
+   }
+  },
+  "GET /api/organizations/:id/teams": {
+   "output": {
+    "$ref": "#/components/schemas/Wire237"
+   }
+  },
+  "POST /api/organizations/:id/teams": {
+   "output": {
+    "$ref": "#/components/schemas/Wire254"
+   }
+  },
+  "GET /api/spaces/:id/timeline": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire255"
+     },
+     {
+      "$ref": "#/components/schemas/Wire257"
+     }
+    ]
+   },
+   "fields": [
+    "at"
+   ]
+  },
+  "GET /api/organizations/:id/teams/:record/history": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire259"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire261"
+       },
+       {
+        "$ref": "#/components/schemas/Wire262"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "revision"
+   ]
+  },
+  "POST /api/organizations/:id/teams/:record/history": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire259"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire261"
+       },
+       {
+        "$ref": "#/components/schemas/Wire262"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "revision"
+   ],
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire325"
+     },
+     {
+      "$ref": "#/components/schemas/Wire326"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/engineering/:record/history": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire259"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire261"
+       },
+       {
+        "$ref": "#/components/schemas/Wire262"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "revision"
+   ]
+  },
+  "POST /api/spaces/:id/engineering/:record/history": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire259"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire261"
+       },
+       {
+        "$ref": "#/components/schemas/Wire262"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "revision"
+   ],
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire325"
+     },
+     {
+      "$ref": "#/components/schemas/Wire326"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/engineering/latest-release": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire263"
+     },
+     {
+      "$ref": "#/components/schemas/Wire264"
+     }
+    ]
+   }
+  },
+  "GET /api/spaces/:id/engineering/wireframes/:record/versions": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire266"
+     },
+     {
+      "$ref": "#/components/schemas/Wire267"
+     }
+    ]
+   },
+   "fields": [
+    "since",
+    "before"
+   ]
+  },
+  "GET /api/spaces/:id/engineering/releases/:record": {
+   "output": {
+    "$ref": "#/components/schemas/Wire140"
+   }
+  },
+  "POST /api/spaces/:id/engineering/preview": {
+   "output": {
+    "$ref": "#/components/schemas/Wire269"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire268"
+   }
+  },
+  "GET /api/spaces/:id/engineering": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Wire270"
+      }
+     },
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Wire271"
+      }
+     },
+     {
+      "$ref": "#/components/schemas/Wire274"
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire275"
+       },
+       {
+        "$ref": "#/components/schemas/Wire281"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "view",
+    "outline",
+    "returnId"
+   ]
+  },
+  "POST /api/spaces/:id/engineering": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Wire270"
+      }
+     },
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Wire271"
+      }
+     },
+     {
+      "$ref": "#/components/schemas/Wire274"
+     },
+     {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire275"
+       },
+       {
+        "$ref": "#/components/schemas/Wire281"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    "view",
+    "outline",
+    "returnId"
+   ]
+  },
+  "GET /api/spaces/:id/search": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire282"
+    }
+   },
+   "fields": [
+    "q"
+   ]
+  },
+  "GET /api/spaces/:id/assistant": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire283"
+     },
+     {
+      "$ref": "#/components/schemas/Wire284"
+     }
+    ]
+   }
+  },
+  "POST /api/spaces/:id/assistant": {
+   "output": {
+    "$ref": "#/components/schemas/Wire285"
+   }
+  },
+  "GET /api/notifications": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire286"
+    }
+   }
+  },
+  "POST /api/notifications/read": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "GET /api/spaces/:id/pages/writing/:target": {
+   "output": {
+    "$ref": "#/components/schemas/Wire287"
+   }
+  },
+  "POST /api/spaces/:id/pages/writing/:target": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "ok": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "$ref": "#/components/schemas/Wire291"
+     }
+    ]
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire290"
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/watch": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "GET /api/spaces/:id/pages": {
+   "output": {
+    "$ref": "#/components/schemas/Wire292"
+   }
+  },
+  "GET /api/spaces/:id/pages/:page": {
+   "output": {
+    "$ref": "#/components/schemas/Wire296"
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/pins": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire298"
+   }
+  },
+  "GET /api/spaces/:id/pages/:page/versions/:version": {
+   "output": {
+    "$ref": "#/components/schemas/Wire299"
+   }
+  },
+  "POST /api/spaces/:id/pages": {
+   "output": {
+    "$ref": "#/components/schemas/Wire301"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire300"
+   }
+  },
+  "GET /api/spaces/:id/pages/:page/live": {
+   "output": {
+    "anyOf": [
+     {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Wire302"
+      }
+     },
+     {
+      "$ref": "#/components/schemas/Wire303"
+     }
+    ]
+   },
+   "fields": [
+    "from"
+   ]
+  },
+  "POST /api/spaces/:id/pages/:page/live": {
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire302"
+    }
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire322"
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/save": {
+   "output": {
+    "$ref": "#/components/schemas/Wire304"
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/manage": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire305"
+     },
+     {
+      "$ref": "#/components/schemas/Wire308"
+     },
+     {
+      "$ref": "#/components/schemas/Wire309"
+     }
+    ]
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/comments": {
+   "output": {
+    "$ref": "#/components/schemas/Wire312"
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire310"
+   }
+  },
+  "POST /api/spaces/:id/pages/:page/resolve": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire313"
+   }
+  },
+  "GET /api/organizations/:id/sso": {
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Wire314"
+     },
+     {
+      "$ref": "#/components/schemas/Wire315"
+     },
+     {
+      "$ref": "#/components/schemas/Wire316"
+     }
+    ]
+   }
+  },
+  "POST /api/organizations/:id/sso": {
+   "output": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "input": {
+    "$ref": "#/components/schemas/Wire34"
+   }
+  }
+ },
+ "defs": {
+  "Wire0": {
+   "type": "object",
+   "properties": {
+    "days": {},
+    "member": {
+     "type": "string"
+    },
+    "tab": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "logins"
+      },
+      {
+       "type": "string",
+       "const": "changes"
+      }
+     ]
+    },
+    "offset": {}
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire2": {
+   "type": "object",
+   "properties": {
+    "at": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "member": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "action": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "title": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "space": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "target": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "email": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "at",
+    "id",
+    "member",
+    "action",
+    "location",
+    "project",
+    "title",
+    "revision",
+    "space",
+    "target",
+    "name",
+    "email"
+   ],
+   "additionalProperties": false
+  },
+  "Wire3": {
+   "type": "object",
+   "properties": {
+    "seen": {
+     "type": "number"
+    },
+    "online": {
+     "type": "boolean"
+    },
+    "duration": {
+     "type": "number"
+    },
+    "success": {
+     "type": "number"
+    },
+    "failed": {
+     "type": "number"
+    },
+    "changes": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seen",
+    "online",
+    "duration",
+    "success",
+    "failed",
+    "changes",
+    "id",
+    "name",
+    "email"
+   ],
+   "additionalProperties": false
+  },
+  "Wire4": {
+   "type": "object",
+   "properties": {
+    "success": {
+     "type": "number"
+    },
+    "failed": {
+     "type": "number"
+    },
+    "changes": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "success",
+    "failed",
+    "changes"
+   ],
+   "additionalProperties": false
+  },
+  "Wire1": {
+   "type": "object",
+   "properties": {
+    "since": {
+     "type": "number"
+    },
+    "now": {
+     "type": "number"
+    },
+    "more": {
+     "type": "boolean"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire2"
+     }
+    },
+    "members": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire3"
+     }
+    },
+    "totals": {
+     "$ref": "#/components/schemas/Wire4"
+    }
+   },
+   "required": [
+    "since",
+    "now",
+    "more",
+    "events",
+    "members",
+    "totals"
+   ],
+   "additionalProperties": false
+  },
+  "Wire5": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "additionalProperties": false
+  },
+  "Wire6": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "organization": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "scope",
+    "id",
+    "organization",
+    "name",
+    "server",
+    "provider",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Wire8": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "projectId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "projectId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire9": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "measurementId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "measurementId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire10": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "url": {
+     "type": "string"
+    },
+    "siteId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "url",
+    "siteId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire7": {
+   "type": "object",
+   "properties": {
+    "clarity": {
+     "$ref": "#/components/schemas/Wire8"
+    },
+    "google": {
+     "$ref": "#/components/schemas/Wire9"
+    },
+    "matomo": {
+     "$ref": "#/components/schemas/Wire10"
+    }
+   },
+   "required": [
+    "clarity",
+    "google",
+    "matomo"
+   ],
+   "additionalProperties": false
+  },
+  "Wire12": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "projectId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "projectId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire13": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "measurementId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "measurementId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire14": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "url": {
+     "type": "string"
+    },
+    "siteId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "url",
+    "siteId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire11": {
+   "type": "object",
+   "properties": {
+    "clarity": {
+     "$ref": "#/components/schemas/Wire12"
+    },
+    "google": {
+     "$ref": "#/components/schemas/Wire13"
+    },
+    "matomo": {
+     "$ref": "#/components/schemas/Wire14"
+    }
+   },
+   "required": [
+    "clarity",
+    "google",
+    "matomo"
+   ],
+   "additionalProperties": false
+  },
+  "Wire16": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "days": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "required": [
+    "versions",
+    "days"
+   ],
+   "additionalProperties": false
+  },
+  "Wire15": {
+   "type": "object",
+   "properties": {
+    "jira": {
+     "type": "boolean"
+    },
+    "history": {
+     "$ref": "#/components/schemas/Wire16"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "organization": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "space": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "required": [
+    "history",
+    "id",
+    "name",
+    "organization",
+    "project",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire18": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "days": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "required": [
+    "versions",
+    "days"
+   ],
+   "additionalProperties": false
+  },
+  "Wire17": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "organization": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "space": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "history": {
+     "$ref": "#/components/schemas/Wire18"
+    },
+    "jira": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "organization",
+    "project",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire19": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire20": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "userId": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire21": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "recipient": {
+     "type": "string"
+    },
+    "subject": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    },
+    "attempts": {
+     "type": "number"
+    },
+    "nextAttempt": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "state": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "queued"
+      },
+      {
+       "type": "string",
+       "const": "sending"
+      },
+      {
+       "type": "string",
+       "const": "retry"
+      },
+      {
+       "type": "string",
+       "const": "smtp"
+      },
+      {
+       "type": "string",
+       "const": "webhook"
+      },
+      {
+       "type": "string",
+       "const": "local"
+      },
+      {
+       "type": "string",
+       "const": "expired"
+      },
+      {
+       "type": "string",
+       "const": "cancelled"
+      },
+      {
+       "type": "string",
+       "const": "failed"
+      }
+     ]
+    },
+    "messageId": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "recipient",
+    "subject",
+    "updated",
+    "attempts",
+    "nextAttempt",
+    "state",
+    "messageId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire23": {
+   "type": "object",
+   "properties": {
+    "host": {
+     "type": "string"
+    },
+    "tlsServerName": {
+     "type": "string"
+    },
+    "port": {
+     "type": "number"
+    },
+    "security": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "tls"
+      },
+      {
+       "type": "string",
+       "const": "starttls"
+      }
+     ]
+    },
+    "username": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string"
+    },
+    "sender": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "host",
+    "port",
+    "security",
+    "username",
+    "from",
+    "sender",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire24": {
+   "type": "object",
+   "properties": {
+    "event": {
+     "type": "string"
+    },
+    "subject": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "event",
+    "subject",
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "Wire22": {
+   "type": "object",
+   "properties": {
+    "settings": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire23"
+      }
+     ]
+    },
+    "hasPassword": {
+     "type": "boolean"
+    },
+    "fallback": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "Webhook"
+      },
+      {
+       "type": "string",
+       "const": "Development mailbox"
+      },
+      {
+       "type": "string",
+       "const": "None"
+      }
+     ]
+    },
+    "previews": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire24"
+     }
+    }
+   },
+   "required": [
+    "settings",
+    "hasPassword",
+    "fallback",
+    "previews"
+   ],
+   "additionalProperties": false
+  },
+  "Wire25": {
+   "type": "object",
+   "properties": {
+    "until": {
+     "type": "number"
+    },
+    "now": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "until",
+    "now"
+   ],
+   "additionalProperties": false
+  },
+  "Wire26": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire27": {
+   "type": "object",
+   "properties": {
+    "until": {
+     "type": "number"
+    },
+    "now": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "until",
+    "now"
+   ],
+   "additionalProperties": false
+  },
+  "Wire28": {
+   "type": "object",
+   "properties": {
+    "to": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "to"
+   ],
+   "additionalProperties": false
+  },
+  "Wire29": {
+   "type": "object",
+   "properties": {
+    "mailId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "mailId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire30": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    },
+    "automaticAvailable": {
+     "type": "boolean"
+    },
+    "emailAvailable": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode",
+    "automaticAvailable",
+    "emailAvailable"
+   ],
+   "additionalProperties": false
+  },
+  "Wire31": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "additionalProperties": false
+  },
+  "Wire32": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    },
+    "automaticAvailable": {
+     "type": "boolean"
+    },
+    "emailAvailable": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode",
+    "automaticAvailable",
+    "emailAvailable"
+   ],
+   "additionalProperties": false
+  },
+  "Wire33": {
+   "type": "object",
+   "properties": {
+    "allowedNetworks": {
+     "type": "string"
+    },
+    "issuer": {
+     "type": "string"
+    },
+    "clientId": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "callbackUrl": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "allowedNetworks",
+    "issuer",
+    "clientId",
+    "enabled",
+    "callbackUrl"
+   ],
+   "additionalProperties": false
+  },
+  "Wire34": {
+   "type": "object",
+   "properties": {
+    "issuer": {
+     "type": "string"
+    },
+    "clientId": {
+     "type": "string"
+    },
+    "allowedNetworks": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "issuer",
+    "clientId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire35": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire36": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire38": {
+   "type": "object",
+   "properties": {
+    "total": {
+     "type": "number"
+    },
+    "verified": {
+     "type": "number"
+    },
+    "pending": {
+     "type": "number"
+    },
+    "suspended": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "total",
+    "verified",
+    "pending",
+    "suspended"
+   ],
+   "additionalProperties": false
+  },
+  "Wire39": {
+   "type": "object",
+   "properties": {
+    "organization": {
+     "type": "number"
+    },
+    "project": {
+     "type": "number"
+    },
+    "space": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "organization",
+    "project",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire40": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "actor": {
+     "type": "string"
+    },
+    "action": {
+     "type": "string"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "created_at": {
+     "type": "number"
+    },
+    "management": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "actor",
+    "action",
+    "target",
+    "created_at",
+    "management"
+   ],
+   "additionalProperties": false
+  },
+  "Wire37": {
+   "type": "object",
+   "properties": {
+    "users": {
+     "$ref": "#/components/schemas/Wire38"
+    },
+    "resources": {
+     "$ref": "#/components/schemas/Wire39"
+    },
+    "archived": {
+     "type": "number"
+    },
+    "activity": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire40"
+     }
+    }
+   },
+   "required": [
+    "users",
+    "resources",
+    "archived",
+    "activity"
+   ],
+   "additionalProperties": false
+  },
+  "Wire41": {
+   "type": "object",
+   "properties": {
+    "page": {},
+    "source": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "all"
+      },
+      {
+       "type": "string",
+       "const": "users"
+      },
+      {
+       "type": "string",
+       "const": "admin"
+      }
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire42": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire40"
+     }
+    },
+    "total": {
+     "type": "number"
+    },
+    "page": {
+     "type": "number"
+    },
+    "pageSize": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "items",
+    "total",
+    "page",
+    "pageSize"
+   ],
+   "additionalProperties": false
+  },
+  "Wire43": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string"
+    },
+    "page": {},
+    "status": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "pending"
+      },
+      {
+       "type": "string",
+       "const": "all"
+      },
+      {
+       "type": "string",
+       "const": "verified"
+      },
+      {
+       "type": "string",
+       "const": "suspended"
+      }
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire45": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "verified": {
+     "type": "boolean"
+    },
+    "suspended": {
+     "type": "boolean"
+    },
+    "created_at": {
+     "type": "number"
+    },
+    "owned": {
+     "$ref": "#/components/schemas/Wire39"
+    },
+    "plan_id": {
+     "type": "string"
+    },
+    "plan_name": {
+     "type": "string"
+    },
+    "platform_role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "member"
+      },
+      {
+       "type": "string",
+       "const": "admin"
+      }
+     ]
+    },
+    "login_name": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "email",
+    "verified",
+    "suspended",
+    "created_at",
+    "owned",
+    "plan_id",
+    "plan_name",
+    "platform_role",
+    "login_name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire44": {
+   "type": "object",
+   "properties": {
+    "users": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire45"
+     }
+    },
+    "total": {
+     "type": "number"
+    },
+    "page": {
+     "type": "number"
+    },
+    "pageSize": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "users",
+    "total",
+    "page",
+    "pageSize"
+   ],
+   "additionalProperties": false
+  },
+  "Wire47": {
+   "type": "object",
+   "properties": {
+    "expires": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "expires",
+    "id",
+    "name",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire48": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "organization"
+      },
+      {
+       "type": "string",
+       "const": "project"
+      },
+      {
+       "type": "string",
+       "const": "space"
+      }
+     ]
+    },
+    "parent_id": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "parent_name": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "owner_id": {
+     "type": "string"
+    },
+    "owner_name": {
+     "type": "string"
+    },
+    "owner_email": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "archived": {
+     "type": "boolean"
+    },
+    "blocked": {
+     "type": "boolean"
+    },
+    "created_at": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "parent_id",
+    "parent_name",
+    "owner_id",
+    "owner_name",
+    "owner_email",
+    "name",
+    "description",
+    "archived",
+    "blocked",
+    "created_at"
+   ],
+   "additionalProperties": false
+  },
+  "Wire49": {
+   "type": "object",
+   "properties": {
+    "archived": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "organization"
+      },
+      {
+       "type": "string",
+       "const": "project"
+      },
+      {
+       "type": "string",
+       "const": "space"
+      }
+     ]
+    },
+    "scope_id": {
+     "type": "string"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      }
+     ]
+    }
+   },
+   "required": [
+    "archived",
+    "id",
+    "name",
+    "kind",
+    "scope_id",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire46": {
+   "type": "object",
+   "properties": {
+    "canResend": {
+     "type": "boolean"
+    },
+    "emailAvailable": {
+     "type": "boolean"
+    },
+    "invitations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire47"
+     }
+    },
+    "plans": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire15"
+     }
+    },
+    "user": {
+     "$ref": "#/components/schemas/Wire45"
+    },
+    "resources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire48"
+     }
+    },
+    "memberships": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire49"
+     }
+    },
+    "sessions": {
+     "type": "number"
+    },
+    "activity": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire40"
+     }
+    }
+   },
+   "required": [
+    "canResend",
+    "emailAvailable",
+    "invitations",
+    "plans",
+    "user",
+    "resources",
+    "memberships",
+    "sessions",
+    "activity"
+   ],
+   "additionalProperties": false
+  },
+  "Wire50": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "resend_invitation"
+    },
+    "invitationId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "invitationId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire51": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "assign_plan"
+    },
+    "planId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "planId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire52": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "rename"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire53": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "suspend"
+      },
+      {
+       "type": "string",
+       "const": "restore"
+      },
+      {
+       "type": "string",
+       "const": "revoke_sessions"
+      },
+      {
+       "type": "string",
+       "const": "approve"
+      },
+      {
+       "type": "string",
+       "const": "resend_activation"
+      }
+     ]
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "additionalProperties": false
+  },
+  "Wire54": {
+   "type": "object",
+   "properties": {
+    "mailId": {
+     "type": "string"
+    },
+    "invitationUrl": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "number"
+    },
+    "queued": {
+     "type": "boolean"
+    },
+    "reused": {
+     "type": "boolean"
+    },
+    "invitationId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "mailId",
+    "invitationUrl",
+    "expires",
+    "queued",
+    "reused",
+    "invitationId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire55": {
+   "type": "object",
+   "properties": {
+    "reused": {
+     "type": "boolean"
+    },
+    "activationUrl": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "number"
+    },
+    "queued": {
+     "type": "boolean"
+    },
+    "mailId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "activationUrl",
+    "expires",
+    "queued"
+   ],
+   "additionalProperties": false
+  },
+  "Wire56": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "change_role"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      }
+     ]
+    }
+   },
+   "required": [
+    "action",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire57": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "revoke"
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "additionalProperties": false
+  },
+  "Wire58": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string"
+    },
+    "page": {},
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "organization"
+      },
+      {
+       "type": "string",
+       "const": "project"
+      },
+      {
+       "type": "string",
+       "const": "space"
+      },
+      {
+       "type": "string",
+       "const": "all"
+      }
+     ]
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "all"
+      },
+      {
+       "type": "string",
+       "const": "archived"
+      },
+      {
+       "type": "string",
+       "const": "active"
+      }
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire59": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire48"
+     }
+    },
+    "total": {
+     "type": "number"
+    },
+    "page": {
+     "type": "number"
+    },
+    "pageSize": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "items",
+    "total",
+    "page",
+    "pageSize"
+   ],
+   "additionalProperties": false
+  },
+  "Wire60": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "edit"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire61": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "restore"
+      },
+      {
+       "type": "string",
+       "const": "archive"
+      }
+     ]
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "additionalProperties": false
+  },
+  "Wire62": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "csrf": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "username",
+    "csrf",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire63": {
+   "type": "object",
+   "properties": {
+    "mfaRequired": {
+     "type": "boolean"
+    },
+    "username": {
+     "type": "null"
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "username",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire64": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "password"
+   ],
+   "additionalProperties": false
+  },
+  "Wire65": {
+   "type": "object",
+   "properties": {
+    "mfaRequired": {
+     "type": "boolean"
+    },
+    "username": {
+     "type": "string"
+    },
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "mfaRequired",
+    "username",
+    "csrf"
+   ],
+   "additionalProperties": false
+  },
+  "Wire66": {
+   "type": "object",
+   "properties": {
+    "enrollmentRequired": {
+     "type": "boolean"
+    },
+    "username": {
+     "type": "string"
+    },
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enrollmentRequired",
+    "username",
+    "csrf"
+   ],
+   "additionalProperties": false
+  },
+  "Wire67": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string"
+    },
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "username",
+    "csrf"
+   ],
+   "additionalProperties": false
+  },
+  "Wire68": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire69": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "key",
+    "expires"
+   ],
+   "additionalProperties": false
+  },
+  "Wire70": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "code"
+   ],
+   "additionalProperties": false
+  },
+  "Wire72": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "siteId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "url",
+    "siteId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire71": {
+   "type": "object",
+   "properties": {
+    "clarity": {
+     "type": "string"
+    },
+    "google": {
+     "type": "string"
+    },
+    "matomo": {
+     "$ref": "#/components/schemas/Wire72"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire73": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "Wire74": {
+   "type": "object",
+   "properties": {
+    "emailFirst": {
+     "type": "boolean"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    },
+    "zitadelEnabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "emailFirst",
+    "mode",
+    "zitadelEnabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire75": {
+   "type": "object",
+   "properties": {
+    "zitadelAutoRedirect": {
+     "type": "boolean"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    },
+    "zitadelEnabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "zitadelAutoRedirect",
+    "mode",
+    "zitadelEnabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire76": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "automatic"
+      },
+      {
+       "type": "string",
+       "const": "manual"
+      }
+     ]
+    },
+    "zitadelEnabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode",
+    "zitadelEnabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire77": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "additionalProperties": false
+  },
+  "Wire78": {
+   "type": "object",
+   "properties": {
+    "sso": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "sso"
+   ],
+   "additionalProperties": false
+  },
+  "Wire79": {
+   "type": "object",
+   "properties": {
+    "purpose": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "login"
+      },
+      {
+       "type": "string",
+       "const": "register"
+      }
+     ]
+    }
+   },
+   "required": [
+    "purpose"
+   ],
+   "additionalProperties": false
+  },
+  "Wire80": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "image": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "image"
+   ],
+   "additionalProperties": false
+  },
+  "Wire81": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "email",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire82": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Wire83": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "email",
+    "password"
+   ],
+   "additionalProperties": false
+  },
+  "Wire85": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "verified": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "email",
+    "name",
+    "verified"
+   ],
+   "additionalProperties": false
+  },
+  "Wire84": {
+   "type": "object",
+   "properties": {
+    "user": {
+     "$ref": "#/components/schemas/Wire85"
+    },
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "user",
+    "csrf"
+   ],
+   "additionalProperties": false
+  },
+  "Wire87": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "number"
+    },
+    "stage": {
+     "type": "string"
+    },
+    "author": {
+     "type": "string"
+    },
+    "content": {
+     "type": "string"
+    },
+    "created": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "scope",
+    "slug",
+    "revision",
+    "stage",
+    "author",
+    "content",
+    "created"
+   ],
+   "additionalProperties": false
+  },
+  "Wire88": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {}
+  },
+  "Wire89": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode",
+    "host"
+   ],
+   "additionalProperties": false
+  },
+  "Wire86": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      }
+     ]
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire87"
+     }
+    },
+    "feedback": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "ai": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire89"
+      }
+     ]
+    }
+   },
+   "required": [
+    "role",
+    "rows",
+    "feedback",
+    "ai"
+   ],
+   "additionalProperties": false
+  },
+  "Wire90": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "additionalProperties": false
+  },
+  "Wire91": {
+   "type": "object",
+   "properties": {
+    "stage": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "stage",
+    "revision"
+   ],
+   "additionalProperties": false
+  },
+  "Wire92": {
+   "type": "object",
+   "properties": {
+    "answer": {
+     "type": "string"
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "answer",
+    "sources"
+   ],
+   "additionalProperties": false
+  },
+  "Wire94": {
+   "type": "object",
+   "properties": {
+    "verified": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "verified",
+    "id",
+    "email",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire93": {
+   "type": "object",
+   "properties": {
+    "developmentMail": {
+     "type": "boolean"
+    },
+    "user": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire94"
+      }
+     ]
+    },
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "user"
+   ],
+   "additionalProperties": false
+  },
+  "Wire95": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "joined": {
+     "type": "number"
+    },
+    "linked": {
+     "type": "boolean"
+    },
+    "hasPassword": {
+     "type": "boolean"
+    },
+    "canChangePassword": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "email",
+    "joined",
+    "linked",
+    "hasPassword",
+    "canChangePassword"
+   ],
+   "additionalProperties": false
+  },
+  "Wire96": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire97": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "joined": {
+     "type": "number"
+    },
+    "linked": {
+     "type": "boolean"
+    },
+    "hasPassword": {
+     "type": "boolean"
+    },
+    "canChangePassword": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "email",
+    "joined",
+    "linked",
+    "hasPassword",
+    "canChangePassword"
+   ],
+   "additionalProperties": false
+  },
+  "Wire98": {
+   "type": "object",
+   "properties": {
+    "currentPassword": {
+     "type": "string"
+    },
+    "newPassword": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "currentPassword",
+    "newPassword"
+   ],
+   "additionalProperties": false
+  },
+  "Wire99": {
+   "type": "object",
+   "properties": {
+    "csrf": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "csrf"
+   ],
+   "additionalProperties": false
+  },
+  "Wire100": {
+   "type": "object",
+   "properties": {
+    "token": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token",
+    "password"
+   ],
+   "additionalProperties": false
+  },
+  "Wire101": {
+   "type": "object",
+   "properties": {
+    "verificationUrl": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Wire102": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "email"
+   ],
+   "additionalProperties": false
+  },
+  "Wire103": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "message"
+   ],
+   "additionalProperties": false
+  },
+  "Wire105": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "number"
+    },
+    "pages": {
+     "type": "number"
+    },
+    "models": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "start",
+    "pages",
+    "models"
+   ],
+   "additionalProperties": false
+  },
+  "Wire108": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "page"
+      },
+      {
+       "type": "string",
+       "const": "draft"
+      },
+      {
+       "type": "string",
+       "const": "model"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "proposal"
+      }
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "space": {
+     "type": "string"
+    },
+    "href": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    },
+    "actor": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "title",
+    "space",
+    "href",
+    "updated"
+   ],
+   "additionalProperties": false
+  },
+  "Wire107": {
+   "type": "object",
+   "properties": {
+    "total": {
+     "type": "number"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire108"
+     }
+    }
+   },
+   "required": [
+    "total",
+    "items"
+   ],
+   "additionalProperties": false
+  },
+  "Wire106": {
+   "type": "object",
+   "properties": {
+    "recent": {
+     "$ref": "#/components/schemas/Wire107"
+    },
+    "drafts": {
+     "$ref": "#/components/schemas/Wire107"
+    },
+    "reviews": {
+     "$ref": "#/components/schemas/Wire107"
+    },
+    "watching": {
+     "$ref": "#/components/schemas/Wire107"
+    }
+   },
+   "required": [
+    "recent",
+    "drafts",
+    "reviews",
+    "watching"
+   ],
+   "additionalProperties": false
+  },
+  "Wire104": {
+   "type": "object",
+   "properties": {
+    "days": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire105"
+     }
+    },
+    "feeds": {
+     "$ref": "#/components/schemas/Wire106"
+    }
+   },
+   "required": [
+    "days",
+    "feeds"
+   ],
+   "additionalProperties": false
+  },
+  "Wire111": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire110": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      }
+     ]
+    },
+    "via": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire111"
+     }
+    },
+    "canExport": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "organization"
+      },
+      {
+       "type": "string",
+       "const": "project"
+      },
+      {
+       "type": "string",
+       "const": "space"
+      }
+     ]
+    },
+    "parent_id": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "created_at": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "role",
+    "via",
+    "canExport",
+    "id",
+    "kind",
+    "parent_id",
+    "name",
+    "description",
+    "created_at"
+   ],
+   "additionalProperties": false
+  },
+  "Wire113": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "days": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "required": [
+    "versions",
+    "days"
+   ],
+   "additionalProperties": false
+  },
+  "Wire112": {
+   "type": "object",
+   "properties": {
+    "history": {
+     "$ref": "#/components/schemas/Wire113"
+    },
+    "jira": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "organization": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "project": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    },
+    "space": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "organization",
+    "project",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire114": {
+   "type": "object",
+   "properties": {
+    "organization": {
+     "type": "number"
+    },
+    "project": {
+     "type": "number"
+    },
+    "space": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "organization",
+    "project",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire109": {
+   "type": "object",
+   "properties": {
+    "resources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire110"
+     }
+    },
+    "plan": {
+     "$ref": "#/components/schemas/Wire112"
+    },
+    "owned": {
+     "$ref": "#/components/schemas/Wire114"
+    }
+   },
+   "required": [
+    "resources",
+    "plan",
+    "owned"
+   ],
+   "additionalProperties": false
+  },
+  "Wire115": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "organization"
+      },
+      {
+       "type": "string",
+       "const": "project"
+      },
+      {
+       "type": "string",
+       "const": "space"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "parentId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire118": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "content": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "content"
+   ],
+   "additionalProperties": false
+  },
+  "Wire117": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "format": {
+     "type": "string",
+     "const": "omnidocs-workspace"
+    },
+    "version": {
+     "type": "number"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire118"
+     }
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "format",
+    "version",
+    "files"
+   ],
+   "additionalProperties": false
+  },
+  "Wire116": {
+   "type": "object",
+   "properties": {
+    "parentId": {
+     "type": "string"
+    },
+    "bundle": {
+     "$ref": "#/components/schemas/Wire117"
+    }
+   },
+   "required": [
+    "parentId",
+    "bundle"
+   ],
+   "additionalProperties": false
+  },
+  "Wire120": {
+   "type": "object",
+   "properties": {
+    "scopeId": {
+     "type": "string"
+    },
+    "scopeName": {
+     "type": "string"
+    },
+    "inherited": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "scopeId",
+    "scopeName",
+    "inherited",
+    "id",
+    "email",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire119": {
+   "type": "object",
+   "properties": {
+    "members": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire120"
+     }
+    },
+    "invitations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "shares": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    }
+   },
+   "required": [
+    "members",
+    "invitations",
+    "shares"
+   ],
+   "additionalProperties": false
+  },
+  "Wire121": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      }
+     ]
+    }
+   },
+   "required": [
+    "email",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire122": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "queued": {
+     "type": "boolean"
+    },
+    "invitationUrl": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "queued",
+    "invitationUrl"
+   ],
+   "additionalProperties": false
+  },
+  "Wire124": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "number"
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "role",
+    "expires",
+    "name",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "Wire123": {
+   "type": "object",
+   "properties": {
+    "invitations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire124"
+     }
+    }
+   },
+   "required": [
+    "invitations"
+   ],
+   "additionalProperties": false
+  },
+  "Wire126": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "content": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "content"
+   ],
+   "additionalProperties": false
+  },
+  "Wire125": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "files"
+   ],
+   "additionalProperties": false
+  },
+  "Wire127": {
+   "type": "object",
+   "properties": {
+    "editToken": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "string"
+    },
+    "reviewRequired": {
+     "type": "boolean"
+    },
+    "canCreateCodeView": {
+     "type": "boolean"
+    },
+    "writable": {
+     "type": "boolean"
+    },
+    "permission": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      }
+     ]
+    }
+   },
+   "required": [
+    "files",
+    "name",
+    "description",
+    "revision",
+    "reviewRequired",
+    "canCreateCodeView",
+    "writable",
+    "permission"
+   ],
+   "additionalProperties": false
+  },
+  "Wire128": {
+   "type": "object",
+   "properties": {
+    "resource": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "resource"
+   ],
+   "additionalProperties": false
+  },
+  "Wire130": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "content": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "content"
+   ],
+   "additionalProperties": false
+  },
+  "Wire129": {
+   "type": "object",
+   "properties": {
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire130"
+     }
+    },
+    "revision": {
+     "type": "string"
+    },
+    "changed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "backup": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "files",
+    "revision",
+    "changed",
+    "backup"
+   ],
+   "additionalProperties": false
+  },
+  "Wire131": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire132": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "public"
+      },
+      {
+       "type": "string",
+       "const": "restricted"
+      }
+     ]
+    },
+    "view": {
+     "type": "string"
+    },
+    "emails": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "days": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "additionalProperties": false
+  },
+  "Wire133": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "queued": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "url",
+    "queued"
+   ],
+   "additionalProperties": false
+  },
+  "Wire137": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "area": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "backend"
+      },
+      {
+       "type": "string",
+       "const": "frontend"
+      },
+      {
+       "type": "string",
+       "const": "shared"
+      }
+     ]
+    },
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    },
+    "ref": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "area",
+    "provider",
+    "ref",
+    "url"
+   ],
+   "additionalProperties": false
+  },
+  "Wire136": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "const": "project"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "home": {
+     "type": "string"
+    },
+    "repositories": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire137"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name",
+    "description",
+    "home",
+    "repositories"
+   ],
+   "additionalProperties": false
+  },
+  "Wire140": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "Wire141": {
+   "type": "object",
+   "properties": {
+    "protocol": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "sql"
+      },
+      {
+       "type": "string",
+       "const": "rest"
+      },
+      {
+       "type": "string",
+       "const": "grpc"
+      },
+      {
+       "type": "string",
+       "const": "tcp"
+      },
+      {
+       "type": "string",
+       "const": "websocket"
+      },
+      {
+       "type": "string",
+       "const": "http"
+      },
+      {
+       "type": "string",
+       "const": "amqp"
+      },
+      {
+       "type": "string",
+       "const": "kafka"
+      },
+      {
+       "type": "string",
+       "const": "mqtt"
+      },
+      {
+       "type": "string",
+       "const": "configuration"
+      },
+      {
+       "type": "string",
+       "const": "messaging"
+      },
+      {
+       "type": "string",
+       "const": "other"
+      }
+     ]
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "direct"
+      },
+      {
+       "type": "string",
+       "const": "brokered"
+      },
+      {
+       "type": "string",
+       "const": "logical"
+      }
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire139": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "properties": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "protocol": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "communication": {
+     "$ref": "#/components/schemas/Wire141"
+    }
+   },
+   "required": [
+    "id",
+    "target",
+    "label",
+    "payload",
+    "properties"
+   ],
+   "additionalProperties": false
+  },
+  "Wire143": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "number"
+    },
+    "end": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "start"
+   ],
+   "additionalProperties": false
+  },
+  "Wire142": {
+   "type": "object",
+   "properties": {
+    "repository": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "file"
+      },
+      {
+       "type": "string",
+       "const": "directory"
+      }
+     ]
+    },
+    "gitProvider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    },
+    "gitlabUrl": {
+     "type": "string"
+    },
+    "symbol": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "lines": {
+     "$ref": "#/components/schemas/Wire143"
+    }
+   },
+   "required": [
+    "repository",
+    "path",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "Wire144": {
+   "type": "object",
+   "properties": {
+    "language": {
+     "type": "string"
+    },
+    "architecture": {
+     "type": "string"
+    },
+    "packageName": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "methods": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "snippet": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire138": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "person"
+      },
+      {
+       "type": "string",
+       "const": "system"
+      },
+      {
+       "type": "string",
+       "const": "external"
+      },
+      {
+       "type": "string",
+       "const": "container"
+      },
+      {
+       "type": "string",
+       "const": "database"
+      },
+      {
+       "type": "string",
+       "const": "queue"
+      },
+      {
+       "type": "string",
+       "const": "component"
+      },
+      {
+       "type": "string",
+       "const": "deployment"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "relationships": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire139"
+     }
+    },
+    "code": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire142"
+     }
+    },
+    "properties": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "parent": {
+     "type": "string"
+    },
+    "technology": {
+     "type": "string"
+    },
+    "owner": {
+     "type": "string"
+    },
+    "implementation": {
+     "$ref": "#/components/schemas/Wire144"
+    },
+    "body": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "raw": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name",
+    "description",
+    "tags",
+    "relationships",
+    "code",
+    "properties",
+    "body",
+    "source",
+    "raw"
+   ],
+   "additionalProperties": false
+  },
+  "Wire145": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "payload": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "properties": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "protocol": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "communication": {
+     "$ref": "#/components/schemas/Wire141"
+    },
+    "source": {
+     "type": "string"
+    },
+    "file": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "target",
+    "label",
+    "payload",
+    "properties",
+    "source",
+    "file"
+   ],
+   "additionalProperties": false
+  },
+  "Wire147": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "category": {
+     "type": "string"
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tone": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "sage"
+      },
+      {
+       "type": "string",
+       "const": "blue"
+      },
+      {
+       "type": "string",
+       "const": "amber"
+      },
+      {
+       "type": "string",
+       "const": "neutral"
+      }
+     ]
+    },
+    "parent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "description",
+    "category",
+    "nodes",
+    "tone"
+   ],
+   "additionalProperties": false
+  },
+  "Wire148": {
+   "type": "object",
+   "properties": {
+    "node": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "node",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Wire149": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "relationships": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "description",
+    "relationships"
+   ],
+   "additionalProperties": false
+  },
+  "Wire146": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "const": "view"
+    },
+    "name": {
+     "type": "string"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "container"
+      },
+      {
+       "type": "string",
+       "const": "component"
+      },
+      {
+       "type": "string",
+       "const": "deployment"
+      },
+      {
+       "type": "string",
+       "const": "context"
+      },
+      {
+       "type": "string",
+       "const": "dataflow"
+      },
+      {
+       "type": "string",
+       "const": "bpmn"
+      }
+     ]
+    },
+    "description": {
+     "type": "string"
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "direction": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "RIGHT"
+      },
+      {
+       "type": "string",
+       "const": "DOWN"
+      }
+     ]
+    },
+    "bindings": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "boundaries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire147"
+     }
+    },
+    "entryPoints": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire148"
+     }
+    },
+    "flows": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire149"
+     }
+    },
+    "omnidocsSchemaVersion": {
+     "type": "number"
+    },
+    "scope": {
+     "type": "string"
+    },
+    "parentView": {
+     "type": "string"
+    },
+    "relationships": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "navigationLevel": {
+     "type": "number"
+    },
+    "layout": {
+     "type": "string",
+     "const": "levels"
+    },
+    "body": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "raw": {
+     "type": "string"
+    },
+    "bpmn": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name",
+    "type",
+    "description",
+    "nodes",
+    "direction",
+    "bindings",
+    "boundaries",
+    "entryPoints",
+    "flows",
+    "body",
+    "source",
+    "raw"
+   ],
+   "additionalProperties": false
+  },
+  "Wire150": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "type": "string",
+     "const": "structurizr-json"
+    },
+    "source": {
+     "type": "string"
+    },
+    "authoritativeSource": {
+     "type": "string"
+    },
+    "integrity": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "verified"
+      },
+      {
+       "type": "string",
+       "const": "not-available"
+      }
+     ]
+    },
+    "inspectionSeverity": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "error"
+      },
+      {
+       "type": "string",
+       "const": "warning"
+      }
+     ]
+    },
+    "notes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "format",
+    "source",
+    "integrity",
+    "notes"
+   ],
+   "additionalProperties": false
+  },
+  "Wire135": {
+   "type": "object",
+   "properties": {
+    "project": {
+     "$ref": "#/components/schemas/Wire136"
+    },
+    "entities": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire138"
+     }
+    },
+    "relations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire145"
+     }
+    },
+    "views": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire146"
+     }
+    },
+    "errors": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "fileCount": {
+     "type": "number"
+    },
+    "importInfo": {
+     "$ref": "#/components/schemas/Wire150"
+    }
+   },
+   "required": [
+    "project",
+    "entities",
+    "relations",
+    "views",
+    "errors",
+    "fileCount"
+   ],
+   "additionalProperties": false
+  },
+  "Wire134": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {}
+    },
+    "projection": {
+     "$ref": "#/components/schemas/Wire135"
+    },
+    "writable": {
+     "type": "boolean"
+    },
+    "shared": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "files",
+    "projection",
+    "writable",
+    "shared"
+   ],
+   "additionalProperties": false
+  },
+  "Wire151": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    },
+    "revision": {
+     "type": "string"
+    },
+    "writable": {
+     "type": "boolean"
+    },
+    "shared": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "files",
+    "revision",
+    "writable",
+    "shared"
+   ],
+   "additionalProperties": false
+  },
+  "Wire153": {
+   "type": "object",
+   "properties": {
+    "kind": {},
+    "name": {},
+    "id": {
+     "type": "string"
+    },
+    "space": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "space"
+   ],
+   "additionalProperties": false
+  },
+  "Wire152": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {}
+    },
+    "records": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire153"
+     }
+    }
+   },
+   "required": [
+    "items",
+    "records"
+   ],
+   "additionalProperties": false
+  },
+  "Wire154": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      }
+     ]
+    },
+    "spaces": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "url": {
+     "type": "string"
+    },
+    "record": {
+     "type": "string"
+    },
+    "intervalMinutes": {
+     "type": "number"
+    },
+    "token": {
+     "type": "string"
+    },
+    "hook": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "spaces",
+    "url"
+   ],
+   "additionalProperties": false
+  },
+  "Wire156": {
+   "type": "object",
+   "properties": {
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "approved": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "server",
+    "provider",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire158": {
+   "type": "object",
+   "properties": {
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    },
+    "id": {
+     "type": "number"
+    },
+    "path": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "branch": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "path",
+    "url",
+    "branch"
+   ],
+   "additionalProperties": false
+  },
+  "Wire157": {
+   "type": "object",
+   "properties": {
+    "connection": {
+     "type": "string"
+    },
+    "server": {
+     "type": "string"
+    },
+    "project": {
+     "$ref": "#/components/schemas/Wire158"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "area": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "connection",
+    "server",
+    "project",
+    "ref",
+    "area",
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire159": {
+   "type": "object",
+   "properties": {
+    "project": {},
+    "id": {
+     "type": "string"
+    },
+    "space": {
+     "type": "string"
+    },
+    "connection_id": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "space",
+    "connection_id",
+    "revision"
+   ],
+   "additionalProperties": false
+  },
+  "Wire155": {
+   "type": "object",
+   "properties": {
+    "githubOAuth": {
+     "type": "boolean"
+    },
+    "servers": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "providers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire156"
+     }
+    },
+    "shared": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire157"
+     }
+    },
+    "connections": {
+     "type": "array",
+     "items": {}
+    },
+    "bindings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire159"
+     }
+    }
+   },
+   "required": [
+    "githubOAuth",
+    "servers",
+    "providers",
+    "shared",
+    "connections",
+    "bindings"
+   ],
+   "additionalProperties": false
+  },
+  "Wire160": {
+   "type": "object",
+   "properties": {
+    "search": {
+     "type": "string"
+    },
+    "page": {
+     "type": "number"
+    },
+    "connection": {
+     "type": "string"
+    },
+    "op": {
+     "type": "string",
+     "const": "browse"
+    }
+   },
+   "required": [
+    "search",
+    "page",
+    "connection",
+    "op"
+   ],
+   "additionalProperties": false
+  },
+  "Wire162": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "area": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "backend"
+      },
+      {
+       "type": "string",
+       "const": "frontend"
+      },
+      {
+       "type": "string",
+       "const": "shared"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "ref",
+    "area"
+   ],
+   "additionalProperties": false
+  },
+  "Wire161": {
+   "type": "object",
+   "properties": {
+    "projects": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire162"
+     }
+    },
+    "connection": {
+     "type": "string"
+    },
+    "op": {
+     "type": "string",
+     "const": "attach"
+    }
+   },
+   "required": [
+    "projects",
+    "connection",
+    "op"
+   ],
+   "additionalProperties": false
+  },
+  "Wire165": {
+   "type": "object",
+   "properties": {
+    "entity": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "entity",
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Wire166": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "by": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "reason"
+   ],
+   "additionalProperties": false
+  },
+  "Wire164": {
+   "type": "object",
+   "properties": {
+    "root": {
+     "type": "string"
+    },
+    "interval": {
+     "type": "number"
+    },
+    "excludes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tests": {
+     "type": "boolean"
+    },
+    "generated": {
+     "type": "boolean"
+    },
+    "private": {
+     "type": "boolean"
+    },
+    "constants": {
+     "type": "boolean"
+    },
+    "area": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "backend"
+      },
+      {
+       "type": "string",
+       "const": "frontend"
+      },
+      {
+       "type": "string",
+       "const": "shared"
+      }
+     ]
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire165"
+     }
+    },
+    "ignored": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire166"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire163": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "configure"
+    },
+    "id": {
+     "type": "string"
+    },
+    "rules": {
+     "$ref": "#/components/schemas/Wire164"
+    },
+    "previous": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "rules",
+    "previous"
+   ],
+   "additionalProperties": false
+  },
+  "Wire167": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "hook"
+      },
+      {
+       "type": "string",
+       "const": "sync"
+      },
+      {
+       "type": "string",
+       "const": "remove"
+      },
+      {
+       "type": "string",
+       "const": "disable-hook"
+      },
+      {
+       "type": "string",
+       "const": "ack"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "sha": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire168": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string"
+    },
+    "ticket": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "state",
+    "ticket",
+    "url"
+   ],
+   "additionalProperties": false
+  },
+  "Wire169": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "Wire175": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "owner": {
+     "type": "string"
+    },
+    "signature": {
+     "type": "string"
+    },
+    "line": {
+     "type": "number"
+    },
+    "end": {
+     "type": "number"
+    },
+    "hash": {
+     "type": "string"
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "private": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "key",
+    "path",
+    "name",
+    "kind",
+    "signature",
+    "line",
+    "end",
+    "hash",
+    "refs",
+    "private"
+   ],
+   "additionalProperties": false
+  },
+  "Wire174": {
+   "type": "object",
+   "properties": {
+    "sha": {
+     "type": "string"
+    },
+    "symbols": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire175"
+     }
+    },
+    "warning": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "sha",
+    "symbols"
+   ],
+   "additionalProperties": false
+  },
+  "Wire173": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "$ref": "#/components/schemas/Wire174"
+   }
+  },
+  "Wire172": {
+   "type": "object",
+   "properties": {
+    "pathsOnly": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sha": {
+     "type": "string"
+    },
+    "at": {
+     "type": "number"
+    },
+    "files": {
+     "$ref": "#/components/schemas/Wire173"
+    }
+   },
+   "required": [
+    "sha",
+    "at",
+    "files"
+   ],
+   "additionalProperties": false
+  },
+  "Wire176": {
+   "type": "object",
+   "properties": {
+    "at": {
+     "type": "number"
+    },
+    "sha": {
+     "type": "string"
+    },
+    "error": {
+     "type": "string"
+    },
+    "changes": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "at",
+    "changes"
+   ],
+   "additionalProperties": false
+  },
+  "Wire178": {
+   "type": "object",
+   "properties": {
+    "entity": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "entity",
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Wire179": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "by": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "reason"
+   ],
+   "additionalProperties": false
+  },
+  "Wire177": {
+   "type": "object",
+   "properties": {
+    "root": {
+     "type": "string"
+    },
+    "interval": {
+     "type": "number"
+    },
+    "excludes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tests": {
+     "type": "boolean"
+    },
+    "generated": {
+     "type": "boolean"
+    },
+    "private": {
+     "type": "boolean"
+    },
+    "constants": {
+     "type": "boolean"
+    },
+    "area": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "backend"
+      },
+      {
+       "type": "string",
+       "const": "frontend"
+      },
+      {
+       "type": "string",
+       "const": "shared"
+      }
+     ]
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire178"
+     }
+    },
+    "ignored": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire179"
+     }
+    }
+   },
+   "required": [
+    "root",
+    "interval",
+    "excludes",
+    "tests",
+    "generated",
+    "private",
+    "constants",
+    "area",
+    "scopes",
+    "ignored"
+   ],
+   "additionalProperties": false
+  },
+  "Wire171": {
+   "type": "object",
+   "properties": {
+    "current": {
+     "$ref": "#/components/schemas/Wire172"
+    },
+    "baseline": {
+     "$ref": "#/components/schemas/Wire172"
+    },
+    "history": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire176"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "project": {
+     "$ref": "#/components/schemas/Wire158"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "rules": {
+     "$ref": "#/components/schemas/Wire177"
+    },
+    "status": {
+     "type": "string"
+    },
+    "last": {
+     "type": "number"
+    },
+    "sha": {
+     "type": "string"
+    },
+    "error": {
+     "type": "string"
+    },
+    "changes": {
+     "type": "number"
+    },
+    "hook": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "project",
+    "ref",
+    "rules",
+    "status",
+    "last",
+    "changes",
+    "hook"
+   ],
+   "additionalProperties": false
+  },
+  "Wire170": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "string"
+    },
+    "owner": {
+     "type": "boolean"
+    },
+    "repos": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire171"
+     }
+    }
+   },
+   "required": [
+    "version",
+    "owner",
+    "repos"
+   ],
+   "additionalProperties": false
+  },
+  "Wire180": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "sha": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "id",
+    "sha"
+   ],
+   "additionalProperties": false
+  },
+  "Wire181": {
+   "type": "object",
+   "properties": {
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "sha": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "paths",
+    "id",
+    "sha"
+   ],
+   "additionalProperties": false
+  },
+  "Wire183": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "Wire182": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire183"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire184": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire186": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "approved": {
+     "type": "boolean"
+    },
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "status",
+    "server",
+    "provider",
+    "name",
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire187": {
+   "type": "object",
+   "properties": {
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    }
+   },
+   "required": [
+    "server",
+    "provider"
+   ],
+   "additionalProperties": false
+  },
+  "Wire185": {
+   "type": "object",
+   "properties": {
+    "servers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire186"
+     }
+    },
+    "approved": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire187"
+     }
+    }
+   },
+   "required": [
+    "servers",
+    "approved"
+   ],
+   "additionalProperties": false
+  },
+  "Wire188": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "create"
+    },
+    "name": {
+     "type": "string"
+    },
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    }
+   },
+   "required": [
+    "op",
+    "name",
+    "server"
+   ],
+   "additionalProperties": false
+  },
+  "Wire189": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "proposals": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "reviewRequired": {
+     "type": "boolean"
+    },
+    "canManage": {
+     "type": "boolean"
+    },
+    "reviewers": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "versions",
+    "proposals",
+    "reviewRequired",
+    "canManage",
+    "reviewers"
+   ],
+   "additionalProperties": false
+  },
+  "Wire190": {
+   "type": "object",
+   "properties": {
+    "required": {
+     "type": "boolean"
+    },
+    "emails": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "required"
+   ],
+   "additionalProperties": false
+  },
+  "Wire191": {
+   "type": "object",
+   "properties": {
+    "required": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "required"
+   ],
+   "additionalProperties": false
+  },
+  "Wire192": {
+   "type": "object",
+   "properties": {
+    "before": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    },
+    "after": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    }
+   },
+   "required": [
+    "before",
+    "after"
+   ],
+   "additionalProperties": false
+  },
+  "Wire193": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "pin"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "action",
+    "pinned"
+   ],
+   "additionalProperties": false
+  },
+  "Wire194": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "restore"
+    },
+    "head": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "head"
+   ],
+   "additionalProperties": false
+  },
+  "Wire195": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "pending": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "pending"
+   ],
+   "additionalProperties": false
+  },
+  "Wire198": {
+   "type": "object",
+   "properties": {
+    "language": {
+     "type": "string"
+    },
+    "architecture": {
+     "type": "string"
+    },
+    "packageName": {
+     "type": "string"
+    },
+    "fields": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "methods": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "snippet": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire200": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "number"
+    },
+    "end": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "start"
+   ],
+   "additionalProperties": false
+  },
+  "Wire199": {
+   "type": "object",
+   "properties": {
+    "repository": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "gitProvider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    },
+    "gitlabUrl": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "file"
+      },
+      {
+       "type": "string",
+       "const": "directory"
+      }
+     ]
+    },
+    "symbol": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "lines": {
+     "$ref": "#/components/schemas/Wire200"
+    }
+   },
+   "required": [
+    "repository",
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "Wire197": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "entity.create"
+      },
+      {
+       "type": "string",
+       "const": "entity.update"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "person"
+      },
+      {
+       "type": "string",
+       "const": "system"
+      },
+      {
+       "type": "string",
+       "const": "external"
+      },
+      {
+       "type": "string",
+       "const": "container"
+      },
+      {
+       "type": "string",
+       "const": "database"
+      },
+      {
+       "type": "string",
+       "const": "queue"
+      },
+      {
+       "type": "string",
+       "const": "component"
+      },
+      {
+       "type": "string",
+       "const": "deployment"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "elementType": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "function"
+      },
+      {
+       "type": "string",
+       "const": "type"
+      },
+      {
+       "type": "string",
+       "const": "enum"
+      },
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "person"
+      },
+      {
+       "type": "string",
+       "const": "system"
+      },
+      {
+       "type": "string",
+       "const": "external"
+      },
+      {
+       "type": "string",
+       "const": "database"
+      },
+      {
+       "type": "string",
+       "const": "component"
+      },
+      {
+       "type": "string",
+       "const": "deployment"
+      },
+      {
+       "type": "string",
+       "const": "app"
+      },
+      {
+       "type": "string",
+       "const": "webapp"
+      },
+      {
+       "type": "string",
+       "const": "mobileapp"
+      },
+      {
+       "type": "string",
+       "const": "api"
+      },
+      {
+       "type": "string",
+       "const": "worker"
+      },
+      {
+       "type": "string",
+       "const": "cache"
+      },
+      {
+       "type": "string",
+       "const": "broker"
+      },
+      {
+       "type": "string",
+       "const": "storage"
+      },
+      {
+       "type": "string",
+       "const": "controller"
+      },
+      {
+       "type": "string",
+       "const": "service"
+      },
+      {
+       "type": "string",
+       "const": "repository"
+      },
+      {
+       "type": "string",
+       "const": "adapter"
+      },
+      {
+       "type": "string",
+       "const": "class"
+      },
+      {
+       "type": "string",
+       "const": "interface"
+      },
+      {
+       "type": "string",
+       "const": "struct"
+      },
+      {
+       "type": "string",
+       "const": "package"
+      },
+      {
+       "type": "string",
+       "const": "module"
+      },
+      {
+       "type": "string",
+       "const": "constant"
+      },
+      {
+       "type": "string",
+       "const": "channel"
+      },
+      {
+       "type": "string",
+       "const": "goroutine"
+      },
+      {
+       "type": "string",
+       "const": "k8s-cluster"
+      },
+      {
+       "type": "string",
+       "const": "k8s-namespace"
+      },
+      {
+       "type": "string",
+       "const": "k8s-control-plane"
+      },
+      {
+       "type": "string",
+       "const": "k8s-node"
+      },
+      {
+       "type": "string",
+       "const": "k8s-apiserver"
+      },
+      {
+       "type": "string",
+       "const": "k8s-etcd"
+      },
+      {
+       "type": "string",
+       "const": "k8s-scheduler"
+      },
+      {
+       "type": "string",
+       "const": "k8s-controller"
+      },
+      {
+       "type": "string",
+       "const": "k8s-cloud-controller"
+      },
+      {
+       "type": "string",
+       "const": "k8s-kubelet"
+      },
+      {
+       "type": "string",
+       "const": "k8s-proxy"
+      },
+      {
+       "type": "string",
+       "const": "k8s-runtime"
+      },
+      {
+       "type": "string",
+       "const": "k8s-operator"
+      },
+      {
+       "type": "string",
+       "const": "k8s-crd"
+      },
+      {
+       "type": "string",
+       "const": "k8s-deployment"
+      },
+      {
+       "type": "string",
+       "const": "k8s-pod"
+      },
+      {
+       "type": "string",
+       "const": "k8s-container"
+      },
+      {
+       "type": "string",
+       "const": "k8s-statefulset"
+      },
+      {
+       "type": "string",
+       "const": "k8s-daemonset"
+      },
+      {
+       "type": "string",
+       "const": "k8s-replicaset"
+      },
+      {
+       "type": "string",
+       "const": "k8s-job"
+      },
+      {
+       "type": "string",
+       "const": "k8s-cronjob"
+      },
+      {
+       "type": "string",
+       "const": "k8s-hpa"
+      },
+      {
+       "type": "string",
+       "const": "k8s-pdb"
+      },
+      {
+       "type": "string",
+       "const": "k8s-service"
+      },
+      {
+       "type": "string",
+       "const": "k8s-endpointslice"
+      },
+      {
+       "type": "string",
+       "const": "k8s-ingress"
+      },
+      {
+       "type": "string",
+       "const": "k8s-gateway"
+      },
+      {
+       "type": "string",
+       "const": "k8s-gatewayclass"
+      },
+      {
+       "type": "string",
+       "const": "k8s-httproute"
+      },
+      {
+       "type": "string",
+       "const": "k8s-networkpolicy"
+      },
+      {
+       "type": "string",
+       "const": "k8s-dns"
+      },
+      {
+       "type": "string",
+       "const": "k8s-cni"
+      },
+      {
+       "type": "string",
+       "const": "k8s-pv"
+      },
+      {
+       "type": "string",
+       "const": "k8s-pvc"
+      },
+      {
+       "type": "string",
+       "const": "k8s-storageclass"
+      },
+      {
+       "type": "string",
+       "const": "k8s-csi"
+      },
+      {
+       "type": "string",
+       "const": "k8s-configmap"
+      },
+      {
+       "type": "string",
+       "const": "k8s-secret"
+      },
+      {
+       "type": "string",
+       "const": "k8s-serviceaccount"
+      },
+      {
+       "type": "string",
+       "const": "k8s-role"
+      },
+      {
+       "type": "string",
+       "const": "k8s-rolebinding"
+      },
+      {
+       "type": "string",
+       "const": "k8s-quota"
+      },
+      {
+       "type": "string",
+       "const": "k8s-admission"
+      },
+      {
+       "type": "string",
+       "const": "infra-server"
+      },
+      {
+       "type": "string",
+       "const": "infra-vm"
+      },
+      {
+       "type": "string",
+       "const": "infra-network"
+      },
+      {
+       "type": "string",
+       "const": "infra-subnet"
+      },
+      {
+       "type": "string",
+       "const": "infra-load-balancer"
+      },
+      {
+       "type": "string",
+       "const": "infra-firewall"
+      },
+      {
+       "type": "string",
+       "const": "infra-dns"
+      },
+      {
+       "type": "string",
+       "const": "infra-proxy"
+      },
+      {
+       "type": "string",
+       "const": "infra-database"
+      },
+      {
+       "type": "string",
+       "const": "infra-cache"
+      },
+      {
+       "type": "string",
+       "const": "infra-queue"
+      },
+      {
+       "type": "string",
+       "const": "infra-object-storage"
+      },
+      {
+       "type": "string",
+       "const": "infra-block-storage"
+      },
+      {
+       "type": "string",
+       "const": "infra-registry"
+      },
+      {
+       "type": "string",
+       "const": "infra-observability"
+      },
+      {
+       "type": "string",
+       "const": "infra-backup"
+      }
+     ]
+    },
+    "implementation": {
+     "$ref": "#/components/schemas/Wire198"
+    },
+    "mappings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire199"
+     }
+    },
+    "technology": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "viewId",
+    "kind",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire201": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "relation.create"
+      },
+      {
+       "type": "string",
+       "const": "relation.update"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "sourceHandle": {
+     "type": "string"
+    },
+    "targetHandle": {
+     "type": "string"
+    },
+    "includeEndpoints": {
+     "type": "boolean"
+    },
+    "protocol": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "viewId",
+    "source",
+    "target",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Wire202": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "view.create"
+    },
+    "id": {
+     "type": "string"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "scope": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "viewId",
+    "scope",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire203": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "flow.create"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire204": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "process.create"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire205": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "process.update"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "xml": {
+     "type": "string"
+    },
+    "bindings": {
+     "$ref": "#/components/schemas/Wire140"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "xml",
+    "bindings"
+   ],
+   "additionalProperties": false
+  },
+  "Wire206": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "deployment.create"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "parentView": {
+     "type": "string"
+    },
+    "scope": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "name",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "Wire207": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "flow.start"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "node": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "node"
+   ],
+   "additionalProperties": false
+  },
+  "Wire208": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "flow.remove"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "node": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "node"
+   ],
+   "additionalProperties": false
+  },
+  "Wire209": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "flow.link"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "relationship": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "relationship"
+   ],
+   "additionalProperties": false
+  },
+  "Wire210": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "flow.unlink"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "relationship": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "relationship"
+   ],
+   "additionalProperties": false
+  },
+  "Wire211": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "view.include"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "ids"
+   ],
+   "additionalProperties": false
+  },
+  "Wire214": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "zoom": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "zoom"
+   ],
+   "additionalProperties": false
+  },
+  "Wire216": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "x",
+    "y"
+   ],
+   "additionalProperties": false
+  },
+  "Wire215": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "$ref": "#/components/schemas/Wire216"
+   }
+  },
+  "Wire217": {
+   "type": "object",
+   "properties": {
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "width",
+    "height"
+   ],
+   "additionalProperties": false
+  },
+  "Wire218": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "tone": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "sage"
+      },
+      {
+       "type": "string",
+       "const": "blue"
+      },
+      {
+       "type": "string",
+       "const": "amber"
+      },
+      {
+       "type": "string",
+       "const": "neutral"
+      }
+     ]
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "collapsed": {
+     "type": "boolean"
+    },
+    "parent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "description",
+    "tone",
+    "nodes",
+    "collapsed"
+   ],
+   "additionalProperties": false
+  },
+  "Wire219": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "Wire221": {
+   "type": "object",
+   "properties": {
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "width",
+    "height"
+   ],
+   "additionalProperties": false
+  },
+  "Wire220": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "$ref": "#/components/schemas/Wire221"
+   }
+  },
+  "Wire222": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "auto"
+      },
+      {
+       "type": "string",
+       "const": "horizontal"
+      },
+      {
+       "type": "string",
+       "const": "vertical"
+      },
+      {
+       "type": "string",
+       "const": "row"
+      },
+      {
+       "type": "string",
+       "const": "column"
+      },
+      {
+       "type": "string",
+       "const": "grid"
+      }
+     ]
+    },
+    "spacing": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "compact"
+      },
+      {
+       "type": "string",
+       "const": "comfortable"
+      },
+      {
+       "type": "string",
+       "const": "wide"
+      }
+     ]
+    }
+   },
+   "required": [
+    "mode",
+    "spacing"
+   ],
+   "additionalProperties": false
+  },
+  "Wire213": {
+   "type": "object",
+   "properties": {
+    "viewport": {
+     "$ref": "#/components/schemas/Wire214"
+    },
+    "positions": {
+     "$ref": "#/components/schemas/Wire215"
+    },
+    "size": {
+     "$ref": "#/components/schemas/Wire217"
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire218"
+     }
+    },
+    "parents": {
+     "$ref": "#/components/schemas/Wire219"
+    },
+    "dimensions": {
+     "$ref": "#/components/schemas/Wire220"
+    },
+    "arrangement": {
+     "$ref": "#/components/schemas/Wire222"
+    },
+    "routing": {
+     "type": "string",
+     "const": "automatic"
+    }
+   },
+   "required": [
+    "viewport",
+    "positions",
+    "size"
+   ],
+   "additionalProperties": false
+  },
+  "Wire212": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "layout.save"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "key": {
+     "type": "string"
+    },
+    "layout": {
+     "$ref": "#/components/schemas/Wire213"
+    }
+   },
+   "required": [
+    "op",
+    "viewId",
+    "key",
+    "layout"
+   ],
+   "additionalProperties": false
+  },
+  "Wire223": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "workspace.organize"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "additionalProperties": false
+  },
+  "Wire224": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "entity.delete"
+    },
+    "id": {
+     "type": "string"
+    },
+    "viewId": {
+     "type": "string"
+    },
+    "cascade": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "viewId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire225": {
+   "type": "object",
+   "properties": {
+    "op": {
+     "type": "string",
+     "const": "relation.delete"
+    },
+    "id": {
+     "type": "string"
+    },
+    "viewId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "id",
+    "viewId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire196": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "string"
+    },
+    "commands": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wire197"
+       },
+       {
+        "$ref": "#/components/schemas/Wire201"
+       },
+       {
+        "$ref": "#/components/schemas/Wire202"
+       },
+       {
+        "$ref": "#/components/schemas/Wire203"
+       },
+       {
+        "$ref": "#/components/schemas/Wire204"
+       },
+       {
+        "$ref": "#/components/schemas/Wire205"
+       },
+       {
+        "$ref": "#/components/schemas/Wire206"
+       },
+       {
+        "$ref": "#/components/schemas/Wire207"
+       },
+       {
+        "$ref": "#/components/schemas/Wire208"
+       },
+       {
+        "$ref": "#/components/schemas/Wire209"
+       },
+       {
+        "$ref": "#/components/schemas/Wire210"
+       },
+       {
+        "$ref": "#/components/schemas/Wire211"
+       },
+       {
+        "$ref": "#/components/schemas/Wire212"
+       },
+       {
+        "$ref": "#/components/schemas/Wire223"
+       },
+       {
+        "$ref": "#/components/schemas/Wire224"
+       },
+       {
+        "$ref": "#/components/schemas/Wire225"
+       }
+      ]
+     }
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "revision",
+    "commands",
+    "title"
+   ],
+   "additionalProperties": false
+  },
+  "Wire226": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "revision"
+   ],
+   "additionalProperties": false
+  },
+  "Wire227": {
+   "type": "object",
+   "properties": {
+    "before": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    },
+    "after": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire126"
+     }
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "stale": {
+     "type": "boolean"
+    },
+    "canReview": {
+     "type": "boolean"
+    },
+    "canRebase": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "before",
+    "after",
+    "events",
+    "stale",
+    "canReview",
+    "canRebase"
+   ],
+   "additionalProperties": false
+  },
+  "Wire228": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "approve"
+      },
+      {
+       "type": "string",
+       "const": "request_changes"
+      },
+      {
+       "type": "string",
+       "const": "comment"
+      },
+      {
+       "type": "string",
+       "const": "rebase"
+      }
+     ]
+    },
+    "revision": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "revision"
+   ],
+   "additionalProperties": false
+  },
+  "Wire229": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "Wire230": {
+   "type": "object",
+   "properties": {
+    "site": {
+     "type": "string"
+    },
+    "projects": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "token": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "site",
+    "projects"
+   ],
+   "additionalProperties": false
+  },
+  "Wire231": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire232": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "site": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "site",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire233": {
+   "type": "object",
+   "properties": {
+    "enabled": {
+     "type": "boolean"
+    },
+    "site": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "enabled",
+    "site"
+   ],
+   "additionalProperties": false
+  },
+  "Wire234": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "summary": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "assignee": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "type": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire236": {
+   "type": "object",
+   "properties": {
+    "heading": {
+     "type": "string"
+    },
+    "index": {
+     "type": "number"
+    },
+    "row": {
+     "type": "number"
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "heading",
+    "index",
+    "refs"
+   ],
+   "additionalProperties": false
+  },
+  "Wire235": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "category": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "operations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire236"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "category"
+   ],
+   "additionalProperties": false
+  },
+  "Wire241": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "number"
+    },
+    "path": {
+     "type": "string"
+    },
+    "datatype": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ref"
+   ],
+   "additionalProperties": false
+  },
+  "Wire242": {
+   "type": "object",
+   "properties": {
+    "on": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "Click"
+      },
+      {
+       "type": "string",
+       "const": "Change"
+      },
+      {
+       "type": "string",
+       "const": "Submit"
+      },
+      {
+       "type": "string",
+       "const": "Load"
+      },
+      {
+       "type": "string",
+       "const": "Success"
+      },
+      {
+       "type": "string",
+       "const": "Error"
+      }
+     ]
+    },
+    "do": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "Toast"
+      },
+      {
+       "type": "string",
+       "const": "Navigate"
+      },
+      {
+       "type": "string",
+       "const": "Back"
+      },
+      {
+       "type": "string",
+       "const": "Open"
+      },
+      {
+       "type": "string",
+       "const": "Close"
+      },
+      {
+       "type": "string",
+       "const": "Show"
+      },
+      {
+       "type": "string",
+       "const": "Hide"
+      },
+      {
+       "type": "string",
+       "const": "Enable"
+      },
+      {
+       "type": "string",
+       "const": "Disable"
+      },
+      {
+       "type": "string",
+       "const": "Transition"
+      },
+      {
+       "type": "string",
+       "const": "Mock API"
+      },
+      {
+       "type": "string",
+       "const": "Set data"
+      }
+     ]
+    },
+    "target": {
+     "type": "string"
+    },
+    "condition": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "on",
+    "do"
+   ],
+   "additionalProperties": false
+  },
+  "Wire240": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "w": {
+     "type": "number"
+    },
+    "h": {
+     "type": "number"
+    },
+    "parent": {
+     "type": "string"
+    },
+    "folder": {
+     "type": "string"
+    },
+    "layout": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "Grid"
+      },
+      {
+       "type": "string",
+       "const": "Row"
+      },
+      {
+       "type": "string",
+       "const": "Column"
+      },
+      {
+       "type": "string",
+       "const": "Free"
+      }
+     ]
+    },
+    "gap": {
+     "type": "number"
+    },
+    "columns": {
+     "type": "number"
+    },
+    "fill": {
+     "type": "boolean"
+    },
+    "rtl": {
+     "type": "boolean"
+    },
+    "hidden": {
+     "type": "boolean"
+    },
+    "group": {
+     "type": "boolean"
+    },
+    "locked": {
+     "type": "boolean"
+    },
+    "symbol": {
+     "type": "string"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire241"
+     }
+    },
+    "states": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "enabled": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire242"
+     }
+    },
+    "field": {
+     "type": "string"
+    },
+    "format": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "number"
+      },
+      {
+       "type": "string",
+       "const": "password"
+      },
+      {
+       "type": "string",
+       "const": "email"
+      },
+      {
+       "type": "string",
+       "const": "text"
+      },
+      {
+       "type": "string",
+       "const": "mobile"
+      }
+     ]
+    },
+    "required": {
+     "type": "boolean"
+    },
+    "limit": {
+     "type": "number"
+    },
+    "error": {
+     "type": "string"
+    },
+    "data": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "text",
+    "x",
+    "y",
+    "w",
+    "h"
+   ],
+   "additionalProperties": false
+  },
+  "Wire243": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "parent": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire239": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "number"
+    },
+    "style": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "Sketch"
+      },
+      {
+       "type": "string",
+       "const": "Clean"
+      },
+      {
+       "type": "string",
+       "const": "Wireframe"
+      }
+     ]
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire240"
+     }
+    },
+    "folders": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire243"
+     }
+    },
+    "machine": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "version",
+    "style",
+    "boxes"
+   ],
+   "additionalProperties": false
+  },
+  "Wire244": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "from",
+    "to"
+   ],
+   "additionalProperties": false
+  },
+  "Wire247": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "schema": {
+     "type": "string"
+    },
+    "columns": {
+     "type": "string"
+    },
+    "keys": {
+     "type": "string"
+    },
+    "constraints": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "schema",
+    "columns",
+    "keys",
+    "constraints"
+   ],
+   "additionalProperties": false
+  },
+  "Wire248": {
+   "type": "object",
+   "properties": {
+    "adapter": {
+     "type": "string"
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "repository": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "sha": {
+     "type": "string"
+    },
+    "line": {
+     "type": "number"
+    },
+    "path": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "adapter",
+    "paths"
+   ],
+   "additionalProperties": false
+  },
+  "Wire246": {
+   "type": "object",
+   "properties": {
+    "shape": {
+     "$ref": "#/components/schemas/Wire247"
+    },
+    "source": {
+     "$ref": "#/components/schemas/Wire248"
+    }
+   },
+   "required": [
+    "shape",
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "Wire249": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "action": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "design"
+      },
+      {
+       "type": "string",
+       "const": "planned"
+      },
+      {
+       "type": "string",
+       "const": "ignore"
+      },
+      {
+       "type": "string",
+       "const": "accept"
+      }
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "design": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "action",
+    "reason"
+   ],
+   "additionalProperties": false
+  },
+  "Wire245": {
+   "type": "object",
+   "properties": {
+    "recovered": {
+     "type": "boolean"
+    },
+    "inventory": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "base": {
+     "$ref": "#/components/schemas/Wire246"
+    },
+    "version": {
+     "type": "number"
+    },
+    "accepted": {
+     "type": "number"
+    },
+    "review": {
+     "$ref": "#/components/schemas/Wire246"
+    },
+    "checked": {
+     "type": "number"
+    },
+    "notes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire249"
+     }
+    }
+   },
+   "required": [
+    "base",
+    "version",
+    "accepted",
+    "review",
+    "checked",
+    "notes"
+   ],
+   "additionalProperties": false
+  },
+  "Wire251": {
+   "type": "object",
+   "properties": {
+    "line": {
+     "type": "string"
+    },
+    "table": {
+     "type": "string"
+    },
+    "column": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "line",
+    "table",
+    "column",
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "Wire250": {
+   "type": "object",
+   "properties": {
+    "columns": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire251"
+     }
+    }
+   },
+   "required": [
+    "columns",
+    "refs"
+   ],
+   "additionalProperties": false
+  },
+  "Wire252": {
+   "type": "object",
+   "properties": {
+    "checked": {
+     "type": "number"
+    },
+    "failed": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "checked",
+    "failed"
+   ],
+   "additionalProperties": false
+  },
+  "Wire253": {
+   "type": "object",
+   "properties": {
+    "at": {
+     "type": "number"
+    },
+    "by": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "at",
+    "by",
+    "status",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "Wire238": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "number"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "path"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      },
+      {
+       "type": "string",
+       "const": "machine"
+      },
+      {
+       "type": "string",
+       "const": "team"
+      },
+      {
+       "type": "string",
+       "const": "table"
+      },
+      {
+       "type": "string",
+       "const": "wireframe"
+      },
+      {
+       "type": "string",
+       "const": "sequence"
+      },
+      {
+       "type": "string",
+       "const": "release"
+      },
+      {
+       "type": "string",
+       "const": "event"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wire": {
+     "$ref": "#/components/schemas/Wire239"
+    },
+    "repairs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire244"
+     }
+    },
+    "id": {
+     "type": "string"
+    },
+    "tracking": {
+     "$ref": "#/components/schemas/Wire245"
+    },
+    "tableMeta": {
+     "$ref": "#/components/schemas/Wire250"
+    },
+    "pageGuards": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "missing": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "hashes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sync": {
+     "$ref": "#/components/schemas/Wire252"
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "activity": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire253"
+     }
+    },
+    "outdated": {
+     "type": "boolean"
+    },
+    "author": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    },
+    "versions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "revision",
+    "kind",
+    "name",
+    "fields",
+    "links",
+    "id",
+    "author",
+    "updated",
+    "versions"
+   ],
+   "additionalProperties": false
+  },
+  "Wire237": {
+   "type": "object",
+   "properties": {
+    "manage": {
+     "type": "boolean"
+    },
+    "org": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "teams": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire238"
+     }
+    }
+   },
+   "required": [
+    "manage",
+    "org",
+    "name",
+    "teams"
+   ],
+   "additionalProperties": false
+  },
+  "Wire254": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "number"
+    },
+    "author": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    },
+    "versions": {
+     "type": "array",
+     "items": {}
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "path"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      },
+      {
+       "type": "string",
+       "const": "machine"
+      },
+      {
+       "type": "string",
+       "const": "team"
+      },
+      {
+       "type": "string",
+       "const": "table"
+      },
+      {
+       "type": "string",
+       "const": "wireframe"
+      },
+      {
+       "type": "string",
+       "const": "sequence"
+      },
+      {
+       "type": "string",
+       "const": "release"
+      },
+      {
+       "type": "string",
+       "const": "event"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wire": {
+     "$ref": "#/components/schemas/Wire239"
+    },
+    "repairs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire244"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "revision",
+    "author",
+    "updated",
+    "versions",
+    "kind",
+    "name",
+    "fields",
+    "links"
+   ],
+   "additionalProperties": false
+  },
+  "Wire256": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "page"
+      },
+      {
+       "type": "string",
+       "const": "proposal"
+      },
+      {
+       "type": "string",
+       "const": "architecture"
+      },
+      {
+       "type": "string",
+       "const": "catalog"
+      },
+      {
+       "type": "string",
+       "const": "git"
+      }
+     ]
+    },
+    "kind": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "at": {
+     "type": "number"
+    },
+    "author": {
+     "type": "string"
+    },
+    "revision": {
+     "type": "number"
+    },
+    "label": {
+     "type": "string"
+    },
+    "pinned": {
+     "type": "boolean"
+    },
+    "detail": {
+     "type": "string"
+    },
+    "commit": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "source",
+    "kind",
+    "id",
+    "title",
+    "at",
+    "author",
+    "revision",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "Wire255": {
+   "type": "object",
+   "properties": {
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire256"
+     }
+    }
+   },
+   "required": [
+    "events"
+   ],
+   "additionalProperties": false
+  },
+  "Wire258": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "path"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      },
+      {
+       "type": "string",
+       "const": "machine"
+      },
+      {
+       "type": "string",
+       "const": "team"
+      },
+      {
+       "type": "string",
+       "const": "table"
+      },
+      {
+       "type": "string",
+       "const": "wireframe"
+      },
+      {
+       "type": "string",
+       "const": "sequence"
+      },
+      {
+       "type": "string",
+       "const": "release"
+      },
+      {
+       "type": "string",
+       "const": "event"
+      }
+     ]
+    },
+    "revision": {
+     "type": "number"
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tableMeta": {
+     "$ref": "#/components/schemas/Wire250"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "kind",
+    "revision",
+    "fields",
+    "links"
+   ],
+   "additionalProperties": false
+  },
+  "Wire257": {
+   "type": "object",
+   "properties": {
+    "tables": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire258"
+     }
+    },
+    "incomplete": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "tables",
+    "incomplete"
+   ],
+   "additionalProperties": false
+  },
+  "Wire260": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "number"
+    },
+    "author": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "revision",
+    "author",
+    "updated",
+    "pinned"
+   ],
+   "additionalProperties": false
+  },
+  "Wire259": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire260"
+     }
+    },
+    "owner": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "versions",
+    "owner"
+   ],
+   "additionalProperties": false
+  },
+  "Wire261": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wire": {
+     "$ref": "#/components/schemas/Wire239"
+    }
+   },
+   "required": [
+    "name",
+    "fields",
+    "links"
+   ],
+   "additionalProperties": false
+  },
+  "Wire262": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "$ref": "#/components/schemas/Wire245"
+    },
+    "name": {
+     "type": "string"
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wire": {
+     "$ref": "#/components/schemas/Wire239"
+    }
+   },
+   "required": [
+    "name",
+    "fields",
+    "links"
+   ],
+   "additionalProperties": false
+  },
+  "Wire263": {
+   "type": "object",
+   "properties": {
+    "disabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "disabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire265": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version",
+    "updated"
+   ],
+   "additionalProperties": false
+  },
+  "Wire264": {
+   "type": "object",
+   "properties": {
+    "release": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire265"
+      }
+     ]
+    }
+   },
+   "required": [
+    "release"
+   ],
+   "additionalProperties": false
+  },
+  "Wire266": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire238"
+     }
+    }
+   },
+   "required": [
+    "versions"
+   ],
+   "additionalProperties": false
+  },
+  "Wire267": {
+   "type": "object",
+   "properties": {
+    "versions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire238"
+     }
+    },
+    "before": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "versions"
+   ],
+   "additionalProperties": false
+  },
+  "Wire268": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      }
+     ]
+    },
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "fields"
+   ],
+   "additionalProperties": false
+  },
+  "Wire269": {
+   "type": "object",
+   "properties": {
+    "fields": {
+     "$ref": "#/components/schemas/Wire140"
+    }
+   },
+   "required": [
+    "fields"
+   ],
+   "additionalProperties": false
+  },
+  "Wire270": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    },
+    "directory": {
+     "type": "boolean"
+    },
+    "start": {
+     "type": "number"
+    },
+    "end": {
+     "type": "number"
+    },
+    "symbol": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "url",
+    "ref",
+    "path",
+    "directory",
+    "symbol"
+   ],
+   "additionalProperties": false
+  },
+  "Wire273": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "folder": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "Wire272": {
+   "type": "object",
+   "properties": {
+    "folders": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire243"
+     }
+    },
+    "pages": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire273"
+     }
+    }
+   },
+   "required": [
+    "folders",
+    "pages"
+   ],
+   "additionalProperties": false
+  },
+  "Wire271": {
+   "type": "object",
+   "properties": {
+    "outline": {
+     "$ref": "#/components/schemas/Wire272"
+    },
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "path"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      },
+      {
+       "type": "string",
+       "const": "machine"
+      },
+      {
+       "type": "string",
+       "const": "team"
+      },
+      {
+       "type": "string",
+       "const": "table"
+      },
+      {
+       "type": "string",
+       "const": "wireframe"
+      },
+      {
+       "type": "string",
+       "const": "sequence"
+      },
+      {
+       "type": "string",
+       "const": "release"
+      },
+      {
+       "type": "string",
+       "const": "event"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire274": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "additionalProperties": false
+  },
+  "Wire276": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "environment"
+      },
+      {
+       "type": "string",
+       "const": "repo"
+      },
+      {
+       "type": "string",
+       "const": "requirement"
+      }
+     ]
+    }
+   },
+   "required": [
+    "name",
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "Wire278": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "done": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "email",
+    "done"
+   ],
+   "additionalProperties": false
+  },
+  "Wire277": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/Wire278"
+    }
+   }
+  },
+  "Wire279": {
+   "type": "object",
+   "properties": {
+    "org": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "manage": {
+     "type": "boolean"
+    },
+    "teams": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire238"
+     }
+    }
+   },
+   "required": [
+    "org",
+    "name",
+    "manage",
+    "teams"
+   ],
+   "additionalProperties": false
+  },
+  "Wire280": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string"
+    },
+    "action": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target",
+    "action"
+   ],
+   "additionalProperties": false
+  },
+  "Wire275": {
+   "type": "object",
+   "properties": {
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire276"
+     }
+    },
+    "disabled": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire238"
+     }
+    },
+    "progress": {
+     "$ref": "#/components/schemas/Wire277"
+    },
+    "directory": {
+     "$ref": "#/components/schemas/Wire279"
+    },
+    "editable": {
+     "type": "boolean"
+    },
+    "email": {
+     "type": "string"
+    },
+    "personal": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire280"
+     }
+    }
+   },
+   "required": [
+    "sources",
+    "disabled",
+    "entries",
+    "progress",
+    "editable",
+    "email",
+    "personal"
+   ],
+   "additionalProperties": false
+  },
+  "Wire281": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "additionalProperties": false
+  },
+  "Wire282": {
+   "type": "object",
+   "properties": {
+    "detail": {
+     "type": "string"
+    },
+    "title": {
+     "type": "boolean"
+    },
+    "url": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "owner": {
+     "type": "string"
+    },
+    "technology": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "detail",
+    "title",
+    "url",
+    "kind",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire283": {
+   "type": "object",
+   "properties": {
+    "host": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "host",
+    "model"
+   ],
+   "additionalProperties": false
+  },
+  "Wire284": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire285": {
+   "type": "object",
+   "properties": {
+    "answer": {
+     "type": "string"
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire282"
+     }
+    }
+   },
+   "required": [
+    "answer",
+    "sources"
+   ],
+   "additionalProperties": false
+  },
+  "Wire286": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "space": {
+     "type": "string"
+    },
+    "page": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "actor": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "changes"
+      },
+      {
+       "type": "string",
+       "const": "approved"
+      },
+      {
+       "type": "string",
+       "const": "code"
+      },
+      {
+       "type": "string",
+       "const": "review"
+      },
+      {
+       "type": "string",
+       "const": "comment"
+      },
+      {
+       "type": "string",
+       "const": "due"
+      },
+      {
+       "type": "string",
+       "const": "mention"
+      },
+      {
+       "type": "string",
+       "const": "update"
+      },
+      {
+       "type": "string",
+       "const": "reply"
+      }
+     ]
+    },
+    "created": {
+     "type": "number"
+    },
+    "seen": {
+     "type": "number"
+    },
+    "thread": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "repo": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "space",
+    "page",
+    "title",
+    "actor",
+    "kind",
+    "created",
+    "seen",
+    "thread"
+   ],
+   "additionalProperties": false
+  },
+  "Wire288": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "Wire289": {
+   "type": "object",
+   "properties": {
+    "content": {},
+    "revision": {
+     "type": "string"
+    },
+    "base": {
+     "type": "number"
+    },
+    "updated": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "revision",
+    "base",
+    "updated"
+   ],
+   "additionalProperties": false
+  },
+  "Wire287": {
+   "type": "object",
+   "properties": {
+    "members": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire288"
+     }
+    },
+    "draft": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire289"
+      }
+     ]
+    }
+   },
+   "required": [
+    "members",
+    "draft"
+   ],
+   "additionalProperties": false
+  },
+  "Wire290": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "base": {
+     "type": "number"
+    },
+    "content": {},
+    "discard": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "revision",
+    "base"
+   ],
+   "additionalProperties": false
+  },
+  "Wire291": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "string"
+    },
+    "updated": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "revision",
+    "updated"
+   ],
+   "additionalProperties": false
+  },
+  "Wire295": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "commenter"
+      },
+      {
+       "type": "string",
+       "const": "none"
+      }
+     ]
+    }
+   },
+   "required": [
+    "email",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire294": {
+   "type": "object",
+   "properties": {
+    "inherit": {
+     "type": "boolean"
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire295"
+     }
+    }
+   },
+   "required": [
+    "inherit",
+    "rules"
+   ],
+   "additionalProperties": false
+  },
+  "Wire293": {
+   "type": "object",
+   "properties": {
+    "updated": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "parent": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      },
+      {
+       "type": "string",
+       "const": "commenter"
+      },
+      {
+       "type": "string",
+       "const": "none"
+      }
+     ]
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "archived": {
+     "type": "boolean"
+    },
+    "policy": {
+     "$ref": "#/components/schemas/Wire294"
+    }
+   },
+   "required": [
+    "updated",
+    "id",
+    "parent",
+    "title",
+    "version",
+    "role",
+    "refs",
+    "archived"
+   ],
+   "additionalProperties": false
+  },
+  "Wire292": {
+   "type": "object",
+   "properties": {
+    "rootRole": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "owner"
+      }
+     ]
+    },
+    "pages": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire293"
+     }
+    }
+   },
+   "required": [
+    "rootRole",
+    "pages"
+   ],
+   "additionalProperties": false
+  },
+  "Wire297": {
+   "type": "object",
+   "properties": {
+    "anchor": {},
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    },
+    "author": {
+     "type": "string"
+    },
+    "created": {
+     "type": "number"
+    },
+    "body": {
+     "type": "string"
+    },
+    "reply": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "resolved": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id",
+    "version",
+    "author",
+    "created",
+    "body",
+    "reply",
+    "resolved"
+   ],
+   "additionalProperties": false
+  },
+  "Wire296": {
+   "type": "object",
+   "properties": {
+    "watching": {
+     "type": "boolean"
+    },
+    "content": {},
+    "versions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "comments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire297"
+     }
+    }
+   },
+   "required": [
+    "watching",
+    "versions",
+    "comments"
+   ],
+   "additionalProperties": false
+  },
+  "Wire298": {
+   "type": "object",
+   "properties": {
+    "revision": {
+     "type": "number"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "revision",
+    "pinned"
+   ],
+   "additionalProperties": false
+  },
+  "Wire299": {
+   "type": "object",
+   "properties": {
+    "content": {}
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "Wire300": {
+   "type": "object",
+   "properties": {
+    "parent": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "content": {}
+   },
+   "required": [
+    "parent"
+   ],
+   "additionalProperties": false
+  },
+  "Wire301": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "Wire302": {
+   "type": "object",
+   "properties": {
+    "client": {
+     "type": "string"
+    },
+    "steps": {}
+   },
+   "required": [
+    "client"
+   ],
+   "additionalProperties": false
+  },
+  "Wire303": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "content": {}
+   },
+   "required": [
+    "seq"
+   ],
+   "additionalProperties": false
+  },
+  "Wire304": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "id",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "Wire307": {
+   "type": "object",
+   "properties": {
+    "email": {
+     "type": "string"
+    },
+    "role": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "viewer"
+      },
+      {
+       "type": "string",
+       "const": "editor"
+      },
+      {
+       "type": "string",
+       "const": "commenter"
+      },
+      {
+       "type": "string",
+       "const": "none"
+      }
+     ]
+    }
+   },
+   "required": [
+    "email",
+    "role"
+   ],
+   "additionalProperties": false
+  },
+  "Wire306": {
+   "type": "object",
+   "properties": {
+    "inherit": {
+     "type": "boolean"
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire307"
+     }
+    }
+   },
+   "required": [
+    "inherit",
+    "rules"
+   ],
+   "additionalProperties": false
+  },
+  "Wire305": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "policy"
+    },
+    "policy": {
+     "$ref": "#/components/schemas/Wire306"
+    }
+   },
+   "required": [
+    "action",
+    "policy"
+   ],
+   "additionalProperties": false
+  },
+  "Wire308": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "move"
+    },
+    "parent": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "action",
+    "parent"
+   ],
+   "additionalProperties": false
+  },
+  "Wire309": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "archive"
+    },
+    "archived": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "action",
+    "archived"
+   ],
+   "additionalProperties": false
+  },
+  "Wire311": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "number"
+    },
+    "to": {
+     "type": "number"
+    },
+    "quote": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "quote"
+   ],
+   "additionalProperties": false
+  },
+  "Wire310": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "number"
+    },
+    "body": {
+     "type": "string"
+    },
+    "mentions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "reply": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "anchor": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/components/schemas/Wire311"
+      }
+     ]
+    }
+   },
+   "required": [
+    "version",
+    "body"
+   ],
+   "additionalProperties": false
+  },
+  "Wire312": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire313": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "resolved": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "resolved"
+   ],
+   "additionalProperties": false
+  },
+  "Wire314": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string"
+    },
+    "allowedNetworks": {
+     "type": "string"
+    },
+    "configured": {
+     "type": "boolean"
+    },
+    "callback": {
+     "type": "string"
+    },
+    "login": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "allowedNetworks",
+    "configured",
+    "callback",
+    "login"
+   ],
+   "additionalProperties": false
+  },
+  "Wire315": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string"
+    },
+    "allowedNetworks": {
+     "type": "string"
+    },
+    "configured": {
+     "type": "boolean"
+    },
+    "callback": {
+     "type": "string"
+    },
+    "login": {
+     "type": "string"
+    },
+    "issuer": {
+     "type": "string"
+    },
+    "clientId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "allowedNetworks",
+    "configured",
+    "callback",
+    "login",
+    "issuer",
+    "clientId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire316": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string"
+    },
+    "allowedNetworks": {
+     "type": "string"
+    },
+    "configured": {
+     "type": "boolean"
+    },
+    "callback": {
+     "type": "string"
+    },
+    "login": {
+     "type": "string"
+    },
+    "issuer": {
+     "type": "string"
+    },
+    "clientId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "allowedNetworks",
+    "configured",
+    "callback",
+    "login",
+    "issuer",
+    "clientId"
+   ],
+   "additionalProperties": false
+  },
+  "Wire317": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "draft"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "base": {
+     "type": "number"
+    },
+    "content": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "slug",
+    "base",
+    "content"
+   ],
+   "additionalProperties": false
+  },
+  "Wire318": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "publish"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "base": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "action",
+    "slug",
+    "base"
+   ],
+   "additionalProperties": false
+  },
+  "Wire319": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "feedback"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "edition": {
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "view"
+      },
+      {
+       "type": "string",
+       "const": "helpful"
+      },
+      {
+       "type": "string",
+       "const": "unhelpful"
+      },
+      {
+       "type": "string",
+       "const": "issue"
+      },
+      {
+       "type": "string",
+       "const": "suggestion"
+      },
+      {
+       "type": "string",
+       "const": "tutorial"
+      },
+      {
+       "type": "string",
+       "const": "miss"
+      },
+      {
+       "type": "string",
+       "const": "complete"
+      },
+      {
+       "type": "string",
+       "const": "start"
+      }
+     ]
+    },
+    "detail": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "slug",
+    "edition",
+    "kind",
+    "detail"
+   ],
+   "additionalProperties": false
+  },
+  "Wire320": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "resolve"
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "action",
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "Wire321": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "mode": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "edition": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "question",
+    "ids",
+    "mode",
+    "host",
+    "edition"
+   ],
+   "additionalProperties": false
+  },
+  "Wire322": {
+   "type": "object",
+   "properties": {
+    "client": {
+     "type": "string"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Wire88"
+     }
+    },
+    "from": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "client",
+    "steps",
+    "from"
+   ],
+   "additionalProperties": false
+  },
+  "Wire323": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "approve": {
+     "type": "boolean"
+    },
+    "server": {
+     "type": "string"
+    },
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "gitlab"
+      },
+      {
+       "type": "string",
+       "const": "github"
+      }
+     ]
+    }
+   },
+   "required": [
+    "scope",
+    "id",
+    "approve",
+    "server",
+    "provider"
+   ],
+   "additionalProperties": false
+  },
+  "Wire324": {
+   "type": "object",
+   "properties": {
+    "host": {
+     "type": "string"
+    },
+    "port": {
+     "type": "number"
+    },
+    "security": {
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "tls"
+      },
+      {
+       "type": "string",
+       "const": "starttls"
+      }
+     ]
+    },
+    "username": {
+     "type": "string"
+    },
+    "sender": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "tlsServerName": {
+     "type": "string"
+    },
+    "password": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "host",
+    "port",
+    "security",
+    "username",
+    "sender",
+    "from",
+    "enabled"
+   ],
+   "additionalProperties": false
+  },
+  "Wire325": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "pin"
+    },
+    "revision": {
+     "type": "number"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "action",
+    "revision",
+    "pinned"
+   ],
+   "additionalProperties": false
+  },
+  "Wire326": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "const": "restore"
+    },
+    "revision": {
+     "type": "number"
+    },
+    "head": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "action",
+    "revision",
+    "head"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

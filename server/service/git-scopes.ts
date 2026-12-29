@@ -9,7 +9,7 @@ import {github,servers} from './git-client.ts';
 import {vault} from './secret-storage.ts';
 import {ancestors,fail} from './security.ts';
 
-export const cloud=[{server:github,provider:'github',name:'GitHub.com'},{server:'https://gitlab.com',provider:'gitlab',name:'GitLab.com'}];
+export const cloud:{server:string;provider:string;name:string;id?:string;approved?:boolean}[]=[{server:github,provider:'github',name:'GitHub.com'},{server:'https://gitlab.com',provider:'gitlab',name:'GitLab.com'}];
 type Installation={approved?:boolean;server:string;provider:string;name:string;id:string};
 type Assignment={connection:string;server:string;project:ProjectChoice;ref:string;area:string};
 async function records<T>(sql:SQL,scope:string,kind:string){

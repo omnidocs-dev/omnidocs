@@ -1,7 +1,7 @@
 import {LandingTeams} from './LandingTeams';
 import {Analytics} from './Analytics';
 import {useEffect,useLayoutEffect,type CSSProperties,useRef,useState} from 'react';
-import {ArrowRight,ArrowLeft,Target,Graph,UsersThree,Code,Check,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
+import {ShieldCheck,ArrowRight,ArrowLeft,Target,Graph,UsersThree,Code,Check,ArrowUp,ArrowsOut,User,Globe,HardDrives,Database,Queue,Cube,TreeStructure,Cloud,FlowArrow,Plus,X,CursorClick,List} from '@phosphor-icons/react';
 import brand from './assets/brand/omnidocs-mark.svg';
 import studio from '../docs/images/studio.webp';
 import deployment from '../docs/images/deployment.webp';
@@ -314,6 +314,12 @@ export default function Landing({local=false}:{local?:boolean}){
      <RolePicker selected={selected} choose={choose}/>
     </div></div>
     <div id="od-studio" tabIndex={-1}><Studio/></div>
+    <section className="od-shield od-wrap" aria-labelledby="shield-title">
+     <ShieldCheck size={52} weight="duotone"/>
+     <div><h2 id="shield-title">Built-in protection for your workspace</h2>
+      <p>OmniShield checks incoming requests and screens API responses for sensitive fields. Administrators can review traffic patterns and approve policies without storing document text in the learning history.</p></div>
+     <a href="/wiki/#operations">Security guide <ArrowRight size={18}/></a>
+    </section>
     <div className="od-more od-wrap"><a href={home+'/features'}>Explore all features <ArrowRight/></a></div>
    </>}
    {!item&&!features&&<section id="od-faq" className="od-wrap">

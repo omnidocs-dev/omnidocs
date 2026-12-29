@@ -235,7 +235,7 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
   const target=(await availableSources(ctx.sql,space)).find(s=>!s.record&&s.name===input.name&&s.kind===input.kind);
   if(!target)fail(404,'Source unavailable.');
   await rateLimit(ctx.sql,'engineering:'+user.id,15,60000);
-  const body={fields:{}};
+  const body:{fields:Record<string,string>}={fields:{}};
   return {body,afterCommit:async()=>{body.fields=await preview(target,input.fields);}};
  });
  for(const method of ['get','post'] as const)route(method,work,async ctx=>{
@@ -380,7 +380,7 @@ export function registerPages(route:Route,origin:string,loadFiles:(sql:SQL,space
   const page=(await tree(ctx)).get(ctx.req.params.page);
   const pinned=await pins(ctx.sql,String(ctx.req.params.id),'page',page.id);
   const versions=(await ctx.sql.all('SELECT version,title,author,created FROM wiki_versions WHERE page=? ORDER BY version DESC',[page.id])).map(v=>pinned.has(Number(v.version))?{...v,pinned:true}:v);
-  const comments=await ctx.sql.all<{anchor:string|null}>('SELECT id,version,author,created,body,anchor,reply,resolved FROM wiki_comments WHERE page=? ORDER BY created,CASE WHEN reply IS NULL THEN 0 ELSE 1 END,id',[page.id]);
+  const comments=await ctx.sql.all<{id:string;version:number;author:string;created:number;body:string;anchor:string|null;reply:string|null;resolved:number}>('SELECT id,version,author,created,body,anchor,reply,resolved FROM wiki_comments WHERE page=? ORDER BY created,CASE WHEN reply IS NULL THEN 0 ELSE 1 END,id',[page.id]);
   const watching=!!(await ctx.sql.all('SELECT 1 FROM wiki_watch WHERE page=? AND member=?',[page.id,ctx.user!.id])).length;
   return {body:{watching,content:await versionContent(ctx.sql,page.id,page.version),versions,comments:comments.map(c=>({...c,anchor:c.anchor?JSON.parse(c.anchor):null}))}};
  });

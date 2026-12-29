@@ -28,6 +28,7 @@ function requestKey(method:string,path:string){
 
 export function serviceLimiter(db:Database):RequestHandler{
  return async function enforceRouteLimit(req,res,next){
+  req.app.locals.shield?.watch(req,res);
   // Express supplies the registered template. Exclude path parameter values, tokens and query strings.
   const path=String(req.route.path);
   const {key,limit}=requestKey(req.method,path);
@@ -39,6 +40,10 @@ export function serviceLimiter(db:Database):RequestHandler{
     res.set('Retry-After',String(error.retryAfter??60)).status(429).json({error:error.message});
    }else res.status(503).json({error:'Request limit service unavailable.'});
    return;
+  }
+  res.locals.shieldLimiter=true;
+  if((req.method==='GET'||req.method==='HEAD')&&res.locals.checkShield&&!res.locals.checkShield()){
+   res.status(422).json({error:'Request does not match the API policy.'});return;
   }
   next();
  };

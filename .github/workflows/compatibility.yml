@@ -17,6 +17,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run shield:verify
+      - run: cd deploy/shield && go test -mod=readonly ./...
       - run: npm ci --prefix tests/assurance --ignore-scripts
       - run: npm run test:coverage
       - run: node --import tsx --test tests/gitlab-https.integration.ts
