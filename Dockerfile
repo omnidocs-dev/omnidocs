@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -33,7 +33,7 @@ RUN go mod download && go mod verify
 COPY deploy/shield/*.go deploy/shield/country.csv.gz ./
 RUN CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go build -mod=readonly -trimpath -o /out/omnishield .
 
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS backend
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS backend
 COPY --from=shield-build /out/omnishield /usr/local/bin/omnishield
 ENV OMNISHIELD_GATEWAY=1 OMNISHIELD_MODE=enforce
 # Patch the pinned Debian base. npm and its bundled tar are only needed at build time.
